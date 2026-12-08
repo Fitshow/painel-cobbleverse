@@ -15,6 +15,8 @@ export interface Backend {
   validarComando(comando: string): Promise<string>
   /** `interpretar_linha_log`: reconhece entrada, saída, servidor pronto ou parando. */
   interpretarLinhaLog(linha: string): Promise<EventoLog | null>
+  /** Troca o título da janela nativa do app. */
+  definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */
   ouvir<N extends NomeEvento>(evento: N, aoReceber: (dados: Eventos[N]) => void): Promise<Cancelar>
 }

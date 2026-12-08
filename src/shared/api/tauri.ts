@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
@@ -20,6 +21,13 @@ export function criarBackendTauri(): Backend {
     lerPropriedades: (pasta) => chamar<Propriedades>('ler_propriedades', { pasta }),
     validarComando: (comando) => chamar<string>('validar_comando', { comando }),
     interpretarLinhaLog: (linha) => chamar<EventoLog | null>('interpretar_linha_log', { linha }),
+    async definirTituloJanela(titulo) {
+      try {
+        await getCurrentWindow().setTitle(titulo)
+      } catch (erro) {
+        throw normalizarErro(erro)
+      }
+    },
     async ouvir(evento, aoReceber) {
       try {
         return await listen(evento, (e) => aoReceber(e.payload as never))

@@ -1,11 +1,13 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import { ErroApi } from './erros'
 import { criarBackendTauri } from './tauri'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: vi.fn() }))
 
 describe('criarBackendTauri', () => {
   const backend = criarBackendTauri()
@@ -50,5 +52,19 @@ describe('criarBackendTauri', () => {
     await expect(backend.ouvir('log://linhas', () => {})).rejects.toMatchObject({
       message: 'sem permissão de evento',
     })
+  })
+
+  it('troca o título da janela nativa', async () => {
+    const setTitle = vi.fn().mockResolvedValue(undefined)
+    vi.mocked(getCurrentWindow).mockReturnValue({ setTitle } as never)
+    await backend.definirTituloJanela('Console · Painel COBBLEVERSE')
+    expect(setTitle).toHaveBeenCalledWith('Console · Painel COBBLEVERSE')
+  })
+
+  it('normaliza a recusa ao trocar o título', async () => {
+    vi.mocked(getCurrentWindow).mockReturnValue({
+      setTitle: vi.fn().mockRejectedValue('window.set_title not allowed'),
+    } as never)
+    await expect(backend.definirTituloJanela('X')).rejects.toMatchObject({ codigo: 'backend' })
   })
 })
