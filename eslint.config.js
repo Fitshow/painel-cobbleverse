@@ -5,8 +5,15 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+import arquitetura from './eslint/arquitetura.js'
+
 export default defineConfig([
   globalIgnores(['dist', 'coverage', 'src-tauri/target', 'src-tauri/gen']),
+  {
+    files: ['src/{features,shared}/**/*.{ts,tsx}'],
+    plugins: { arquitetura },
+    rules: { 'arquitetura/fronteiras': 'error' },
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
