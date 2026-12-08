@@ -39,6 +39,14 @@ As telas nunca chamam `invoke` direto: pedem o backend com `obterBackend()` e us
 
 O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, então o Vite o remove do build de produção. O CI confirma com `npm run verificar:build`. Comando novo no Rust = função nova no contrato, nos três adaptadores e nos testes.
 
+### Estilos e temas
+
+- Cores, espaçamentos, raios, sombras, medidas de layout e tipografia vêm do design system: `src/shared/styles/tokens.json` gera `tokens.css` com `npm run tokens`. O `tokens.css` não é editado à mão; o CI confere que está em dia (`npm run tokens:verificar`).
+- Estilos de texto são classes (`display`, `title`, `heading`, `body`, `small`, `caption`, `overline`, `metric`, `console`, `code`) e variáveis `--<estilo>-size` e `--<estilo>-line`.
+- Nenhuma cor fixa no código e nenhum `px` no CSS fora de bordas e contornos (1px ou 2px); um teste confere.
+- Tema escuro por padrão e claro opcional, por `data-theme` no `<html>`. Use `useTema()` (`shared/tema`); a escolha fica salva e só aceita `dark` ou `light`.
+- Fontes Inter e JetBrains Mono vêm empacotadas (`@fontsource`), sem depender de internet.
+
 ## Pastas do back (`src-tauri/src/`)
 
 | Módulo       | O que fica                                                                                      | Depende do Tauri? |

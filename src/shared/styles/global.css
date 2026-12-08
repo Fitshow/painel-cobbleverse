@@ -1,88 +1,108 @@
-:root {
-  color-scheme: dark;
-  --bg: #121316;
-  --surface-1: #1b1d22;
-  --surface-3: #2a2d34;
-  --border: #30333b;
-  --text: #f2f3f5;
-  --text-muted: #a3a7b0;
-  --brand: #f6c90e;
-  --danger: #ff5d5d;
-  --radius: 10px;
-  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-}
+/* Estilos globais do app. Cores, tamanhos e fontes vêm só dos tokens (tokens.css). */
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: var(--sidebar-width) 1fr;
   min-height: 100vh;
 }
 
 .sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   background: var(--surface-1);
   border-right: 1px solid var(--border);
-  padding: 20px 16px;
+  padding: var(--space-5) var(--space-4);
+}
+
+.sidebar-rodape {
+  margin-top: auto;
 }
 
 .marca {
-  color: var(--brand);
+  color: var(--brand-text);
   font-weight: 700;
-  margin: 0 0 24px;
+  margin: 0;
 }
 
 .conteudo {
-  padding: 32px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .card {
   background: var(--surface-1);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .campo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .campo input {
   background: var(--surface-3);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text);
-  height: 36px;
-  padding: 0 12px;
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
 }
 
 .btn {
   align-self: flex-start;
   background: var(--brand);
   border: 0;
-  border-radius: 8px;
-  color: #1a1400;
+  border-radius: var(--radius-md);
+  color: var(--on-brand);
+  font: inherit;
   font-weight: 600;
-  height: 36px;
-  padding: 0 16px;
+  height: var(--control-height);
+  padding: 0 var(--space-4);
   cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--brand-hover);
+}
+
+.btn-secundario {
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secundario:hover {
+  background: var(--surface-2);
 }
 
 .muted {
@@ -97,5 +117,5 @@ body {
   display: flex;
   justify-content: space-between;
   border-top: 1px solid var(--border);
-  padding-top: 8px;
+  padding-top: var(--space-2);
 }

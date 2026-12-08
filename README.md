@@ -24,16 +24,17 @@ Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/r
 
 ## Scripts
 
-| Script                            | O que faz                                                   |
-| --------------------------------- | ----------------------------------------------------------- |
-| `npm run dev`                     | Só a interface no navegador, com dados simulados            |
-| `npm run tauri dev`               | App completo                                                |
-| `npm run lint` / `lint:fix`       | ESLint                                                      |
-| `npm run format` / `format:check` | Prettier                                                    |
-| `npm run test` / `test:watch`     | Vitest com cobertura (mínimo 80%)                           |
-| `npm run audit`                   | `npm audit` das dependências de produção                    |
-| `npm run verificar:build`         | Confere que o modo simulado não entrou no build de produção |
-| `npm run rust:check`              | `cargo fmt --check`, `clippy -D warnings` e `cargo test`    |
+| Script                                | O que faz                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`                         | Só a interface no navegador, com dados simulados                       |
+| `npm run tauri dev`                   | App completo                                                           |
+| `npm run lint` / `lint:fix`           | ESLint                                                                 |
+| `npm run format` / `format:check`     | Prettier                                                               |
+| `npm run test` / `test:watch`         | Vitest com cobertura (mínimo 80%)                                      |
+| `npm run audit`                       | `npm audit` das dependências de produção                               |
+| `npm run verificar:build`             | Confere que o modo simulado não entrou no build de produção            |
+| `npm run tokens` / `tokens:verificar` | Gera o `tokens.css` a partir do design system / confere se está em dia |
+| `npm run rust:check`                  | `cargo fmt --check`, `clippy -D warnings` e `cargo test`               |
 
 ## Estrutura
 
