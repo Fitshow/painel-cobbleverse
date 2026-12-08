@@ -5,11 +5,19 @@
 // - `app/` pode importar tudo; features importam `shared/`.
 import path from 'node:path'
 
-function alvoDentroDeSrc(arquivo, origem) {
+/**
+ * Caminho do import relativo a `src/` (ex.: `features/console/api`), ou `null` se for um pacote
+ * ou estiver fora de `src/`. Funciona com caminhos do Windows (`D:\repo\src\...`) e do Linux.
+ */
+export function alvoDentroDeSrc(arquivo, origem) {
   if (origem.startsWith('@/')) return origem.slice(2)
   if (!origem.startsWith('.')) return null
-  const raizSrc = arquivo.slice(0, arquivo.lastIndexOf('/src/') + '/src/'.length)
-  const absoluto = path.posix.resolve(path.posix.dirname(arquivo), origem)
+  // Tira a letra da unidade e usa barras normais, para resolver igual em qualquer sistema.
+  const normalizado = arquivo.replaceAll('\\', '/').replace(/^[A-Za-z]:/, '')
+  const inicioSrc = normalizado.lastIndexOf('/src/')
+  if (inicioSrc < 0) return null
+  const raizSrc = normalizado.slice(0, inicioSrc + '/src/'.length)
+  const absoluto = path.posix.resolve(path.posix.dirname(normalizado), origem.replaceAll('\\', '/'))
   return absoluto.startsWith(raizSrc) ? absoluto.slice(raizSrc.length) : null
 }
 
