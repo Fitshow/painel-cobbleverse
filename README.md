@@ -24,15 +24,16 @@ Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/r
 
 ## Scripts
 
-| Script                            | O que faz                                                         |
-| --------------------------------- | ----------------------------------------------------------------- |
-| `npm run dev`                     | Só a interface no navegador (sem acesso aos arquivos do servidor) |
-| `npm run tauri dev`               | App completo                                                      |
-| `npm run lint` / `lint:fix`       | ESLint                                                            |
-| `npm run format` / `format:check` | Prettier                                                          |
-| `npm run test` / `test:watch`     | Vitest com cobertura (mínimo 80%)                                 |
-| `npm run audit`                   | `npm audit` das dependências de produção                          |
-| `npm run rust:check`              | `cargo fmt --check`, `clippy -D warnings` e `cargo test`          |
+| Script                            | O que faz                                                   |
+| --------------------------------- | ----------------------------------------------------------- |
+| `npm run dev`                     | Só a interface no navegador, com dados simulados            |
+| `npm run tauri dev`               | App completo                                                |
+| `npm run lint` / `lint:fix`       | ESLint                                                      |
+| `npm run format` / `format:check` | Prettier                                                    |
+| `npm run test` / `test:watch`     | Vitest com cobertura (mínimo 80%)                           |
+| `npm run audit`                   | `npm audit` das dependências de produção                    |
+| `npm run verificar:build`         | Confere que o modo simulado não entrou no build de produção |
+| `npm run rust:check`              | `cargo fmt --check`, `clippy -D warnings` e `cargo test`    |
 
 ## Estrutura
 
@@ -66,7 +67,7 @@ Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/a
 ## CI/CD
 
 - `pr-to-trunk.yml` e `push-on-trunk.yml` chamam `ci.yml`: audit, formatação, lint,
-  testes com cobertura e build do front; `cargo fmt`, `clippy`, `cargo test` e `cargo audit` no Rust.
+  testes com cobertura, build do front e `verificar:build`; `cargo fmt`, `clippy`, `cargo test` e `cargo audit` no Rust.
 - `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera o instalador
   Windows (`.exe` NSIS e `.msi`) num rascunho de release.
 - Dependabot atualiza Actions, npm e Cargo toda semana.

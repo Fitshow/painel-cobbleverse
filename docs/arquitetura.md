@@ -27,7 +27,17 @@ As fronteiras são verificadas pelo ESLint (`eslint/arquitetura.js`, regra `arqu
 
 O que duas telas usam vai para `shared/`. Cada feature expõe o que `app/` precisa por um `index.ts`.
 
-O cliente provisório em `features/servidor/servidorApi.ts` passa para `shared/api` na issue do cliente tipado.
+### Cliente do backend (`shared/api`)
+
+As telas nunca chamam `invoke` direto: pedem o backend com `obterBackend()` e usam as funções tipadas do contrato `Backend` (`shared/api/contrato.ts`), uma por comando Tauri, mais `ouvir()` para eventos.
+
+| Onde roda                           | Adaptador         | Comportamento                                                     |
+| ----------------------------------- | ----------------- | ----------------------------------------------------------------- |
+| App Tauri                           | `tauri.ts`        | Chama os comandos Rust; erros viram `ErroApi`                     |
+| `npm run dev` no navegador e testes | `simulado/`       | Responde com os dados de exemplo do canvas, sem tocar em arquivos |
+| Build de produção fora do app       | `indisponivel.ts` | Toda chamada falha com "Abra o painel pelo aplicativo"            |
+
+O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, então o Vite o remove do build de produção. O CI confirma com `npm run verificar:build`. Comando novo no Rust = função nova no contrato, nos três adaptadores e nos testes.
 
 ## Pastas do back (`src-tauri/src/`)
 
