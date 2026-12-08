@@ -27,6 +27,17 @@ As fronteiras são verificadas pelo ESLint (`eslint/arquitetura.js`, regra `arqu
 
 O que duas telas usam vai para `shared/`. Cada feature expõe o que `app/` precisa por um `index.ts`.
 
+### Rotas (`app/rotas.ts`)
+
+As 10 telas ficam numa lista única (`ROTAS`): caminho, título, descrição, grupo do menu e o `import()` da feature. Dela saem o roteador (`app/roteador.tsx`), o título da janela e o menu lateral.
+
+- Roteamento por hash (`#/console`), que funciona dentro do Tauri sem servidor de arquivos.
+- Cada tela é carregada sob demanda e exporta `Pagina` pelo `index.ts` da sua feature.
+- Caminhos fixos, sem parâmetros e sensíveis a maiúsculas; qualquer outro caminho volta para `/`.
+- O título vira `<Tela> · Painel COBBLEVERSE` na aba e na janela nativa (permissão `core:window:allow-set-title`).
+
+Tela nova = uma entrada em `ROTAS` e uma pasta em `features/`.
+
 ### Cliente do backend (`shared/api`)
 
 As telas nunca chamam `invoke` direto: pedem o backend com `obterBackend()` e usam as funções tipadas do contrato `Backend` (`shared/api/contrato.ts`), uma por comando Tauri, mais `ouvir()` para eventos.

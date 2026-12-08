@@ -10,16 +10,22 @@ beforeEach(() => {
   reiniciarTemaParaTestes()
 })
 
+afterEach(() => {
+  window.location.hash = ''
+})
+
 describe('App', () => {
-  it('mostra a navegação e o bloco de configuração', () => {
+  it('usa o hash da URL para abrir a tela', async () => {
+    window.location.hash = '#/mundo'
     render(<App />)
-    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Configuração do servidor' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mundo' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
   })
 
   it('troca o tema sem recarregar a janela', async () => {
     render(<App />)
-    await userEvent.click(screen.getByRole('button', { name: 'Tema claro' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tema claro' }))
     expect(document.documentElement.dataset.theme).toBe('light')
     await userEvent.click(screen.getByRole('button', { name: 'Tema escuro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')

@@ -59,6 +59,9 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     validarComando: async (comando) => normalizar(comando),
     interpretarLinhaLog: async (linha) => interpretar(linha),
+    definirTituloJanela: async (titulo) => {
+      document.title = titulo
+    },
     async ouvir(evento, aoReceber): Promise<Cancelar> {
       const lista = ouvintes[evento] as Set<typeof aoReceber>
       lista.add(aoReceber)

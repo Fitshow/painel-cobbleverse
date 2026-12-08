@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões mínimas da janela principal. Adicione plugins aqui só quando precisar.",
+  "description": "Permissões mínimas da janela principal: o padrão do Tauri e trocar o título da janela conforme a tela. Adicione plugins aqui só quando precisar.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-set-title"]
 }

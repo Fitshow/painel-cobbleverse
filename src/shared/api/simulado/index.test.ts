@@ -63,4 +63,9 @@ describe('criarBackendSimulado', () => {
     expect(estados).toEqual(['iniciando'])
     expect(jogadores).toEqual([3])
   })
+
+  it('troca o título da aba', async () => {
+    await backend.definirTituloJanela('Mundo · Painel COBBLEVERSE')
+    expect(document.title).toBe('Mundo · Painel COBBLEVERSE')
+  })
 })

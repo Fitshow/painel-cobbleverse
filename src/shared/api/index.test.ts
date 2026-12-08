@@ -18,6 +18,7 @@ describe('escolherBackend', () => {
     })
     await expect(backend.validarComando('list')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.ouvir('servidor://estado', () => {})).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.definirTituloJanela('X')).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {
