@@ -5,6 +5,7 @@ import { App } from '@/app/App'
 import '@/shared/styles/fontes'
 import '@/shared/styles/tokens.css'
 import '@/shared/styles/global.css'
+import '@/shared/styles/componentes.css'
 import { aplicarTemaSalvo } from '@/shared/tema'
 
 aplicarTemaSalvo()
