@@ -1,0 +1,196 @@
+/* Gerado por scripts/gerar-tokens.mjs a partir de tokens.json (Painel COBBLEVERSE v1). Não edite à mão. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f0f11;
+  --surface-1: #17171a;
+  --surface-2: #1f1f23;
+  --surface-3: #28282d;
+  --border: #2f2f35;
+  --border-strong: #64646d;
+  --text: #ededee;
+  --text-muted: #a3a3ab;
+  --text-subtle: #8a8a93;
+  --brand: #f6c90e;
+  --brand-hover: #ffd83d;
+  --on-brand: #1a1500;
+  --brand-soft: #f6c90e1f;
+  --brand-text: #f6c90e;
+  --focus: var(--brand);
+  --shiny: #6fd6e8;
+  --legendary: #b9a0ff;
+  --mythical: #ff86c8;
+  --success: #43cf8f;
+  --success-soft: #43cf8f1f;
+  --warning: #ff8f4a;
+  --warning-soft: #ff8f4a1f;
+  --danger: #f47272;
+  --danger-soft: #f472721f;
+  --info: #71a9ff;
+  --info-soft: #71a9ff1f;
+  --console-bg: #0b0b0d;
+  --console-text: #dcdcdf;
+  --console-muted: #83838c;
+  --shadow-card: 0 1px 2px #00000066;
+  --shadow-overlay: 0 12px 32px #000000a6;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f5f3;
+  --surface-1: #ffffff;
+  --surface-2: #efefec;
+  --surface-3: #e6e6e2;
+  --border: #dcdcd7;
+  --border-strong: #82828a;
+  --text: #161618;
+  --text-muted: #55555c;
+  --text-subtle: #66666e;
+  --brand: #f2c200;
+  --brand-hover: #e0b400;
+  --on-brand: #1a1500;
+  --brand-soft: #f2c2002e;
+  --brand-text: #7d6100;
+  --focus: var(--brand-text);
+  --shiny: #0a7184;
+  --legendary: #6a46d4;
+  --mythical: #b3216f;
+  --success: #127a4b;
+  --success-soft: #127a4b1a;
+  --warning: #b24a00;
+  --warning-soft: #b24a001a;
+  --danger: #c22f2f;
+  --danger-soft: #c22f2f1a;
+  --info: #215fc4;
+  --info-soft: #215fc41a;
+  --console-bg: #141416;
+  --console-text: #dcdcdf;
+  --console-muted: #83838c;
+  --shadow-card: 0 1px 2px #1016180f, 0 1px 3px #1016181a;
+  --shadow-overlay: 0 12px 32px #10161833;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+  --sidebar-width: 232px;
+  --topbar-height: 56px;
+  --control-height: 36px;
+  --window-min-width: 1280px;
+  --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+  --display-size: 28px;
+  --display-line: 34px;
+  --title-size: 20px;
+  --title-line: 28px;
+  --heading-size: 16px;
+  --heading-line: 24px;
+  --body-size: 14px;
+  --body-line: 20px;
+  --body-strong-size: 14px;
+  --body-strong-line: 20px;
+  --small-size: 13px;
+  --small-line: 18px;
+  --caption-size: 12px;
+  --caption-line: 16px;
+  --overline-size: 11px;
+  --overline-line: 16px;
+  --metric-size: 32px;
+  --metric-line: 36px;
+  --console-size: 13px;
+  --console-line: 20px;
+  --code-size: 12px;
+  --code-line: 18px;
+}
+
+.display {
+  font-family: var(--font-sans);
+  font-size: var(--display-size);
+  line-height: var(--display-line);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-size: var(--title-size);
+  line-height: var(--title-line);
+  font-weight: 600;
+}
+
+.heading {
+  font-family: var(--font-sans);
+  font-size: var(--heading-size);
+  line-height: var(--heading-line);
+  font-weight: 600;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+  font-weight: 400;
+}
+
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: var(--body-strong-size);
+  line-height: var(--body-strong-line);
+  font-weight: 600;
+}
+
+.small {
+  font-family: var(--font-sans);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  font-weight: 400;
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+  font-weight: 500;
+}
+
+.overline {
+  font-family: var(--font-sans);
+  font-size: var(--overline-size);
+  line-height: var(--overline-line);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metric {
+  font-family: var(--font-sans);
+  font-size: var(--metric-size);
+  line-height: var(--metric-line);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.console {
+  font-family: var(--font-mono);
+  font-size: var(--console-size);
+  line-height: var(--console-line);
+  font-weight: 400;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+  font-weight: 500;
+}
