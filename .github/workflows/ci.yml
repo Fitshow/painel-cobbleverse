@@ -38,6 +38,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Verify production build (no simulated backend)
+        run: npm run verificar:build
+
   rust:
     name: Backend (Rust)
     runs-on: ubuntu-latest

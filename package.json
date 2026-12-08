@@ -17,7 +17,8 @@
     "audit": "npm audit --omit=dev --audit-level=high",
     "prepare": "husky",
     "tauri": "tauri",
-    "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test"
+    "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
+    "verificar:build": "node scripts/verificar-build.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
