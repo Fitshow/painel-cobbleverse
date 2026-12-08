@@ -38,15 +38,20 @@ Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/r
 
 ```
 src/
-  app/                 shell do app
-  features/<nome>/     uma pasta por tela/funcionalidade
-  shared/              estilos e componentes comuns
+  app/                 shell do app: rotas, layout, provedores
+  features/<tela>/     uma pasta por tela; não importa outra feature
+  shared/              ui, api e estilos comuns
+  test/                utilitários e dados falsos dos testes
 src-tauri/
-  src/lib.rs           comandos Tauri expostos para a interface
+  src/lib.rs           registro dos comandos Tauri
+  src/comandos/        comandos por tela (validam e chamam as regras)
   src/servidor/        regras do servidor (sem Tauri, com testes)
+  src/seguranca/       guarda de caminhos, validações, níveis de ação
   capabilities/        permissões da janela (mínimas)
   tauri.conf.json      janela, CSP e instalador
 ```
+
+Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Padrão de commits e PRs
 

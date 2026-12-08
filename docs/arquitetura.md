@@ -1,0 +1,90 @@
+# Arquitetura e convenções
+
+O painel é um app Tauri 2: a interface em React + TypeScript (`src/`) conversa com um backend em Rust (`src-tauri/`) só por comandos e eventos do Tauri. O backend é a única parte que toca arquivos, processos e rede; a interface nunca é tratada como confiável.
+
+```
+Interface (React)  ──invoke/listen──▶  Comandos Tauri (Rust)  ──▶  Regras do servidor  ──▶  Pasta do servidor, processo Java, RCON
+   src/                                 src-tauri/src/comandos     src-tauri/src/servidor
+                                                    │
+                                                    └──▶  src-tauri/src/seguranca (caminhos, validação)
+```
+
+## Pastas do front (`src/`)
+
+| Pasta              | O que fica                                                                                  | Pode importar                 |
+| ------------------ | ------------------------------------------------------------------------------------------- | ----------------------------- |
+| `app/`             | Shell do app: rotas, layout, provedores                                                     | Tudo                          |
+| `features/<tela>/` | Uma pasta por tela (`inicio`, `console`, `jogadores`…): página, componentes e hooks só dela | `shared/` e a própria feature |
+| `shared/ui/`       | Componentes compartilhados (Button, Card, DataTable, Modal…)                                | Só `shared/`                  |
+| `shared/api/`      | Cliente tipado do backend e modo simulado                                                   | Só `shared/`                  |
+| `shared/styles/`   | Tokens do design system e estilos globais                                                   | —                             |
+| `test/`            | Utilitários e dados falsos dos testes (`test/fixtures`)                                     | Tudo                          |
+
+As fronteiras são verificadas pelo ESLint (`eslint/arquitetura.js`, regra `arquitetura/fronteiras`):
+
+- uma feature não importa outra feature nem `app/`;
+- `shared/` não importa `features/` nem `app/`.
+
+O que duas telas usam vai para `shared/`. Cada feature expõe o que `app/` precisa por um `index.ts`.
+
+O cliente provisório em `features/servidor/servidorApi.ts` passa para `shared/api` na issue do cliente tipado.
+
+## Pastas do back (`src-tauri/src/`)
+
+| Módulo       | O que fica                                                                                      | Depende do Tauri? |
+| ------------ | ----------------------------------------------------------------------------------------------- | ----------------- |
+| `lib.rs`     | Registro dos comandos (`generate_handler!`), plugins e janela                                   | Sim               |
+| `comandos/`  | Um arquivo por tela com os `#[tauri::command]`: só recebem, validam, chamam a regra e respondem | Sim               |
+| `servidor/`  | Regras do servidor (propriedades, log, processo, backups…), testáveis em qualquer sistema       | Não               |
+| `seguranca/` | Guarda de caminhos, validações de entrada, níveis de ação                                       | Não               |
+
+## Padrão de um comando Tauri
+
+1. **Recebe** tipos simples (`String`, números, structs com `serde`).
+2. **Valida** tudo no Rust com `seguranca/` (caminho dentro da pasta do servidor, nome de jogador, id `namespace:caminho`, limites numéricos) e confere o nível da ação (V, O ou A).
+3. **Chama** a regra em `servidor/`, que não conhece o Tauri.
+4. **Responde** com um tipo `serde` ou com um erro em português, sem caminho interno, pilha ou senha.
+5. **Registra** a ação no histórico, com segredos mascarados.
+
+```rust
+#[tauri::command]
+fn dar_item(jogador: String, item: String, quantidade: u32) -> Result<(), String> {
+    nivel::exigir(Acao::DarItem)?;                       // A
+    let cmd = comando::give(&jogador, &item, quantidade)?; // valida cada parte
+    servidor::enviar(&cmd)                                 // nunca format! de texto solto
+}
+```
+
+Comandos do Minecraft são sempre montados por construtores que só aceitam partes validadas. O console livre passa por `comando::normalizar`.
+
+## Padrão de testes
+
+| Onde                      | Nome                                  | Ferramenta                                        |
+| ------------------------- | ------------------------------------- | ------------------------------------------------- |
+| Front, ao lado do arquivo | `Componente.test.tsx`, `hook.test.ts` | Vitest + Testing Library                          |
+| Rust, no mesmo arquivo    | `#[cfg(test)] mod testes`             | `cargo test` (+ `proptest` para entradas geradas) |
+
+- Cada entrega traz **testes unitários** (renderização, estados vazio/carregando/erro/desligado, interação, papéis e rótulos acessíveis) e **testes de segurança** (entradas maliciosas, nada interpretado como HTML, nenhuma ação sem confirmação).
+- Cobertura mínima de 80% no front e no Rust.
+- Testes do Rust usam pastas temporárias; nenhum teste toca `D:\Server Mine`.
+- Dados falsos do front ficam em `src/test/fixtures` e são os mesmos do modo simulado.
+- No fim do projeto, testes de mutação (Stryker e cargo-mutants) medem a força dos testes.
+
+## Regras de segurança de todo código
+
+| Regra                                                                                                                                     | Requisito      |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Todo comando Tauri valida a entrada no Rust; o front não é confiável                                                                      | RNF-09         |
+| Arquivos só dentro da pasta do servidor, pela guarda de caminhos (sem `..`, caminho absoluto, UNC ou link para fora)                      | RNF-10         |
+| Comandos normalizados ou montados por construtores; nomes de jogador com 3 a 16 caracteres (letras, números e _), sem seletores `@a`/`@e` | RNF-11         |
+| Texto vindo do servidor (log, chat, nomes, MOTD) sempre como texto; `dangerouslySetInnerHTML` proibido                                    | RNF-12         |
+| Permissões mínimas do Tauri e CSP restrita; permissão nova justificada no PR                                                              | RNF-13         |
+| Nenhum segredo no repositório; senha do RCON e webhook nunca em tela, log ou histórico                                                    | RNF-04, RNF-14 |
+| PR só entra com CI, CodeQL e auditorias verdes                                                                                            | RNF-15         |
+
+## Fluxo de trabalho
+
+- Uma branch por issue, com o número: `feat/5-tokens`, `fix/22-log-rotacao`, `docs/3-arquitetura`.
+- Commits em Conventional Commits (`tipo(escopo): descrição`).
+- PR com `Closes #<número>` na descrição, para a issue fechar e o cartão ir para Done no quadro.
+- Merge com **Squash and merge** depois do CI, do CodeQL e da revisão.

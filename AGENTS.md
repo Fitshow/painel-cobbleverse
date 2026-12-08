@@ -1,6 +1,8 @@
 # Instruções para agentes
 
 - Front em `src/` (React + TypeScript + Vite); backend em `src-tauri/` (Rust + Tauri 2).
+- Siga [docs/arquitetura.md](docs/arquitetura.md): pastas, padrão de comandos Tauri, padrão de testes e regras de segurança.
+- Uma feature não importa outra feature nem `app/`; `shared/` não importa `features/` nem `app/` (regra `arquitetura/fronteiras` do ESLint).
 - Regras de negócio do servidor ficam em `src-tauri/src/servidor/` sem depender do Tauri, com testes unitários.
 - Commits seguem Conventional Commits (`tipo(escopo): descrição`), validados pelo commitlint.
 - Não registre nem exponha tokens, senhas, IPs pessoais ou dados de jogadores. Não coloque segredos em código, testes, logs ou arquivos versionados.
@@ -8,6 +10,7 @@
 - Não amplie `src-tauri/capabilities/` nem a CSP sem justificar.
 - Evite `any`, `dangerouslySetInnerHTML` e dependências novas sem necessidade.
 - Cobertura mínima de 80% no front (`npm run test:coverage`).
+- Toda entrega traz testes unitários e testes de segurança (entradas maliciosas, texto do servidor nunca como HTML, ações destrutivas só com confirmação).
 
 ## Validação
 
