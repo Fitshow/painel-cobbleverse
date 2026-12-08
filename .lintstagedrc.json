@@ -1,0 +1,5 @@
+{
+  "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
+  "*.{json,css,md,html,yml,yaml}": ["prettier --write"],
+  "src-tauri/**/*.rs": ["node scripts/rustfmt-staged.mjs"]
+}

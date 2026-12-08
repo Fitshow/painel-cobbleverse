@@ -1,0 +1,5 @@
+//! Regras do servidor de Minecraft que não dependem do Tauri (testáveis em qualquer SO).
+
+pub mod comando;
+pub mod log;
+pub mod propriedades;

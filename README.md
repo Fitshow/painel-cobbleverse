@@ -1,0 +1,81 @@
+# Painel COBBLEVERSE
+
+App para Windows que controla o servidor de Minecraft do modpack COBBLEVERSE (Cobblemon):
+console, jogadores, backups, mapa, mods e configurações, sem editar arquivos à mão.
+
+Feito com **Tauri 2** (backend em Rust) e **React + TypeScript + Vite** (interface).
+
+## Pré-requisitos (Windows)
+
+- [Node.js 24](https://nodejs.org/)
+- [Rust](https://rustup.rs/) (toolchain `stable`, MSVC)
+- Microsoft C++ Build Tools ("Desenvolvimento para desktop com C++")
+- WebView2 (já vem no Windows 10/11)
+
+## Como rodar
+
+```bash
+npm install          # instala dependências e ativa os hooks do Husky
+cp .env.example .env.local
+npm run tauri dev    # abre o app em modo desenvolvimento
+```
+
+Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/release/bundle/`).
+
+## Scripts
+
+| Script                            | O que faz                                                         |
+| --------------------------------- | ----------------------------------------------------------------- |
+| `npm run dev`                     | Só a interface no navegador (sem acesso aos arquivos do servidor) |
+| `npm run tauri dev`               | App completo                                                      |
+| `npm run lint` / `lint:fix`       | ESLint                                                            |
+| `npm run format` / `format:check` | Prettier                                                          |
+| `npm run test` / `test:watch`     | Vitest com cobertura (mínimo 80%)                                 |
+| `npm run audit`                   | `npm audit` das dependências de produção                          |
+| `npm run rust:check`              | `cargo fmt --check`, `clippy -D warnings` e `cargo test`          |
+
+## Estrutura
+
+```
+src/
+  app/                 shell do app
+  features/<nome>/     uma pasta por tela/funcionalidade
+  shared/              estilos e componentes comuns
+src-tauri/
+  src/lib.rs           comandos Tauri expostos para a interface
+  src/servidor/        regras do servidor (sem Tauri, com testes)
+  capabilities/        permissões da janela (mínimas)
+  tauri.conf.json      janela, CSP e instalador
+```
+
+## Padrão de commits e PRs
+
+- **Conventional Commits**, validado pelo commitlint no hook `commit-msg`:
+  `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+  Exemplo: `feat(console): envia comandos pelo painel`.
+- **Hooks (Husky):** `pre-commit` roda lint-staged (ESLint, Prettier, rustfmt);
+  `pre-push` roda os testes.
+- **Branches:** `feat/<issue>-descricao`, `fix/...`, `refactor/...`, `chore/...`.
+- Tudo entra na `main` por **pull request**, com o CI verde.
+
+## CI/CD
+
+- `pr-to-trunk.yml` e `push-on-trunk.yml` chamam `ci.yml`: audit, formatação, lint,
+  testes com cobertura e build do front; `cargo fmt`, `clippy`, `cargo test` e `cargo audit` no Rust.
+- `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera o instalador
+  Windows (`.exe` NSIS e `.msi`) num rascunho de release.
+- Dependabot atualiza Actions, npm e Cargo toda semana.
+
+## Configurar no GitHub (uma vez)
+
+Essas proteções ficam nas configurações do repositório, não no código:
+
+1. **Settings → Rules → Rulesets → New branch ruleset** para `main`:
+   exigir pull request (1 aprovação se houver mais gente), exigir os checks
+   `Continuous Integration / Frontend` e `Continuous Integration / Backend (Rust)`,
+   bloquear force push e exclusão.
+2. **Settings → Advanced Security:** ativar _Dependabot alerts_, _Secret scanning_,
+   _Push protection_ e _Private vulnerability reporting_.
+3. **Settings → Actions → General:** _Workflow permissions_ = _Read repository contents_.
+
+Veja também [SECURITY.md](SECURITY.md).
