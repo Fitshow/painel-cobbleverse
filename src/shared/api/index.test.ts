@@ -1,0 +1,35 @@
+import { escolherBackend, ErroApi } from '.'
+
+describe('escolherBackend', () => {
+  it('usa o Tauri dentro do app, mesmo em desenvolvimento', async () => {
+    expect((await escolherBackend({ tauri: true, dev: true })).modo).toBe('tauri')
+    expect((await escolherBackend({ tauri: true, dev: false })).modo).toBe('tauri')
+  })
+
+  it('usa o modo simulado em desenvolvimento fora do app', async () => {
+    expect((await escolherBackend({ tauri: false, dev: true })).modo).toBe('simulado')
+  })
+
+  it('fica indisponível fora do app no build de produção', async () => {
+    const backend = await escolherBackend({ tauri: false, dev: false })
+    expect(backend.modo).toBe('indisponivel')
+    await expect(backend.lerPropriedades('D:/Server Mine')).rejects.toMatchObject({
+      codigo: 'fora_do_app',
+    })
+    await expect(backend.validarComando('list')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.ouvir('servidor://estado', () => {})).rejects.toBeInstanceOf(ErroApi)
+  })
+
+  it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {
+    expect((await escolherBackend()).modo).toBe('simulado')
+  })
+})
+
+describe('obterBackend', () => {
+  it('escolhe uma vez e reaproveita', async () => {
+    vi.resetModules()
+    const { obterBackend } = await import('.')
+    const primeiro = await obterBackend()
+    expect(await obterBackend()).toBe(primeiro)
+  })
+})

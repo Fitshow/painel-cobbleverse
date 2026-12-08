@@ -1,0 +1,16 @@
+import type { Backend } from './contrato'
+import { ErroApi } from './erros'
+
+const MENSAGEM = 'Abra o painel pelo aplicativo para falar com o servidor.'
+
+/** Usado no build de produção fora do Tauri: toda chamada falha com uma mensagem clara. */
+export function criarBackendIndisponivel(): Backend {
+  const falhar = () => Promise.reject(new ErroApi('fora_do_app', MENSAGEM))
+  return {
+    modo: 'indisponivel',
+    lerPropriedades: falhar,
+    validarComando: falhar,
+    interpretarLinhaLog: falhar,
+    ouvir: falhar,
+  }
+}
