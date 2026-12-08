@@ -1,43 +1,61 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { ConfiguracaoServidor } from './ConfiguracaoServidor'
-import { lerPropriedades } from './servidorApi'
+import { obterBackend, type Backend } from '@/shared/api'
+import { criarBackendSimulado } from '@/shared/api/simulado'
 
-vi.mock('./servidorApi', () => ({ PASTA_PADRAO: 'D:/Server Mine', lerPropriedades: vi.fn() }))
+import { ConfiguracaoServidor } from './ConfiguracaoServidor'
+
+vi.mock('@/shared/api', async (original) => ({
+  ...(await original<typeof import('@/shared/api')>()),
+  obterBackend: vi.fn(),
+}))
+
+function usar(backend: Partial<Backend>) {
+  vi.mocked(obterBackend).mockResolvedValue({ ...criarBackendSimulado(), ...backend })
+}
 
 describe('ConfiguracaoServidor', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('mostra as propriedades lidas', async () => {
-    vi.mocked(lerPropriedades).mockResolvedValue({ motd: 'COBBLEVERSE dos amigos' })
+  it('mostra as propriedades lidas pelo backend', async () => {
+    usar({})
     render(<ConfiguracaoServidor />)
     await userEvent.click(screen.getByRole('button', { name: 'Ler server.properties' }))
     expect(await screen.findByText('COBBLEVERSE dos amigos')).toBeInTheDocument()
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
   })
 
-  it('usa a pasta digitada', async () => {
-    vi.mocked(lerPropriedades).mockResolvedValue({})
+  it('usa a pasta digitada e mostra — nas chaves ausentes', async () => {
+    const lerPropriedades = vi.fn().mockResolvedValue({ motd: 'Oi' })
+    usar({ lerPropriedades })
     render(<ConfiguracaoServidor />)
     const campo = screen.getByLabelText('Pasta do servidor')
     await userEvent.clear(campo)
     await userEvent.type(campo, 'E:/Outro')
     await userEvent.click(screen.getByRole('button', { name: 'Ler server.properties' }))
     expect(lerPropriedades).toHaveBeenCalledWith('E:/Outro')
+    expect((await screen.findAllByText('—')).length).toBeGreaterThan(0)
   })
 
-  it('mostra o erro quando a leitura falha', async () => {
-    vi.mocked(lerPropriedades).mockRejectedValue(new Error('Pasta não encontrada'))
+  it('mostra o erro do backend', async () => {
+    usar({ lerPropriedades: vi.fn().mockRejectedValue(new Error('Pasta não encontrada')) })
     render(<ConfiguracaoServidor />)
     await userEvent.click(screen.getByRole('button', { name: 'Ler server.properties' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Pasta não encontrada')
   })
 
   it('mostra erros que não são Error', async () => {
-    vi.mocked(lerPropriedades).mockRejectedValue('falhou')
+    usar({ lerPropriedades: vi.fn().mockRejectedValue('falhou') })
     render(<ConfiguracaoServidor />)
     await userEvent.click(screen.getByRole('button', { name: 'Ler server.properties' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('falhou')
+  })
+
+  it('exibe HTML vindo do servidor como texto', async () => {
+    usar({ lerPropriedades: vi.fn().mockResolvedValue({ motd: '<img src=x onerror=alert(1)>' }) })
+    const { container } = render(<ConfiguracaoServidor />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ler server.properties' }))
+    expect(await screen.findByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+    expect(container.querySelector('img')).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { lerPropriedades, PASTA_PADRAO, type Propriedades } from './servidorApi'
+import { obterBackend, PASTA_PADRAO, type Propriedades } from '@/shared/api'
 
 const CHAVES_EXIBIDAS = ['motd', 'difficulty', 'max-players', 'view-distance', 'server-port']
 
@@ -12,7 +12,8 @@ export function ConfiguracaoServidor() {
   async function carregar() {
     setErro(null)
     try {
-      setPropriedades(await lerPropriedades(pasta))
+      const backend = await obterBackend()
+      setPropriedades(await backend.lerPropriedades(pasta))
     } catch (e) {
       setPropriedades(null)
       setErro(e instanceof Error ? e.message : String(e))

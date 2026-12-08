@@ -1,0 +1,66 @@
+import { jogadoresExemplo } from '@/test/fixtures'
+
+import { ErroApi } from '../erros'
+import { MARCA_SIMULADO } from './dados'
+import { criarBackendSimulado } from '.'
+
+describe('criarBackendSimulado', () => {
+  const backend = criarBackendSimulado()
+
+  it('se identifica como simulado', () => {
+    expect(backend.modo).toBe('simulado')
+    expect(backend.marca).toBe(MARCA_SIMULADO)
+  })
+
+  it('devolve as propriedades de exemplo (uma cópia nova a cada chamada)', async () => {
+    const a = await backend.lerPropriedades('D:/Server Mine')
+    a.motd = 'mudado'
+    expect((await backend.lerPropriedades('D:/Server Mine')).motd).toBe('COBBLEVERSE dos amigos')
+  })
+
+  it('recusa pasta vazia', async () => {
+    await expect(backend.lerPropriedades('  ')).rejects.toBeInstanceOf(ErroApi)
+  })
+
+  it('normaliza comandos como o backend', async () => {
+    await expect(backend.validarComando('  /list ')).resolves.toBe('list')
+    await expect(backend.validarComando('a'.repeat(256))).resolves.toHaveLength(256)
+  })
+
+  it.each(['', '   ', '/', 'say oi\nstop', 'say oi\rstop', 'say\u0000', 'a'.repeat(257)])(
+    'recusa o comando %j',
+    async (comando) => {
+      await expect(backend.validarComando(comando)).rejects.toBeInstanceOf(ErroApi)
+    },
+  )
+
+  it('reconhece eventos no log como o backend', async () => {
+    await expect(
+      backend.interpretarLinhaLog('[20:15:01] [Server thread/INFO]: Fitshow joined the game'),
+    ).resolves.toEqual({ tipo: 'entrou', jogador: 'Fitshow' })
+    await expect(backend.interpretarLinhaLog('ViviEluxy left the game')).resolves.toEqual({
+      tipo: 'saiu',
+      jogador: 'ViviEluxy',
+    })
+    await expect(
+      backend.interpretarLinhaLog('[x]: Done (41.5s)! For help, type "help"'),
+    ).resolves.toEqual({ tipo: 'pronto' })
+    await expect(backend.interpretarLinhaLog('[x]: Stopping server')).resolves.toEqual({
+      tipo: 'parando',
+    })
+    await expect(backend.interpretarLinhaLog("[x]: Can't keep up!")).resolves.toBeNull()
+  })
+
+  it('entrega eventos emitidos aos ouvintes até cancelar', async () => {
+    const estados: string[] = []
+    const jogadores: number[] = []
+    const cancelar = await backend.ouvir('servidor://estado', (e) => estados.push(e))
+    await backend.ouvir('jogadores://mudou', (j) => jogadores.push(j.length))
+    backend.emitir('servidor://estado', 'iniciando')
+    backend.emitir('jogadores://mudou', jogadoresExemplo)
+    cancelar()
+    backend.emitir('servidor://estado', 'online')
+    expect(estados).toEqual(['iniciando'])
+    expect(jogadores).toEqual([3])
+  })
+})

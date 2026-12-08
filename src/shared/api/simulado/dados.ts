@@ -1,0 +1,85 @@
+import type { Acao, Backup, EstadoServidor, Jogador, LinhaLog, Propriedades } from '../tipos'
+
+/**
+ * Marca do modo simulado. O script `npm run verificar:build` falha se ela aparecer no
+ * build de produção, o que prova que o modo simulado ficou de fora.
+ */
+export const MARCA_SIMULADO = 'painel-cobbleverse:modo-simulado'
+
+/** Dados de exemplo, os mesmos das telas do canvas. */
+export const estadoExemplo: EstadoServidor = 'online'
+
+export const jogadoresExemplo: Jogador[] = [
+  {
+    nome: 'Fitshow',
+    sessaoMin: 134,
+    dimensao: 'Overworld',
+    bioma: 'Picos Congelados',
+    time: { quantidade: 6, destaque: 'Mega Golurk nv. 72' },
+    pingMs: 18,
+  },
+  {
+    nome: 'ViviEluxy',
+    sessaoMin: 112,
+    dimensao: 'Overworld',
+    bioma: 'Floresta',
+    time: { quantidade: 5, destaque: 'Sylveon nv. 58' },
+    pingMs: 24,
+  },
+  {
+    nome: 'Jhanos_',
+    sessaoMin: 38,
+    dimensao: 'Nether',
+    bioma: 'Vale das Almas',
+    time: { quantidade: 4, destaque: 'Arcanine nv. 51' },
+    pingMs: 41,
+  },
+]
+
+export const backupsExemplo: Backup[] = Array.from({ length: 12 }, (_, i) => {
+  const criadoEm = new Date(Date.UTC(2026, 11, 8, 3) - i * 3 * 3600_000).toISOString()
+  return {
+    arquivo: `${criadoEm.slice(0, 10)}_${criadoEm.slice(11, 13)}-00-00.zip`,
+    criadoEm,
+    nome: i === 4 ? 'antes da raid 7 estrelas' : null,
+    origem: i === 4 ? 'manual' : 'automatico',
+    tamanhoBytes: 1_440_000_000 + i * 3_000_000,
+  }
+})
+
+export const logExemplo: LinhaLog[] = [
+  { hora: '20:10:00', tipo: 'info', texto: 'Done (41.512s)! For help, type "help"' },
+  { hora: '20:15:01', tipo: 'entrada', texto: 'Fitshow joined the game' },
+  { hora: '20:16:12', tipo: 'chat', texto: '<Fitshow> bora pra raid?' },
+  {
+    hora: '20:21:40',
+    tipo: 'spawn',
+    texto: 'Um Shiny Dratini apareceu em Rio perto de ViviEluxy!',
+  },
+  { hora: '20:22:03', tipo: 'warn', texto: "Can't keep up! Is the server overloaded?" },
+]
+
+export const historicoExemplo: Acao[] = [
+  {
+    quando: '2026-12-07T23:05:00Z',
+    acao: 'Backup manual',
+    nivel: 'O',
+    resultado: 'sucesso',
+    detalhe: 'antes da raid 7 estrelas',
+  },
+  {
+    quando: '2026-12-07T22:27:00Z',
+    acao: 'Game rule playersSleepingPercentage = 50',
+    nivel: 'A',
+    resultado: 'sucesso',
+    detalhe: null,
+  },
+]
+
+export const propriedadesExemplo: Propriedades = {
+  motd: 'COBBLEVERSE dos amigos',
+  difficulty: 'normal',
+  'max-players': '20',
+  'view-distance': '10',
+  'server-port': '25565',
+}
