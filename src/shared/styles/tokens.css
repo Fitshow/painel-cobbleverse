@@ -19,8 +19,11 @@
   --brand-text: #f6c90e;
   --focus: var(--brand);
   --shiny: #6fd6e8;
-  --legendary: #b9a0ff;
-  --mythical: #ff86c8;
+  --legendary: #f0a531;
+  --mythical: #b9a0ff;
+  --pseudo: #71c7ff;
+  --ultra: #ff86c8;
+  --paradox: #8fe36a;
   --success: #43cf8f;
   --success-soft: #43cf8f1f;
   --warning: #ff8f4a;
@@ -54,8 +57,11 @@
   --brand-text: #7d6100;
   --focus: var(--brand-text);
   --shiny: #0a7184;
-  --legendary: #6a46d4;
-  --mythical: #b3216f;
+  --legendary: #9a5800;
+  --mythical: #6a46d4;
+  --pseudo: #0b6fa8;
+  --ultra: #b3216f;
+  --paradox: #3c7a1c;
   --success: #127a4b;
   --success-soft: #127a4b1a;
   --warning: #b24a00;
@@ -87,6 +93,10 @@
   --topbar-height: 56px;
   --control-height: 36px;
   --window-min-width: 1280px;
+  --control-height-sm: 30px;
+  --badge-height: 22px;
+  --icon-size: 16px;
+  --dot-size: 6px;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
   --display-size: 28px;
