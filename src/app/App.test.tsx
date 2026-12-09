@@ -25,9 +25,9 @@ describe('App', () => {
 
   it('troca o tema sem recarregar a janela', async () => {
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Tema claro' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mudar para o tema claro' }))
     expect(document.documentElement.dataset.theme).toBe('light')
-    await userEvent.click(screen.getByRole('button', { name: 'Tema escuro' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar para o tema escuro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
 })

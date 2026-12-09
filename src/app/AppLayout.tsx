@@ -2,21 +2,17 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
-import { useTema } from '@/shared/tema'
-import { Button } from '@/shared/ui'
-
 import { rotaPorCaminho, tituloDaJanela } from './rotas'
 import { Sidebar } from './Sidebar'
+import { Topbar } from './Topbar'
 
 /**
  * Estrutura de todas as telas: Sidebar à esquerda, barra superior e a área de conteúdo.
  * A página nunca rola; só a área de conteúdo rola se a janela for menor que o previsto.
- * A barra superior definitiva (estado do servidor, Iniciar/Parar e tema) chega na issue #17.
  */
 export function AppLayout() {
   const { pathname } = useLocation()
   const rota = rotaPorCaminho(pathname)
-  const { tema, alternar } = useTema()
 
   useEffect(() => {
     const titulo = tituloDaJanela(rota)
@@ -32,11 +28,8 @@ export function AppLayout() {
     <div className="app-layout">
       <Sidebar />
       <div className="app-area">
-        <header className="app-topo">
-          <Button tamanho="sm" variante="ghost" onClick={alternar}>
-            {tema === 'dark' ? 'Tema claro' : 'Tema escuro'}
-          </Button>
-        </header>
+        {/* Estado e ações do servidor chegam com o backend (Fase 1). */}
+        <Topbar estado="desligado" />
         <main className="app-conteudo">
           {rota && (
             <header>
