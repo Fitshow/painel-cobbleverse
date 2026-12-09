@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { Autocomplete, Field, restoDoNome, sugerir, type FonteSugestoes } from '.'
-import { inicioDaJanela } from './autocomplete'
+import { inicioDaJanela } from './sugestoes'
 
 const ESTRUTURAS = [
   'minecraft:ancient_city',

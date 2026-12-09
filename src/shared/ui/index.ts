@@ -42,4 +42,4 @@ export {
 } from './numeros'
 export { ProgressBar, type ProgressBarProps } from './ProgressBar'
 export { Autocomplete, type AutocompleteProps, type FonteSugestoes } from './Autocomplete'
-export { restoDoNome, sugerir, type Sugestao } from './autocomplete'
+export { restoDoNome, sugerir, type Sugestao } from './sugestoes'

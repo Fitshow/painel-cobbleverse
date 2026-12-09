@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
-import { inicioDaJanela, JANELA_SUGESTOES, restoDoNome, sugerir } from './autocomplete'
+import { inicioDaJanela, JANELA_SUGESTOES, restoDoNome, sugerir } from './sugestoes'
 import { useCampo } from './campo'
 
 export type FonteSugestoes = readonly string[] | (() => Promise<readonly string[]>)
