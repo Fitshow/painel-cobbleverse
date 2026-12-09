@@ -57,7 +57,7 @@ describe('rotas', () => {
       await vi.waitFor(() =>
         expect(definirTituloJanela).toHaveBeenCalledWith(`${rota.titulo} · Painel COBBLEVERSE`),
       )
-      const menu = screen.getByRole('navigation', { name: 'Navegação principal' })
+      const menu = screen.getByRole('navigation', { name: 'Menu principal' })
       expect(within(menu).getByRole('link', { name: rota.titulo })).toHaveAttribute(
         'aria-current',
         'page',
@@ -133,7 +133,7 @@ describe('segurança das rotas', () => {
       await screen.findByRole('heading', { level: 1, name: 'Console' }, ESPERA),
     ).toBeInTheDocument()
     await vi.waitFor(() => expect(document.title).toBe('Console · Painel COBBLEVERSE'))
-    expect(container.querySelector('script, img')).toBeNull()
+    expect(container.querySelector('script, img:not(.sidebar-logo)')).toBeNull()
     expect(container.textContent).not.toContain('alert')
   })
 })

@@ -29,7 +29,7 @@ O que duas telas usam vai para `shared/`. Cada feature expõe o que `app/` preci
 
 ### Rotas (`app/rotas.ts`)
 
-As 10 telas ficam numa lista única (`ROTAS`): caminho, título, descrição, grupo do menu e o `import()` da feature. Dela saem o roteador (`app/roteador.tsx`), o título da janela e o menu lateral.
+As 10 telas ficam numa lista única (`ROTAS`): caminho, título, descrição, grupo do menu, ícone e o `import()` da feature. Dela saem o roteador (`app/roteador.tsx`), o título da janela e o menu lateral.
 
 - Roteamento por hash (`#/console`), que funciona dentro do Tauri sem servidor de arquivos.
 - Cada tela é carregada sob demanda e exporta `Pagina` pelo `index.ts` da sua feature.
@@ -37,6 +37,8 @@ As 10 telas ficam numa lista única (`ROTAS`): caminho, título, descrição, gr
 - O título vira `<Tela> · Painel COBBLEVERSE` na aba e na janela nativa (permissão `core:window:allow-set-title`).
 
 Tela nova = uma entrada em `ROTAS` e uma pasta em `features/`.
+
+Todas as telas rodam dentro do `AppLayout` (`app/AppLayout.tsx`): `Sidebar` à esquerda (recolhível, escolha salva em `painel-cobbleverse:menu-recolhido`), barra superior e área de conteúdo. A página nunca rola; se a janela for menor que 1280×720, só a área de conteúdo rola.
 
 ### Cliente do backend (`shared/api`)
 

@@ -1,14 +1,14 @@
 import { createHashRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router'
 
 import { Carregando } from './Carregando'
-import { Layout } from './Layout'
+import { AppLayout } from './AppLayout'
 import { ROTAS } from './rotas'
 
 /** Rotas do app: uma por tela, carregada sob demanda; qualquer outro caminho volta para o Início. */
 export const objetosDeRota: RouteObject[] = [
   {
     path: '/',
-    element: <Layout />,
+    element: <AppLayout />,
     HydrateFallback: Carregando,
     children: [
       ...ROTAS.map((rota): RouteObject => ({

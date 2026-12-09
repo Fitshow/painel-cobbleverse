@@ -121,6 +121,10 @@
   --row-height: 44px;
   --modal-width: 440px;
   --modal-width-lg: 640px;
+  --sidebar-width-collapsed: 68px;
+  --nav-item-height: 34px;
+  --nav-icon-size: 18px;
+  --logo-size: 32px;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
   --display-size: 28px;
