@@ -6,7 +6,7 @@ import { Field } from './Field'
 import { Input } from './Input'
 
 export interface TypedConfirmModalProps extends Omit<ConfirmModalProps, 'children' | 'bloqueio'> {
-  /** Texto que a pessoa precisa digitar exatamente (ex.: CONFIRMAR ou o nome do mundo). */
+  /** Texto que a pessoa precisa digitar exatamente (CONFIRMAR no Ban, RESTAURAR no backup ou o nome do mundo). */
   textoEsperado: string
 }
 
