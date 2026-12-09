@@ -958,3 +958,94 @@
     transition: none;
   }
 }
+
+/* Autocomplete no estilo do chat do Minecraft */
+.ac {
+  position: relative;
+}
+
+.ac-campo {
+  position: relative;
+}
+
+.ac-fantasma {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: var(--body-size);
+  line-height: calc(var(--control-height) - 2px);
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ac-digitado {
+  color: transparent;
+}
+
+.ac-resto {
+  color: var(--text-subtle);
+}
+
+.ac-input {
+  position: relative;
+  background: transparent;
+}
+
+.ac-sugestoes {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
+  background: var(--mc-chat-bg);
+  border: 1px solid var(--mc-chat-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-mono);
+  font-size: var(--body-size);
+  line-height: var(--body-line);
+}
+
+.ac-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-lista li {
+  padding: 0 var(--space-3);
+  color: var(--mc-chat-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.ac-lista li.on {
+  color: var(--mc-chat-selected);
+  background: var(--mc-chat-hover);
+}
+
+.ac-trecho {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ac-mais {
+  padding: 0 var(--space-3);
+  color: var(--mc-chat-muted);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+}
+
+.ac-vazio {
+  padding: 0 var(--space-3);
+  color: var(--mc-chat-error);
+}

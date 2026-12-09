@@ -36,6 +36,13 @@
   --console-text: #dcdcdf;
   --console-muted: #83838c;
   --scrim: #000000a6;
+  --mc-chat-bg: #000000f0;
+  --mc-chat-border: #ffffff14;
+  --mc-chat-text: #a8a8a8;
+  --mc-chat-selected: #ffff55;
+  --mc-chat-hover: #ffffff0f;
+  --mc-chat-muted: #7a7a7a;
+  --mc-chat-error: #ff5555;
   --shadow-card: 0 1px 2px #00000066;
   --shadow-overlay: 0 12px 32px #000000a6;
 }
@@ -75,6 +82,13 @@
   --console-text: #dcdcdf;
   --console-muted: #83838c;
   --scrim: #10161873;
+  --mc-chat-bg: #000000f0;
+  --mc-chat-border: #ffffff14;
+  --mc-chat-text: #a8a8a8;
+  --mc-chat-selected: #ffff55;
+  --mc-chat-hover: #ffffff0f;
+  --mc-chat-muted: #7a7a7a;
+  --mc-chat-error: #ff5555;
   --shadow-card: 0 1px 2px #1016180f, 0 1px 3px #1016181a;
   --shadow-overlay: 0 12px 32px #10161833;
 }
