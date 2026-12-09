@@ -58,4 +58,13 @@ describe('ConfiguracaoServidor', () => {
     expect(await screen.findByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('desabilita a leitura com a pasta vazia e explica o motivo', async () => {
+    usar({})
+    render(<ConfiguracaoServidor />)
+    await userEvent.clear(screen.getByLabelText('Pasta do servidor'))
+    const botao = screen.getByRole('button', { name: 'Ler server.properties' })
+    expect(botao).toBeDisabled()
+    expect(botao).toHaveAccessibleDescription('Informe a pasta do servidor.')
+  })
 })
