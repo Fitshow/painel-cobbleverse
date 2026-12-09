@@ -699,3 +699,103 @@
   font-family: var(--font-mono);
   color: var(--text);
 }
+
+/* Toasts */
+.toasts {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(var(--modal-width), calc(100vw - var(--space-5) * 2));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--toast-cor);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+  pointer-events: auto;
+  animation: toast-entrar 0.18s ease-out;
+}
+
+.toast-sucesso {
+  --toast-cor: var(--success);
+}
+
+.toast-erro {
+  --toast-cor: var(--danger);
+}
+
+.toast-aviso {
+  --toast-cor: var(--warning);
+}
+
+.toast-ponto {
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin-top: calc((var(--body-line) - var(--dot-size)) / 2);
+  border-radius: var(--radius-full);
+  background: var(--toast-cor);
+}
+
+.toast-mensagem {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.toast-fechar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--icon-size);
+  height: var(--body-line);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.toast-fechar svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.toast-fechar:hover {
+  color: var(--text);
+}
+
+.toast-fechar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes toast-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

@@ -8,7 +8,7 @@ export class ErroApi extends Error {
   readonly codigo: CodigoErro
 
   constructor(codigo: CodigoErro, mensagem: string) {
-    super(cortar(mensagem))
+    super(limitarMensagem(mensagem))
     this.name = 'ErroApi'
     this.codigo = codigo
   }
@@ -23,7 +23,8 @@ function semControles(texto: string) {
     .join('')
 }
 
-function cortar(texto: string) {
+/** Tira caracteres de controle e corta no tamanho máximo da tela. */
+export function limitarMensagem(texto: string) {
   const limpo = semControles(texto).trim()
   return limpo.length > TAMANHO_MAXIMO_MENSAGEM
     ? `${limpo.slice(0, TAMANHO_MAXIMO_MENSAGEM - 1)}…`
