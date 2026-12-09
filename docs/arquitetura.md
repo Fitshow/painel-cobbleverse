@@ -64,6 +64,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Ações do backend passam por `useAcao({ executar, sucesso, falha })`: ele controla o carregando, mostra o toast de sucesso ou erro (em português, cortado e sem detalhes internos) e ignora cliques enquanto a ação roda. Para avisos soltos, `useToasts().mostrar(tom, mensagem)`. O `ProvedorToasts` fica no `App`.
 - Estados de tela: `LoadingState` enquanto carrega, `ErrorState` (com `aoTentarDeNovo`) quando falha, `EmptyState` quando não há nada e `ServerOffline` nas telas que precisam do servidor ligado. Eles ocupam o espaço do card sem mudar o layout e podem ir nos props `vazio`/`erro` da `DataTable`.
 - Números: `KpiCard` (rótulo, valor, unidade, nota e `faixas`, como `FAIXAS_TPS` e `FAIXAS_MSPT`) e `ProgressBar` (`role="progressbar"`, sempre entre 0 e 100%). Os dois aceitam o valor cru do backend: o que não for número vira "—". As faixas ficam em `numeros.ts` para a Topbar e a tela Desempenho usarem as mesmas.
+- Ids do jogo (estruturas, biomas, itens): `Autocomplete`, no estilo do chat do Minecraft. Recebe a lista pronta ou uma função assíncrona (buscada no primeiro foco); a regra de busca fica em `sugerir`, que é pura e testável.
 
 ## Pastas do back (`src-tauri/src/`)
 
