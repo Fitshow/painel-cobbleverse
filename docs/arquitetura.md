@@ -57,6 +57,8 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Nenhuma cor fixa no código e nenhum `px` no CSS fora de bordas e contornos (1px ou 2px); um teste confere.
 - Tema escuro por padrão e claro opcional, por `data-theme` no `<html>`. Use `useTema()` (`shared/tema`); a escolha fica salva e só aceita `dark` ou `light`.
 - Fontes Inter e JetBrains Mono vêm empacotadas (`@fontsource`), sem depender de internet.
+- Componentes compartilhados ficam em `src/shared/ui` (exportados pelo `index.ts`), com o CSS em `src/shared/styles/componentes.css`. Use `Button`, `Badge` e `Card` em vez de classes soltas; botão desabilitado explica o motivo com `motivoDesabilitado`.
+- Formulários: envolva cada controle (`Input`, `Select`, `Switch`, `Slider`) num `Field`, que liga o rótulo, a dica e o erro (`aria-describedby`, `aria-invalid`) e desabilita com `motivoDesabilitado`. Para números use `CampoNumero`: ele só repassa valores dentro de `min`/`max`/`passo` (o backend valida de novo).
 
 ## Pastas do back (`src-tauri/src/`)
 

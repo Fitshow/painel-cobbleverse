@@ -53,7 +53,7 @@ describe('rotas', () => {
         await screen.findByRole('heading', { level: 1, name: rota.titulo }),
       ).toBeInTheDocument()
       expect(screen.getByText(rota.descricao)).toBeInTheDocument()
-      expect(document.title).toBe(tituloDaJanela(rota))
+      await vi.waitFor(() => expect(document.title).toBe(tituloDaJanela(rota)))
       await vi.waitFor(() =>
         expect(definirTituloJanela).toHaveBeenCalledWith(`${rota.titulo} · Painel COBBLEVERSE`),
       )
@@ -95,7 +95,7 @@ describe('rotas', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Backups' }, ESPERA),
     ).toBeInTheDocument()
-    expect(document.title).toBe('Backups · Painel COBBLEVERSE')
+    await vi.waitFor(() => expect(document.title).toBe('Backups · Painel COBBLEVERSE'))
   })
 
   it('agrupa o menu em Servidor e Manutenção', async () => {
@@ -112,7 +112,7 @@ describe('rotas', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Rede e Acesso' }, ESPERA),
     ).toBeInTheDocument()
-    expect(document.title).toBe('Rede e Acesso · Painel COBBLEVERSE')
+    await vi.waitFor(() => expect(document.title).toBe('Rede e Acesso · Painel COBBLEVERSE'))
   })
 })
 
@@ -132,7 +132,7 @@ describe('segurança das rotas', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Console' }, ESPERA),
     ).toBeInTheDocument()
-    expect(document.title).toBe('Console · Painel COBBLEVERSE')
+    await vi.waitFor(() => expect(document.title).toBe('Console · Painel COBBLEVERSE'))
     expect(container.querySelector('script, img')).toBeNull()
     expect(container.textContent).not.toContain('alert')
   })

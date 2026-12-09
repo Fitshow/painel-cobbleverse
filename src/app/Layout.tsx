@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
 import { useTema } from '@/shared/tema'
+import { Button } from '@/shared/ui'
 
 import { NOMES_GRUPOS, ROTAS, rotaPorCaminho, tituloDaJanela, type GrupoRota } from './rotas'
 
@@ -43,9 +44,9 @@ export function Layout() {
           </div>
         ))}
         <div className="sidebar-rodape">
-          <button type="button" className="btn btn-secundario" onClick={alternar}>
+          <Button tamanho="sm" onClick={alternar}>
             {tema === 'dark' ? 'Tema claro' : 'Tema escuro'}
-          </button>
+          </Button>
         </div>
       </nav>
       <main className="conteudo">
