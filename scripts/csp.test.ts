@@ -1,0 +1,34 @@
+// @vitest-environment node
+// Issue #15 (RNF-13): a única origem externa permitida é o mc-heads.net, e só para imagens.
+import { readFileSync } from 'node:fs'
+
+const config = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
+const csp: string = config.app.security.csp
+const diretivas = Object.fromEntries(
+  csp
+    .split(';')
+    .map((d) => d.trim().split(/\s+/))
+    .filter((partes) => partes[0])
+    .map(([nome, ...valores]) => [nome, valores]),
+)
+
+describe('CSP do Tauri', () => {
+  it('img-src libera só o app, data: e https://mc-heads.net', () => {
+    expect(diretivas['img-src']).toEqual(["'self'", 'data:', 'https://mc-heads.net'])
+  })
+
+  it('nenhuma outra diretiva libera site externo', () => {
+    const externos = Object.entries(diretivas)
+      .filter(([nome]) => nome !== 'img-src')
+      .flatMap(([, valores]) =>
+        (valores as string[]).filter((v) => /^https?:\/\//.test(v) && v !== 'http://ipc.localhost'),
+      )
+    expect(externos).toEqual([])
+  })
+
+  it('não usa curingas nem libera scripts inline', () => {
+    expect(csp).not.toMatch(/\*|'unsafe-eval'/)
+    expect(diretivas['script-src'] ?? diretivas['default-src']).not.toContain("'unsafe-inline'")
+    expect(diretivas['default-src']).toEqual(["'self'"])
+  })
+})

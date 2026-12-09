@@ -43,3 +43,6 @@ export {
 export { ProgressBar, type ProgressBarProps } from './ProgressBar'
 export { Autocomplete, type AutocompleteProps, type FonteSugestoes } from './Autocomplete'
 export { restoDoNome, sugerir, type Sugestao } from './sugestoes'
+export { CopyButton, TEMPO_COPIADO, type CopyButtonProps } from './CopyButton'
+export { inicial, nomeValido, urlDaCabeca } from './jogador'
+export { PlayerAvatar, type PlayerAvatarProps } from './PlayerAvatar'

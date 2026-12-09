@@ -65,6 +65,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Estados de tela: `LoadingState` enquanto carrega, `ErrorState` (com `aoTentarDeNovo`) quando falha, `EmptyState` quando não há nada e `ServerOffline` nas telas que precisam do servidor ligado. Eles ocupam o espaço do card sem mudar o layout e podem ir nos props `vazio`/`erro` da `DataTable`.
 - Números: `KpiCard` (rótulo, valor, unidade, nota e `faixas`, como `FAIXAS_TPS` e `FAIXAS_MSPT`) e `ProgressBar` (`role="progressbar"`, sempre entre 0 e 100%). Os dois aceitam o valor cru do backend: o que não for número vira "—". As faixas ficam em `numeros.ts` para a Topbar e a tela Desempenho usarem as mesmas.
 - Ids do jogo (estruturas, biomas, itens): `Autocomplete`, no estilo do chat do Minecraft. Recebe a lista pronta ou uma função assíncrona (buscada no primeiro foco); a regra de busca fica em `sugerir`, que é pura e testável.
+- Jogadores aparecem com `PlayerAvatar` (cabeça da skin pelo mc-heads.net, única origem externa liberada na CSP; nome fora da regra do Minecraft, erro ou sem internet mostram a inicial). Para copiar IP, coordenadas ou comandos use `CopyButton`.
 
 ## Pastas do back (`src-tauri/src/`)
 
