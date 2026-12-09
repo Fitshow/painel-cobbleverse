@@ -1,4 +1,4 @@
-import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 
 export type VarianteBotao = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -14,6 +14,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   icone?: ReactNode
   /** Ocupa toda a largura disponível (ex.: Cancelar e Confirmar lado a lado num modal). */
   larguraTotal?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({

@@ -593,3 +593,109 @@
 .tbl tbody tr:hover td.tbl-estado {
   background: none;
 }
+
+/* Modal */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: var(--scrim);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--modal-width);
+  max-height: 100%;
+  padding: var(--space-5);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+}
+
+.modal-lg {
+  max-width: var(--modal-width-lg);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.modal-head .heading {
+  margin: 0;
+}
+
+.modal-fechar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  margin: calc(var(--space-1) * -1) calc(var(--space-1) * -1) 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.modal-fechar svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.modal-fechar:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.modal-fechar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modal-fechar:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.modal-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+  /* Folga para o contorno de foco dos campos não ser cortado pela rolagem. */
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
+}
+
+.modal-descricao {
+  color: var(--text-muted);
+}
+
+.modal-descricao p {
+  margin: 0;
+}
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.texto-esperado {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
