@@ -71,6 +71,10 @@ body {
   color: var(--text-muted);
 }
 
+.subtle {
+  color: var(--text-subtle);
+}
+
 .erro {
   color: var(--danger);
 }
