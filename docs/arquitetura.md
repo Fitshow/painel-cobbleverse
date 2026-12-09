@@ -62,6 +62,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Listas: use `DataTable` (colunas com `valor`, `ordenavel` e `celula` opcional). Ela ocupa a altura que sobra no card, só o corpo rola e, acima de 200 linhas, desenha só as visíveis. Células são sempre texto: nunca use `dangerouslySetInnerHTML`. Para alternar listas use `Tabs`.
 - Ações perigosas passam por `ConfirmModal` (Parar, Kick, Apagar backup) ou `TypedConfirmModal`, que pede o texto exato: CONFIRMAR no Ban, RESTAURAR em Restaurar backup e o nome do mundo em Resetar mundo. `aoConfirmar` pode ser assíncrona: enquanto roda, tudo trava e ela nunca dispara duas vezes. Use `Modal` direto só para conteúdo sem confirmação.
 - Ações do backend passam por `useAcao({ executar, sucesso, falha })`: ele controla o carregando, mostra o toast de sucesso ou erro (em português, cortado e sem detalhes internos) e ignora cliques enquanto a ação roda. Para avisos soltos, `useToasts().mostrar(tom, mensagem)`. O `ProvedorToasts` fica no `App`.
+- Estados de tela: `LoadingState` enquanto carrega, `ErrorState` (com `aoTentarDeNovo`) quando falha, `EmptyState` quando não há nada e `ServerOffline` nas telas que precisam do servidor ligado. Eles ocupam o espaço do card sem mudar o layout e podem ir nos props `vazio`/`erro` da `DataTable`.
 
 ## Pastas do back (`src-tauri/src/`)
 
