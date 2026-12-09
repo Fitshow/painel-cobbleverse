@@ -102,6 +102,7 @@
   --switch-width: 36px;
   --switch-height: 20px;
   --switch-thumb: 14px;
+  --row-height: 44px;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
   --display-size: 28px;
