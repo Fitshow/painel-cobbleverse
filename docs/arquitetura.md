@@ -59,6 +59,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Fontes Inter e JetBrains Mono vêm empacotadas (`@fontsource`), sem depender de internet.
 - Componentes compartilhados ficam em `src/shared/ui` (exportados pelo `index.ts`), com o CSS em `src/shared/styles/componentes.css`. Use `Button`, `Badge` e `Card` em vez de classes soltas; botão desabilitado explica o motivo com `motivoDesabilitado`.
 - Formulários: envolva cada controle (`Input`, `Select`, `Switch`, `Slider`) num `Field`, que liga o rótulo, a dica e o erro (`aria-describedby`, `aria-invalid`) e desabilita com `motivoDesabilitado`. Para números use `CampoNumero`: ele só repassa valores dentro de `min`/`max`/`passo` (o backend valida de novo).
+- Listas: use `DataTable` (colunas com `valor`, `ordenavel` e `celula` opcional). Ela ocupa a altura que sobra no card, só o corpo rola e, acima de 200 linhas, desenha só as visíveis. Células são sempre texto: nunca use `dangerouslySetInnerHTML`. Para alternar listas use `Tabs`.
 
 ## Pastas do back (`src-tauri/src/`)
 
