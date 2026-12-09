@@ -61,6 +61,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Formulários: envolva cada controle (`Input`, `Select`, `Switch`, `Slider`) num `Field`, que liga o rótulo, a dica e o erro (`aria-describedby`, `aria-invalid`) e desabilita com `motivoDesabilitado`. Para números use `CampoNumero`: ele só repassa valores dentro de `min`/`max`/`passo` (o backend valida de novo).
 - Listas: use `DataTable` (colunas com `valor`, `ordenavel` e `celula` opcional). Ela ocupa a altura que sobra no card, só o corpo rola e, acima de 200 linhas, desenha só as visíveis. Células são sempre texto: nunca use `dangerouslySetInnerHTML`. Para alternar listas use `Tabs`.
 - Ações perigosas passam por `ConfirmModal` (Parar, Kick, Apagar backup) ou `TypedConfirmModal`, que pede o texto exato: CONFIRMAR no Ban, RESTAURAR em Restaurar backup e o nome do mundo em Resetar mundo. `aoConfirmar` pode ser assíncrona: enquanto roda, tudo trava e ela nunca dispara duas vezes. Use `Modal` direto só para conteúdo sem confirmação.
+- Ações do backend passam por `useAcao({ executar, sucesso, falha })`: ele controla o carregando, mostra o toast de sucesso ou erro (em português, cortado e sem detalhes internos) e ignora cliques enquanto a ação roda. Para avisos soltos, `useToasts().mostrar(tom, mensagem)`. O `ProvedorToasts` fica no `App`.
 
 ## Pastas do back (`src-tauri/src/`)
 
