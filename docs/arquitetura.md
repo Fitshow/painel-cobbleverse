@@ -63,6 +63,7 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 - Ações perigosas passam por `ConfirmModal` (Parar, Kick, Apagar backup) ou `TypedConfirmModal`, que pede o texto exato: CONFIRMAR no Ban, RESTAURAR em Restaurar backup e o nome do mundo em Resetar mundo. `aoConfirmar` pode ser assíncrona: enquanto roda, tudo trava e ela nunca dispara duas vezes. Use `Modal` direto só para conteúdo sem confirmação.
 - Ações do backend passam por `useAcao({ executar, sucesso, falha })`: ele controla o carregando, mostra o toast de sucesso ou erro (em português, cortado e sem detalhes internos) e ignora cliques enquanto a ação roda. Para avisos soltos, `useToasts().mostrar(tom, mensagem)`. O `ProvedorToasts` fica no `App`.
 - Estados de tela: `LoadingState` enquanto carrega, `ErrorState` (com `aoTentarDeNovo`) quando falha, `EmptyState` quando não há nada e `ServerOffline` nas telas que precisam do servidor ligado. Eles ocupam o espaço do card sem mudar o layout e podem ir nos props `vazio`/`erro` da `DataTable`.
+- Números: `KpiCard` (rótulo, valor, unidade, nota e `faixas`, como `FAIXAS_TPS` e `FAIXAS_MSPT`) e `ProgressBar` (`role="progressbar"`, sempre entre 0 e 100%). Os dois aceitam o valor cru do backend: o que não for número vira "—". As faixas ficam em `numeros.ts` para a Topbar e a tela Desempenho usarem as mesmas.
 
 ## Pastas do back (`src-tauri/src/`)
 
