@@ -99,6 +99,9 @@
   --dot-size: 6px;
   --button-min-width: 80px;
   --button-min-width-sm: 64px;
+  --switch-width: 36px;
+  --switch-height: 20px;
+  --switch-thumb: 14px;
   --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
   --display-size: 28px;
