@@ -12,6 +12,8 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   /** Desabilita sem motivo (prefira `motivoDesabilitado`). */
   desabilitado?: boolean
   icone?: ReactNode
+  /** Ocupa toda a largura disponível (ex.: Cancelar e Confirmar lado a lado num modal). */
+  larguraTotal?: boolean
 }
 
 export function Button({
@@ -21,6 +23,7 @@ export function Button({
   motivoDesabilitado,
   desabilitado = false,
   icone,
+  larguraTotal = false,
   type = 'button',
   className,
   children,
@@ -29,7 +32,13 @@ export function Button({
 }: ButtonProps) {
   const idMotivo = useId()
   const bloqueado = desabilitado || carregando || Boolean(motivoDesabilitado)
-  const classes = ['btn', `btn-${variante}`, tamanho === 'sm' && 'btn-sm', className]
+  const classes = [
+    'btn',
+    `btn-${variante}`,
+    tamanho === 'sm' && 'btn-sm',
+    larguraTotal && 'btn-total',
+    className,
+  ]
     .filter(Boolean)
     .join(' ')
 

@@ -16,6 +16,7 @@
   justify-content: center;
   gap: var(--space-2);
   height: var(--control-height);
+  min-width: var(--button-min-width);
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
@@ -74,9 +75,14 @@
 
 .btn-sm {
   height: var(--control-height-sm);
+  min-width: var(--button-min-width-sm);
   padding: 0 var(--space-2);
   font-size: var(--small-size);
   line-height: var(--small-line);
+}
+
+.btn-total {
+  width: 100%;
 }
 
 .btn:disabled {

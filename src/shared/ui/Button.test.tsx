@@ -29,6 +29,13 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveClass('btn-sm', 'extra')
   })
 
+  it('ocupa toda a largura quando pedido', () => {
+    const { rerender } = render(<Button>Ok</Button>)
+    expect(screen.getByRole('button')).not.toHaveClass('btn-total')
+    rerender(<Button larguraTotal>Ok</Button>)
+    expect(screen.getByRole('button')).toHaveClass('btn-total')
+  })
+
   it('dispara o clique quando habilitado', async () => {
     const aoClicar = vi.fn()
     render(<Button onClick={aoClicar}>Iniciar</Button>)
