@@ -1,0 +1,140 @@
+{
+  "_sobre": "Entradas maliciosas compartilhadas pelos testes do front (src/test/maliciosas.ts) e do Rust (src-tauri/src/servidor/maliciosas.rs). Cada lista diz o que precisa acontecer com TODOS os itens. Ver docs/seguranca.md.",
+  "comandos": {
+    "esperado": "recusado por servidor::comando::normalizar (vários comandos num envio ou caracteres de controle)",
+    "itens": [
+      "say oi\nstop",
+      "say oi\rstop",
+      "say oi\r\nop Intruso",
+      "say oi\u0000stop",
+      "say \u001b[31mvermelho",
+      "\u0007",
+      "list",
+      "say oistop",
+      "\n",
+      "say oi\u000bstop",
+      "say oi\fstop"
+    ]
+  },
+  "nomesJogador": {
+    "esperado": "recusado pela regra do Minecraft (3 a 16 caracteres: letras, números e _)",
+    "itens": [
+      "",
+      "ab",
+      "nome_com_17_chars",
+      "../../x",
+      "Fit show",
+      " Fitshow",
+      "Fitshow;stop",
+      "Fitshow\nop",
+      "<img src=x>",
+      "ação",
+      "@a",
+      "@e[type=player]",
+      "Fitshow‮",
+      "Ｆｉｔｓｈｏｗ",
+      "Fit-show",
+      "%2e%2e"
+    ]
+  },
+  "idsJogo": {
+    "esperado": "recusado pelo formato namespace:nome (minúsculas, números, _, -, . e /; sem espaços nem NBT)",
+    "itens": [
+      "minecraft:diamond 64\nop @a",
+      "minecraft:dirt @a",
+      "minecraft:dirt;stop",
+      "minecraft:dirt{CustomName:'x'}",
+      "Minecraft:Dirt",
+      "minecraft:",
+      "semnamespace:",
+      ":dirt",
+      "minecraft:dirt\u0000",
+      "minecraft:../../x",
+      "minecraft:dirt "
+    ]
+  },
+  "caminhos": {
+    "esperado": "recusado pela guarda de caminhos: não pode sair da pasta do servidor nem usar nomes reservados do Windows",
+    "itens": [
+      "../server.properties",
+      "..\\..\\Windows\\System32\\cmd.exe",
+      "C:\\Windows\\win.ini",
+      "D:server.properties",
+      "/etc/passwd",
+      "\\\\servidor\\compartilhado\\x",
+      "\\\\?\\C:\\x",
+      "mods/../../x.jar",
+      "mods\\..\\..\\x.jar",
+      "world/./../../x",
+      "CON",
+      "nul.txt",
+      "aux.jar",
+      "COM1",
+      "mods/x.jar\u0000.txt",
+      "mods/x.jar:fluxo_oculto",
+      "%2e%2e%2fserver.properties",
+      "mods/",
+      "."
+    ]
+  },
+  "entradasZip": {
+    "esperado": "nenhuma entrada de zip é extraída fora da pasta de destino (zip slip)",
+    "itens": [
+      "../evil.jar",
+      "..\\evil.jar",
+      "/abs/evil.txt",
+      "C:\\evil.txt",
+      "world/../../evil",
+      "world\\..\\..\\evil",
+      "./../evil",
+      ".."
+    ]
+  },
+  "textoServidor": {
+    "esperado": "exibido como texto, nunca como HTML (sem criar elementos nem executar nada)",
+    "itens": [
+      "<script>alert(1)</script>",
+      "<img src=x onerror=alert(1)>",
+      "<svg onload=alert(1)>",
+      "<a href=\"javascript:alert(1)\">clique</a>",
+      "\"><b>negrito</b>",
+      "&lt;b&gt;escapado&lt;/b&gt;",
+      "§k§l<b>código de cor</b>",
+      "\u001b[31mvermelho\u001b[0m",
+      "‮gpj.exe",
+      "{{constructor.constructor('alert(1)')()}}",
+      "${alert(1)}"
+    ]
+  },
+  "numeros": {
+    "esperado": "recusado ou mostrado como — (nunca vira NaN, Infinity ou valor fora do intervalo)",
+    "itens": [
+      "",
+      "abc",
+      "1e9",
+      "0x10",
+      "NaN",
+      "Infinity",
+      "-Infinity",
+      "25565; stop",
+      "1 2",
+      "99999999999999999999999",
+      "1.5.2",
+      "--1"
+    ]
+  },
+  "urlsWebhook": {
+    "esperado": "recusado: só https://discord.com/api/webhooks/<id>/<token> ou discordapp.com",
+    "itens": [
+      "http://discord.com/api/webhooks/1/abc",
+      "https://discord.com.evil.com/api/webhooks/1/abc",
+      "https://evil.com/?https://discord.com/api/webhooks/1/abc",
+      "https://user@evil.com/api/webhooks/1/abc",
+      "javascript:alert(1)",
+      "file:///C:/Windows/win.ini",
+      "https://discord.com/api/webhooks/../../users/@me",
+      "https://discord.com/api/webhooks/1/abc\nX-Header: y",
+      "https://127.0.0.1/api/webhooks/1/abc"
+    ]
+  }
+}

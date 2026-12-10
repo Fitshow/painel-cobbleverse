@@ -3,3 +3,6 @@
 pub mod comando;
 pub mod log;
 pub mod propriedades;
+
+#[cfg(test)]
+pub mod maliciosas;
