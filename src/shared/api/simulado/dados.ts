@@ -5,6 +5,7 @@ import type {
   EstadoServidor,
   Jogador,
   LinhaLog,
+  Nivel,
   Propriedades,
 } from '../tipos'
 
@@ -99,4 +100,15 @@ export const configExemplo: ConfigPainel = {
   xmsMb: 4096,
   xmxMb: 8192,
   portaRcon: 25575,
+}
+
+/** Mesma tabela de `seguranca::nivel::NIVEIS` no Rust. */
+export const niveisExemplo: Record<string, Nivel> = {
+  interpretar_linha_log: 'V',
+  ler_propriedades: 'V',
+  niveis_acoes: 'V',
+  obter_config: 'V',
+  salvar_config: 'A',
+  testar_config: 'V',
+  validar_comando: 'A',
 }

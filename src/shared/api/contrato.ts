@@ -2,6 +2,7 @@ import type {
   ConfigPainel,
   EventoLog,
   Eventos,
+  Nivel,
   NomeEvento,
   Propriedades,
   ResultadoTesteConfig,
@@ -28,6 +29,8 @@ export interface Backend {
   salvarConfig(config: ConfigPainel): Promise<ConfigPainel>
   /** `testar_config`: confere a pasta (com o .jar do servidor) e se o Java responde 21. */
   testarConfig(config: ConfigPainel): Promise<ResultadoTesteConfig>
+  /** `niveis_acoes`: nível (V, O ou A) de cada comando, para mostrar nas ações. */
+  niveisAcoes(): Promise<Record<string, Nivel>>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

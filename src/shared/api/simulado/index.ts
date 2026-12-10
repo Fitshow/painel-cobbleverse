@@ -1,7 +1,7 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
 import type { ConfigPainel, EventoLog, Eventos, NomeEvento, ResultadoTesteConfig } from '../tipos'
-import { configExemplo, MARCA_SIMULADO, propriedadesExemplo } from './dados'
+import { configExemplo, MARCA_SIMULADO, niveisExemplo, propriedadesExemplo } from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -118,6 +118,7 @@ export function criarBackendSimulado(): BackendSimulado {
       return { ...config }
     },
     testarConfig: async (alvo) => testarConfig(alvo),
+    niveisAcoes: async () => ({ ...niveisExemplo }),
     definirTituloJanela: async (titulo) => {
       document.title = titulo
     },

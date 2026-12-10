@@ -90,6 +90,10 @@ Nenhum arquivo do servidor é gravado com `fs::write` direto: use `gravar_com_co
 
 A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `versao`) fica em `config.json` na pasta de dados do app, fora do repositório e da pasta do servidor. `obter_config` lê o arquivo; se ele não existir, detecta `D:\Server Mine` e um Java 21 baixado pelo app do Modrinth; se estiver corrompido, guarda o estragado como `config.json.corrompido` e usa o padrão; versão antiga é migrada. `salvar_config` valida no Rust (pasta absoluta que existe e não é a raiz do disco, `java.exe` existente, Xms ≤ Xmx ≤ RAM do PC − 2 GB, porta do RCON entre 1024 e 65535) e grava de forma atômica. `testar_config` confere o `.jar` do servidor e roda `java -version` direto, sem shell.
 
+### Níveis de ação (`seguranca::nivel`)
+
+A tabela `NIVEIS` liga cada comando Tauri a um nível: V (ver), O (operar) ou A (administrar). Todo comando começa com `nivel::exigir("<nome>")?`; sem login, todo comando da tabela é permitido, e um comando fora dela é recusado. Os testes quebram se um comando do `generate_handler!` ficar sem nível ou sem a chamada a `exigir`, e se um comando destrutivo (parar, kick, ban, restaurar, apagar, resetar, mods, console livre, salvar) não for A. O front lê a tabela com `niveisAcoes()`.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).
@@ -101,7 +105,7 @@ A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `vers
 ```rust
 #[tauri::command]
 fn dar_item(jogador: String, item: String, quantidade: u32) -> Result<(), String> {
-    nivel::exigir(Acao::DarItem)?;                       // A
+    nivel::exigir("dar_item")?;                          // A
     let cmd = comando::give(&jogador, &item, quantidade)?; // valida cada parte
     servidor::enviar(&cmd)                                 // nunca format! de texto solto
 }

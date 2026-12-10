@@ -1,5 +1,7 @@
 import { jogadoresExemplo } from '@/test/fixtures'
 
+import libRs from '../../../../src-tauri/src/lib.rs?raw'
+
 import { ErroApi } from '../erros'
 import { MARCA_SIMULADO } from './dados'
 import { criarBackendSimulado } from '.'
@@ -139,5 +141,29 @@ describe('configuração do painel no modo simulado', () => {
     const ruim = await backend.testarConfig({ ...valida, pastaServidor: '', java: 'calc.exe' })
     expect(ruim).toMatchObject({ pastaOk: false, jarServidor: null, versaoJava: null })
     expect(ruim.problemas).toHaveLength(2)
+  })
+})
+
+describe('níveis das ações no modo simulado', () => {
+  it('espelha a tabela do Rust (uma cópia nova a cada chamada)', async () => {
+    const backend = criarBackendSimulado()
+    const niveis = await backend.niveisAcoes()
+    expect(niveis.salvar_config).toBe('A')
+    expect(niveis.validar_comando).toBe('A')
+    expect(Object.values(niveis).every((n) => ['V', 'O', 'A'].includes(n))).toBe(true)
+    niveis.salvar_config = 'V'
+    expect((await backend.niveisAcoes()).salvar_config).toBe('A')
+  })
+
+  it('tem um nível para cada comando do lib.rs', async () => {
+    const inicio = libRs.indexOf('generate_handler![') + 'generate_handler!['.length
+    const comandos = libRs
+      .slice(inicio, libRs.indexOf(']', inicio))
+      .split(',')
+      .map((c: string) => c.trim().split('::').pop())
+      .filter(Boolean)
+      .sort()
+    expect(comandos.length).toBeGreaterThanOrEqual(7)
+    expect(Object.keys(await criarBackendSimulado().niveisAcoes()).sort()).toEqual(comandos)
   })
 })
