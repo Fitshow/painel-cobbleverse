@@ -38,7 +38,7 @@ As 10 telas ficam numa lista única (`ROTAS`): caminho, título, descrição, gr
 
 Tela nova = uma entrada em `ROTAS` e uma pasta em `features/`.
 
-Todas as telas rodam dentro do `AppLayout` (`app/AppLayout.tsx`): `Sidebar` à esquerda (recolhível, escolha salva em `painel-cobbleverse:menu-recolhido`), barra superior e área de conteúdo. A página nunca rola; se a janela for menor que 1280×720, só a área de conteúdo rola.
+Todas as telas rodam dentro do `AppLayout` (`app/AppLayout.tsx`): `Sidebar` à esquerda (recolhível, escolha salva em `painel-cobbleverse:menu-recolhido`), barra superior e área de conteúdo. A página nunca rola; se a janela for menor que 1280×720, só a área de conteúdo rola. A `Topbar` (`app/Topbar.tsx`) recebe o estado e os números por props; os botões seguem `BOTOES_POR_ESTADO` (`app/estadoServidor.ts`), Parar e Reiniciar sempre passam por `ConfirmModal`, e o botão de sol/lua troca o tema. Até a Fase 1 ela fica em Desligado, com os botões explicando que o painel ainda não está ligado ao servidor.
 
 ### Cliente do backend (`shared/api`)
 
