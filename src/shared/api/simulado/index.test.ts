@@ -24,15 +24,24 @@ describe('criarBackendSimulado', () => {
 
   it('normaliza comandos como o backend', async () => {
     await expect(backend.validarComando('  /list ')).resolves.toBe('list')
+    await expect(backend.validarComando('//list')).resolves.toBe('list')
+    await expect(backend.validarComando('/ /list')).resolves.toBe('list')
     await expect(backend.validarComando('a'.repeat(256))).resolves.toHaveLength(256)
   })
 
-  it.each(['', '   ', '/', 'say oi\nstop', 'say oi\rstop', 'say\u0000', 'a'.repeat(257)])(
-    'recusa o comando %j',
-    async (comando) => {
-      await expect(backend.validarComando(comando)).rejects.toBeInstanceOf(ErroApi)
-    },
-  )
+  it.each([
+    '',
+    '   ',
+    '/',
+    '//',
+    '/ / ',
+    'say oi\nstop',
+    'say oi\rstop',
+    'say\u0000',
+    'a'.repeat(257),
+  ])('recusa o comando %j', async (comando) => {
+    await expect(backend.validarComando(comando)).rejects.toBeInstanceOf(ErroApi)
+  })
 
   it('reconhece eventos no log como o backend', async () => {
     await expect(

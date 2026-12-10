@@ -15,8 +15,7 @@ export interface BackendSimulado extends Backend {
 
 /** Mesmas regras de `servidor::comando::normalizar` no Rust. */
 function normalizar(comando: string): string {
-  let limpo = comando.trim()
-  if (limpo.startsWith('/')) limpo = limpo.slice(1).trim()
+  const limpo = comando.replace(/^[\s/]+/, '').trimEnd()
   if (!limpo) throw new ErroApi('backend', 'Digite um comando.')
   if ([...limpo].some((c) => (c.codePointAt(0) ?? 0) < 0x20 || c === '\u007f')) {
     throw new ErroApi(
