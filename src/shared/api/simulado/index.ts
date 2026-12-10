@@ -1,7 +1,7 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
 import type { ConfigPainel, EventoLog, Eventos, NomeEvento, ResultadoTesteConfig } from '../tipos'
-import { configExemplo, MARCA_SIMULADO, propriedadesExemplo } from './dados'
+import { configExemplo, MARCA_SIMULADO, niveisExemplo, propriedadesExemplo } from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -15,8 +15,7 @@ export interface BackendSimulado extends Backend {
 
 /** Mesmas regras de `servidor::comando::normalizar` no Rust. */
 function normalizar(comando: string): string {
-  let limpo = comando.trim()
-  if (limpo.startsWith('/')) limpo = limpo.slice(1).trim()
+  const limpo = comando.replace(/^[\s/]+/, '').trimEnd()
   if (!limpo) throw new ErroApi('backend', 'Digite um comando.')
   if ([...limpo].some((c) => (c.codePointAt(0) ?? 0) < 0x20 || c === '\u007f')) {
     throw new ErroApi(
@@ -119,6 +118,7 @@ export function criarBackendSimulado(): BackendSimulado {
       return { ...config }
     },
     testarConfig: async (alvo) => testarConfig(alvo),
+    niveisAcoes: async () => ({ ...niveisExemplo }),
     definirTituloJanela: async (titulo) => {
       document.title = titulo
     },

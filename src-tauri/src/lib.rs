@@ -5,22 +5,34 @@ mod servidor;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use seguranca::nivel::{self, Nivel};
+
 /// Lê o `server.properties` da pasta do servidor.
 #[tauri::command]
 fn ler_propriedades(pasta: String) -> Result<BTreeMap<String, String>, String> {
+    nivel::exigir("ler_propriedades")?;
     servidor::propriedades::ler_da_pasta(&PathBuf::from(pasta))
 }
 
 /// Valida e normaliza um comando de console antes do envio.
 #[tauri::command]
 fn validar_comando(comando: String) -> Result<String, String> {
+    nivel::exigir("validar_comando")?;
     servidor::comando::Comando::livre(&comando).map(|c| c.as_str().to_string())
 }
 
 /// Reconhece um evento (entrada, saída, servidor pronto/parando) numa linha do console.
 #[tauri::command]
-fn interpretar_linha_log(linha: String) -> Option<servidor::log::Evento> {
-    servidor::log::interpretar(&linha)
+fn interpretar_linha_log(linha: String) -> Result<Option<servidor::log::Evento>, String> {
+    nivel::exigir("interpretar_linha_log")?;
+    Ok(servidor::log::interpretar(&linha))
+}
+
+/// Tabela comando → nível (V, O ou A), para o front mostrar o nível nas ações.
+#[tauri::command]
+fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
+    nivel::exigir("niveis_acoes")?;
+    Ok(nivel::tabela())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -40,6 +52,7 @@ pub fn run() {
             ler_propriedades,
             validar_comando,
             interpretar_linha_log,
+            niveis_acoes,
             comandos::config::obter_config,
             comandos::config::salvar_config,
             comandos::config::testar_config
@@ -64,9 +77,16 @@ mod testes {
             interpretar_linha_log(
                 "[20:15:01] [Server thread/INFO]: Fitshow joined the game".into()
             ),
-            Some(servidor::log::Evento::Entrou("Fitshow".into()))
+            Ok(Some(servidor::log::Evento::Entrou("Fitshow".into())))
         );
-        assert_eq!(interpretar_linha_log("qualquer coisa".into()), None);
+        assert_eq!(interpretar_linha_log("qualquer coisa".into()), Ok(None));
+    }
+
+    #[test]
+    fn niveis_acoes_devolve_a_tabela() {
+        let tabela = niveis_acoes().unwrap();
+        assert_eq!(tabela["validar_comando"], Nivel::A);
+        assert_eq!(tabela.len(), nivel::NIVEIS.len());
     }
 
     #[test]

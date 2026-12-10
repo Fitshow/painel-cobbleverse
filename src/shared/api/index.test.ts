@@ -23,6 +23,7 @@ describe('escolherBackend', () => {
     const config = await (await escolherBackend({ tauri: false, dev: true })).obterConfig()
     await expect(backend.salvarConfig(config)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.testarConfig(config)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.niveisAcoes()).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

@@ -20,8 +20,10 @@ pub const TAMANHO_MAXIMO: usize = 256;
 /// Remove a barra inicial e espaços nas pontas e recusa quebras de linha e outros
 /// caracteres de controle, que permitiriam enfiar vários comandos em um só envio.
 pub fn normalizar(comando: &str) -> Result<String, String> {
-    let limpo = comando.trim();
-    let limpo = limpo.strip_prefix('/').unwrap_or(limpo).trim();
+    // Tira todas as barras e espaços do começo (`//list` e `/ /list` viram `list`).
+    let limpo = comando
+        .trim_start_matches(|c: char| c == '/' || c.is_whitespace())
+        .trim_end();
     if limpo.is_empty() {
         return Err("Digite um comando.".into());
     }
@@ -358,6 +360,8 @@ mod testes {
     #[test]
     fn tira_barra_e_espacos() {
         assert_eq!(normalizar("  /list ").unwrap(), "list");
+        assert_eq!(normalizar("//list").unwrap(), "list");
+        assert_eq!(normalizar("/ /list").unwrap(), "list");
         assert_eq!(
             normalizar("give ViviEluxy minecraft:shears 72").unwrap(),
             "give ViviEluxy minecraft:shears 72"
@@ -368,6 +372,8 @@ mod testes {
     fn recusa_vazio() {
         assert!(normalizar("   ").is_err());
         assert!(normalizar("/").is_err());
+        assert!(normalizar("//").is_err());
+        assert!(normalizar("/ / ").is_err());
     }
 
     #[test]

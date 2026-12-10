@@ -48,6 +48,12 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(3, 'testar_config', { config })
   })
 
+  it('pede a tabela de níveis das ações', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ salvar_config: 'A' })
+    await expect(backend.niveisAcoes()).resolves.toEqual({ salvar_config: 'A' })
+    expect(invoke).toHaveBeenCalledWith('niveis_acoes', {})
+  })
+
   it('normaliza o erro devolvido pelo Rust', async () => {
     vi.mocked(invoke).mockRejectedValue('Pasta não encontrada')
     const erro = await backend.lerPropriedades('X').catch((e) => e)

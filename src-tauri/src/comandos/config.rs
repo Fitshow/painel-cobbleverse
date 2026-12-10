@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
+use crate::seguranca::nivel;
 use crate::servidor::config::{self, Config, Deteccao, PASTA_PADRAO, ResultadoTeste};
 
 /// `config.json` na pasta de dados do app (fora do repositório e da pasta do servidor).
@@ -17,19 +18,22 @@ fn arquivo(app: &AppHandle) -> Result<PathBuf, String> {
 /// Lê a configuração; na primeira abertura detecta `D:\Server Mine` e o Java do Modrinth.
 #[tauri::command]
 pub fn obter_config(app: AppHandle) -> Result<Config, String> {
+    nivel::exigir("obter_config")?;
     Ok(obter_em(&arquivo(&app)?))
 }
 
 /// Valida e salva a configuração; devolve o que foi gravado.
 #[tauri::command]
 pub fn salvar_config(app: AppHandle, config: Config) -> Result<Config, String> {
+    nivel::exigir("salvar_config")?;
     salvar_em(&arquivo(&app)?, &config, ram_total_mb())
 }
 
 /// Confere a pasta (com o .jar do servidor) e o Java (`java -version` responde 21).
 #[tauri::command]
-pub fn testar_config(config: Config) -> ResultadoTeste {
-    config::testar(&config)
+pub fn testar_config(config: Config) -> Result<ResultadoTeste, String> {
+    nivel::exigir("testar_config")?;
+    Ok(config::testar(&config))
 }
 
 pub fn obter_em(arquivo: &Path) -> Config {
@@ -167,7 +171,8 @@ mod testes {
         let r = testar_config(Config {
             java: "cmd.exe".into(),
             ..Config::default()
-        });
+        })
+        .unwrap();
         assert_eq!(r.versao_java, None);
         assert!(!r.problemas.is_empty());
     }

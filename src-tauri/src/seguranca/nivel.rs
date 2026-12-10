@@ -1,0 +1,155 @@
+//! Níveis de ação V (ver), O (operar) e A (administrar), num só lugar (RNF-06).
+//!
+//! Todo comando Tauri chama [`exigir`] com o próprio nome. Hoje não há login e tudo é
+//! permitido, mas um comando fora da tabela é recusado, e o teste quebra se um comando do
+//! `generate_handler!` ficar sem nível. A tabela vai para o front por `niveis_acoes`.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+
+/// Nível exigido por uma ação.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub enum Nivel {
+    /// Ver: só lê.
+    V,
+    /// Operar: ações do dia a dia que não destroem nada.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "os primeiros comandos de operar chegam com o controle do servidor (#25)"
+        )
+    )]
+    O,
+    /// Administrar: destrutivas ou que mudam o servidor.
+    A,
+}
+
+/// Comando Tauri → nível. Comando novo entra aqui, ou o teste quebra.
+pub const NIVEIS: &[(&str, Nivel)] = &[
+    ("ler_propriedades", Nivel::V),
+    ("validar_comando", Nivel::A),
+    ("interpretar_linha_log", Nivel::V),
+    ("obter_config", Nivel::V),
+    ("salvar_config", Nivel::A),
+    ("testar_config", Nivel::V),
+    ("niveis_acoes", Nivel::V),
+];
+
+/// Nível de um comando, se ele estiver na tabela.
+pub fn nivel_de(comando: &str) -> Option<Nivel> {
+    NIVEIS
+        .iter()
+        .find(|(nome, _)| *nome == comando)
+        .map(|(_, nivel)| *nivel)
+}
+
+/// Confere se a ação pode rodar. Sem login, todo comando da tabela é permitido; comando fora
+/// da tabela é recusado, para nunca rodar algo sem nível.
+pub fn exigir(comando: &str) -> Result<Nivel, String> {
+    nivel_de(comando).ok_or_else(|| String::from("Ação sem nível definido; o painel recusou."))
+}
+
+/// Tabela para o front mostrar o nível nas ações.
+pub fn tabela() -> BTreeMap<&'static str, Nivel> {
+    NIVEIS.iter().copied().collect()
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    const LIB: &str = include_str!("../lib.rs");
+    const COMANDOS_CONFIG: &str = include_str!("../comandos/config.rs");
+
+    /// Nomes dos comandos registrados no `generate_handler!` do `lib.rs`.
+    fn comandos_registrados() -> Vec<String> {
+        let inicio = LIB
+            .find("generate_handler![")
+            .expect("sem generate_handler!")
+            + "generate_handler![".len();
+        let fim = inicio + LIB[inicio..].find(']').expect("generate_handler! sem ]");
+        LIB[inicio..fim]
+            .split(',')
+            .map(|c| c.trim().rsplit("::").next().unwrap_or("").to_string())
+            .filter(|c| !c.is_empty())
+            .collect()
+    }
+
+    #[test]
+    fn todo_comando_registrado_tem_nivel() {
+        let registrados = comandos_registrados();
+        assert!(registrados.len() >= 7);
+        for comando in &registrados {
+            assert!(nivel_de(comando).is_some(), "{comando} está sem nível");
+        }
+    }
+
+    #[test]
+    fn tabela_nao_tem_comando_que_nao_existe_nem_repetido() {
+        let registrados = comandos_registrados();
+        for (nome, _) in NIVEIS {
+            assert!(
+                registrados.iter().any(|c| c == nome),
+                "{nome} não está no generate_handler!"
+            );
+        }
+        assert_eq!(tabela().len(), NIVEIS.len(), "comando repetido na tabela");
+    }
+
+    #[test]
+    fn todo_comando_confere_o_proprio_nivel() {
+        let fontes = format!("{LIB}{COMANDOS_CONFIG}");
+        for comando in comandos_registrados() {
+            let chamada = format!("nivel::exigir(\"{comando}\")");
+            assert!(fontes.contains(&chamada), "{comando} não chama {chamada}");
+        }
+    }
+
+    #[test]
+    fn exigir_permite_os_da_tabela_e_recusa_o_resto() {
+        assert_eq!(exigir("ler_propriedades"), Ok(Nivel::V));
+        assert_eq!(exigir("salvar_config"), Ok(Nivel::A));
+        for desconhecido in [
+            "",
+            "parar_servidor",
+            "LER_PROPRIEDADES",
+            "ler_propriedades\n",
+        ] {
+            assert!(exigir(desconhecido).is_err(), "permitiu {desconhecido:?}");
+        }
+    }
+
+    #[test]
+    fn comandos_destrutivos_sao_nivel_a() {
+        // Parar, kick, ban, restaurar, apagar, resetar, mods e console livre.
+        let destrutivos = [
+            "parar",
+            "reiniciar",
+            "kick",
+            "ban",
+            "restaurar",
+            "apagar",
+            "resetar",
+            "mod",
+            "console",
+            "enviar_comando",
+            "validar_comando",
+            "salvar",
+        ];
+        for (nome, nivel) in NIVEIS {
+            if destrutivos.iter().any(|d| nome.contains(d)) {
+                assert_eq!(*nivel, Nivel::A, "{nome} é destrutivo e precisa ser A");
+            }
+        }
+    }
+
+    #[test]
+    fn serializa_como_letra() {
+        assert_eq!(serde_json::to_string(&Nivel::O).unwrap(), "\"O\"");
+        let json = serde_json::to_value(tabela()).unwrap();
+        assert_eq!(json["salvar_config"], "A");
+        assert_eq!(json["ler_propriedades"], "V");
+    }
+}
