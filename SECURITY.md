@@ -5,6 +5,10 @@
 Não abra issue pública para vulnerabilidades. Use **Security → Report a vulnerability**
 (Private vulnerability reporting) neste repositório.
 
+## Modelo de ameaças
+
+Ativos, entradas, atacantes, riscos e mitigações estão em [docs/seguranca.md](docs/seguranca.md). As entradas maliciosas usadas nos testes ficam em [seguranca/entradas-maliciosas.json](seguranca/entradas-maliciosas.json).
+
 ## Regras do projeto
 
 - Segredos ficam fora do Git: só `.env.example` é versionado, com valores de exemplo.

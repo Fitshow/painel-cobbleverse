@@ -10,7 +10,7 @@
 - Não amplie `src-tauri/capabilities/` nem a CSP sem justificar.
 - Evite `any`, `dangerouslySetInnerHTML` e dependências novas sem necessidade.
 - Cobertura mínima de 80% no front (`npm run test:coverage`).
-- Toda entrega traz testes unitários e testes de segurança (entradas maliciosas, texto do servidor nunca como HTML, ações destrutivas só com confirmação).
+- Toda entrega traz testes unitários e testes de segurança (entradas maliciosas, texto do servidor nunca como HTML, ações destrutivas só com confirmação). Use as listas de `seguranca/entradas-maliciosas.json` e siga os riscos de [docs/seguranca.md](docs/seguranca.md).
 
 ## Validação
 
