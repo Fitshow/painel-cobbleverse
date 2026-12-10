@@ -13,7 +13,7 @@ fn ler_propriedades(pasta: String) -> Result<BTreeMap<String, String>, String> {
 /// Valida e normaliza um comando de console antes do envio.
 #[tauri::command]
 fn validar_comando(comando: String) -> Result<String, String> {
-    servidor::comando::normalizar(&comando)
+    servidor::comando::Comando::livre(&comando).map(|c| c.as_str().to_string())
 }
 
 /// Reconhece um evento (entrada, saída, servidor pronto/parando) numa linha do console.

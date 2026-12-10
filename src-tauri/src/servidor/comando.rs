@@ -1,3 +1,17 @@
+//! Comandos do console: `normalizar` para o console livre e construtores tipados para o resto.
+//!
+//! Os construtores só aceitam partes já validadas (`NomeJogador`, `IdJogo`, `TextoLivre`,
+//! números conferidos aqui), nunca texto solto, e o resultado ainda passa por `normalizar`.
+#![cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "os construtores entram nos comandos de jogadores, console e mundo (#38, #40, #41, #61)"
+    )
+)]
+
+use super::validacao::{IdJogo, NomeJogador, TextoLivre, numero_entre};
+
 /// Tamanho máximo aceito para um comando de console.
 pub const TAMANHO_MAXIMO: usize = 256;
 
@@ -20,9 +34,326 @@ pub fn normalizar(comando: &str) -> Result<String, String> {
     Ok(limpo.to_string())
 }
 
+/// Comando pronto para o console: só sai de `normalizar` ou de um construtor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comando(String);
+
+impl Comando {
+    /// Console livre: o texto digitado passa por `normalizar`.
+    pub fn livre(texto: &str) -> Result<Self, String> {
+        normalizar(texto).map(Self)
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    fn montar(partes: &[&str]) -> Result<Self, String> {
+        Self::livre(&partes.join(" "))
+    }
+}
+
+/// Quantidade máxima do `/give` no Minecraft.
+pub const QUANTIDADE_MAXIMA_GIVE: u32 = 6400;
+/// Limite horizontal do mundo do Minecraft (borda do mundo).
+pub const LIMITE_HORIZONTAL: i32 = 29_999_984;
+/// Altura mínima e máxima aceitas no teleporte.
+pub const ALTURA_MINIMA: i32 = -2048;
+pub const ALTURA_MAXIMA: i32 = 2048;
+/// Tamanho máximo do motivo de kick/ban e da mensagem do `say`.
+pub const TAMANHO_MAXIMO_TEXTO: usize = 200;
+
+/// Coordenadas de bloco para o teleporte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Coordenadas {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+}
+
+/// Lista controlada pelo painel (whitelist, OPs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lista {
+    AdicionarWhitelist,
+    RemoverWhitelist,
+    DarOp,
+    TirarOp,
+}
+
+/// O que procurar no `/locate`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Alvo {
+    Estrutura,
+    Bioma,
+}
+
+/// `give <jogador> <item> <quantidade>`.
+pub fn give(jogador: &NomeJogador, item: &IdJogo, quantidade: u32) -> Result<Comando, String> {
+    let quantidade = numero_entre(quantidade, 1, QUANTIDADE_MAXIMA_GIVE)?.to_string();
+    Comando::montar(&["give", jogador.as_str(), item.as_str(), &quantidade])
+}
+
+/// `tp <jogador> <destino>`: leva um jogador até outro.
+pub fn tp_para_jogador(jogador: &NomeJogador, destino: &NomeJogador) -> Result<Comando, String> {
+    Comando::montar(&["tp", jogador.as_str(), destino.as_str()])
+}
+
+/// `tp <jogador> <x> <y> <z>`, dentro da borda do mundo.
+pub fn tp_para_coordenadas(jogador: &NomeJogador, c: Coordenadas) -> Result<Comando, String> {
+    let x = numero_entre(c.x, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL)?.to_string();
+    let y = numero_entre(c.y, ALTURA_MINIMA, ALTURA_MAXIMA)?.to_string();
+    let z = numero_entre(c.z, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL)?.to_string();
+    Comando::montar(&["tp", jogador.as_str(), &x, &y, &z])
+}
+
+/// `kick <jogador> [motivo]`.
+pub fn kick(jogador: &NomeJogador, motivo: Option<&TextoLivre>) -> Result<Comando, String> {
+    com_motivo("kick", jogador, motivo)
+}
+
+/// `ban <jogador> [motivo]`.
+pub fn ban(jogador: &NomeJogador, motivo: Option<&TextoLivre>) -> Result<Comando, String> {
+    com_motivo("ban", jogador, motivo)
+}
+
+/// `pardon <jogador>`: tira o banimento.
+pub fn pardon(jogador: &NomeJogador) -> Result<Comando, String> {
+    Comando::montar(&["pardon", jogador.as_str()])
+}
+
+/// `whitelist add|remove <jogador>` e `op|deop <jogador>`.
+pub fn lista(acao: Lista, jogador: &NomeJogador) -> Result<Comando, String> {
+    let inicio: &[&str] = match acao {
+        Lista::AdicionarWhitelist => &["whitelist", "add"],
+        Lista::RemoverWhitelist => &["whitelist", "remove"],
+        Lista::DarOp => &["op"],
+        Lista::TirarOp => &["deop"],
+    };
+    let mut partes = inicio.to_vec();
+    partes.push(jogador.as_str());
+    Comando::montar(&partes)
+}
+
+/// `say <mensagem>`.
+pub fn say(mensagem: &TextoLivre) -> Result<Comando, String> {
+    let mensagem = limitar(mensagem)?;
+    Comando::montar(&["say", mensagem])
+}
+
+/// `locate structure|biome <id>`.
+pub fn locate(alvo: Alvo, id: &IdJogo) -> Result<Comando, String> {
+    let tipo = match alvo {
+        Alvo::Estrutura => "structure",
+        Alvo::Bioma => "biome",
+    };
+    Comando::montar(&["locate", tipo, id.as_str()])
+}
+
+fn com_motivo(
+    acao: &str,
+    jogador: &NomeJogador,
+    motivo: Option<&TextoLivre>,
+) -> Result<Comando, String> {
+    match motivo {
+        Some(motivo) => Comando::montar(&[acao, jogador.as_str(), limitar(motivo)?]),
+        None => Comando::montar(&[acao, jogador.as_str()]),
+    }
+}
+
+fn limitar(texto: &TextoLivre) -> Result<&str, String> {
+    if texto.as_str().chars().count() > TAMANHO_MAXIMO_TEXTO {
+        return Err(format!(
+            "O texto passa de {TAMANHO_MAXIMO_TEXTO} caracteres."
+        ));
+    }
+    Ok(texto.as_str())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    fn jogador(nome: &str) -> NomeJogador {
+        NomeJogador::novo(nome).unwrap()
+    }
+
+    fn id(texto: &str) -> IdJogo {
+        IdJogo::novo(texto).unwrap()
+    }
+
+    fn texto(t: &str) -> TextoLivre {
+        TextoLivre::novo(t, 1000).unwrap()
+    }
+
+    #[test]
+    fn console_livre_usa_normalizar() {
+        assert_eq!(Comando::livre(" /list ").unwrap().as_str(), "list");
+        assert!(Comando::livre("say oi\nstop").is_err());
+    }
+
+    #[test]
+    fn give_monta_e_confere_quantidade() {
+        let cmd = give(&jogador("ViviEluxy"), &id("minecraft:shears"), 72).unwrap();
+        assert_eq!(cmd.as_str(), "give ViviEluxy minecraft:shears 72");
+        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), 1).is_ok());
+        assert!(
+            give(
+                &jogador("Fitshow"),
+                &id("minecraft:dirt"),
+                QUANTIDADE_MAXIMA_GIVE
+            )
+            .is_ok()
+        );
+        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), 0).is_err());
+        assert!(
+            give(
+                &jogador("Fitshow"),
+                &id("minecraft:dirt"),
+                QUANTIDADE_MAXIMA_GIVE + 1
+            )
+            .is_err()
+        );
+        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), u32::MAX).is_err());
+    }
+
+    #[test]
+    fn tp_para_jogador_e_coordenadas() {
+        assert_eq!(
+            tp_para_jogador(&jogador("Fitshow"), &jogador("ViviEluxy"))
+                .unwrap()
+                .as_str(),
+            "tp Fitshow ViviEluxy"
+        );
+        let c = Coordenadas {
+            x: -120,
+            y: 64,
+            z: 3500,
+        };
+        assert_eq!(
+            tp_para_coordenadas(&jogador("Fitshow"), c)
+                .unwrap()
+                .as_str(),
+            "tp Fitshow -120 64 3500"
+        );
+        let borda = Coordenadas {
+            x: LIMITE_HORIZONTAL,
+            y: ALTURA_MINIMA,
+            z: -LIMITE_HORIZONTAL,
+        };
+        assert!(tp_para_coordenadas(&jogador("Fitshow"), borda).is_ok());
+        for fora in [
+            Coordenadas {
+                x: LIMITE_HORIZONTAL + 1,
+                y: 0,
+                z: 0,
+            },
+            Coordenadas {
+                x: 0,
+                y: ALTURA_MAXIMA + 1,
+                z: 0,
+            },
+            Coordenadas {
+                x: 0,
+                y: ALTURA_MINIMA - 1,
+                z: 0,
+            },
+            Coordenadas {
+                x: 0,
+                y: 0,
+                z: i32::MIN,
+            },
+        ] {
+            assert!(
+                tp_para_coordenadas(&jogador("Fitshow"), fora).is_err(),
+                "aceitou {fora:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn kick_ban_e_pardon() {
+        assert_eq!(
+            kick(&jogador("Fitshow"), None).unwrap().as_str(),
+            "kick Fitshow"
+        );
+        assert_eq!(
+            kick(&jogador("Fitshow"), Some(&texto("Reinício")))
+                .unwrap()
+                .as_str(),
+            "kick Fitshow Reinício"
+        );
+        assert_eq!(
+            ban(&jogador("Fitshow"), Some(&texto("griefing no spawn")))
+                .unwrap()
+                .as_str(),
+            "ban Fitshow griefing no spawn"
+        );
+        assert_eq!(
+            ban(&jogador("Fitshow"), None).unwrap().as_str(),
+            "ban Fitshow"
+        );
+        assert_eq!(
+            pardon(&jogador("Fitshow")).unwrap().as_str(),
+            "pardon Fitshow"
+        );
+    }
+
+    #[test]
+    fn whitelist_e_op() {
+        let j = jogador("Fitshow");
+        assert_eq!(
+            lista(Lista::AdicionarWhitelist, &j).unwrap().as_str(),
+            "whitelist add Fitshow"
+        );
+        assert_eq!(
+            lista(Lista::RemoverWhitelist, &j).unwrap().as_str(),
+            "whitelist remove Fitshow"
+        );
+        assert_eq!(lista(Lista::DarOp, &j).unwrap().as_str(), "op Fitshow");
+        assert_eq!(lista(Lista::TirarOp, &j).unwrap().as_str(), "deop Fitshow");
+    }
+
+    #[test]
+    fn say_e_locate() {
+        assert_eq!(
+            say(&texto("Reinício em 5 min")).unwrap().as_str(),
+            "say Reinício em 5 min"
+        );
+        assert_eq!(
+            locate(Alvo::Estrutura, &id("cobblemon:fossil"))
+                .unwrap()
+                .as_str(),
+            "locate structure cobblemon:fossil"
+        );
+        assert_eq!(
+            locate(Alvo::Bioma, &id("minecraft:cherry_grove"))
+                .unwrap()
+                .as_str(),
+            "locate biome minecraft:cherry_grove"
+        );
+    }
+
+    #[test]
+    fn texto_acima_do_limite_e_recusado() {
+        let longo = texto(&"a".repeat(TAMANHO_MAXIMO_TEXTO + 1));
+        assert!(say(&longo).is_err());
+        assert!(kick(&jogador("Fitshow"), Some(&longo)).is_err());
+        assert!(say(&texto(&"a".repeat(TAMANHO_MAXIMO_TEXTO))).is_ok());
+    }
+
+    #[test]
+    fn seletores_e_entradas_maliciosas_nao_viram_partes() {
+        use crate::servidor::maliciosas::maliciosas;
+        for nome in maliciosas("nomesJogador") {
+            assert!(NomeJogador::novo(&nome).is_err(), "aceitou {nome:?}");
+        }
+        for item in maliciosas("idsJogo") {
+            assert!(IdJogo::novo(&item).is_err(), "aceitou {item:?}");
+        }
+        for comando in maliciosas("comandos") {
+            assert!(Comando::livre(&comando).is_err(), "aceitou {comando:?}");
+        }
+    }
 
     #[test]
     fn tira_barra_e_espacos() {
@@ -56,6 +387,40 @@ mod testes {
         use proptest::prelude::*;
 
         proptest! {
+            /// R1: nenhum construtor gera texto com `\n` ou `\r`.
+            #[test]
+            fn construtores_nunca_geram_quebra_de_linha(
+                nome in "[A-Za-z0-9_]{3,16}",
+                destino in "[A-Za-z0-9_]{3,16}",
+                item in "[a-z0-9_.-]{1,10}:[a-z0-9_][a-z0-9_.-]{0,9}(/[a-z0-9_][a-z0-9_.-]{0,9}){0,2}",
+                quantidade in any::<u32>(),
+                x in any::<i32>(),
+                y in any::<i32>(),
+                z in any::<i32>(),
+                motivo in any::<String>(),
+            ) {
+                let j = NomeJogador::novo(&nome).unwrap();
+                let d = NomeJogador::novo(&destino).unwrap();
+                let i = IdJogo::novo(&item).unwrap();
+                let m = TextoLivre::novo(&motivo, 1000).ok();
+                let resultados = [
+                    give(&j, &i, quantidade),
+                    tp_para_jogador(&j, &d),
+                    tp_para_coordenadas(&j, Coordenadas { x, y, z }),
+                    kick(&j, m.as_ref()),
+                    ban(&j, m.as_ref()),
+                    pardon(&j),
+                    lista(Lista::AdicionarWhitelist, &j),
+                    lista(Lista::DarOp, &j),
+                    locate(Alvo::Bioma, &i),
+                ];
+                let say_resultado = m.as_ref().map(say);
+                for cmd in resultados.into_iter().chain(say_resultado).flatten() {
+                    prop_assert!(!cmd.as_str().contains(['\n', '\r']));
+                    prop_assert!(!cmd.as_str().chars().any(char::is_control));
+                    prop_assert!(cmd.as_str().chars().count() <= TAMANHO_MAXIMO);
+                }
+            }
             /// R1: nenhuma saída aceita contém quebra de linha ou caractere de controle.
             #[test]
             fn saida_nunca_tem_quebra_de_linha(entrada in any::<String>()) {

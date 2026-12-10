@@ -101,6 +101,9 @@ fn dar_item(jogador: String, item: String, quantidade: u32) -> Result<(), String
 
 Comandos do Minecraft são sempre montados por construtores que só aceitam partes validadas. O console livre passa por `comando::normalizar`.
 
+- `servidor::validacao` cria os tipos que os construtores aceitam: `NomeJogador` (3 a 16 letras ASCII, números e `_`, sem seletores `@a`/`@e`), `IdJogo` (`namespace:caminho` em minúsculas, sem `..`), `TextoLivre` (sem quebras de linha, controle, `§` nem caracteres invisíveis como `\u202e`) e `numero_entre`/`inteiro_de_texto` para limites (NaN é recusado).
+- `servidor::comando` tem os construtores (`give`, `tp_para_jogador`, `tp_para_coordenadas`, `kick`, `ban`, `pardon`, `lista` para whitelist e OP, `say`, `locate`), que devolvem um `Comando`. Um `Comando` só sai de um construtor ou de `Comando::livre` (o console livre, via `normalizar`), e tudo termina em `normalizar`.
+
 ## Padrão de testes
 
 | Onde                      | Nome                                  | Ferramenta                                        |
