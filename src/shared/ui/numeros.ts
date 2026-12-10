@@ -16,10 +16,14 @@ export const FAIXAS_MSPT: Faixas = { bom: 50, alerta: 100, maiorEhMelhor: false 
 
 /** Converte o que veio do backend em número, ou `null` se não for um número finito. */
 export function numeroOuNulo(valor: unknown): number | null {
-  if (typeof valor === 'number') return Number.isFinite(valor) ? valor : null
-  if (typeof valor === 'string' && /^\s*-?\d+([.,]\d+)?\s*$/.test(valor))
-    return Number(valor.trim().replace(',', '.'))
-  return null
+  const numero =
+    typeof valor === 'number'
+      ? valor
+      : typeof valor === 'string' && /^\s*-?\d+([.,]\d+)?\s*$/.test(valor)
+        ? Number(valor.trim().replace(',', '.'))
+        : NaN
+  // Acima do maior inteiro seguro o valor perde precisão: trata como dado quebrado.
+  return Number.isFinite(numero) && Math.abs(numero) <= Number.MAX_SAFE_INTEGER ? numero : null
 }
 
 export function tomPorFaixa(
