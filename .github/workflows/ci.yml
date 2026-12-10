@@ -86,7 +86,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: rustfmt, clippy, llvm-tools-preview
 
       - name: Cache
         uses: Swatinem/rust-cache@v2
@@ -99,8 +99,27 @@ jobs:
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
 
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
       - name: Test
-        run: cargo test --locked
+        run: cargo llvm-cov --locked --no-report
+
+      - name: Coverage report
+        run: cargo llvm-cov report --html --output-dir target/cobertura
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v6
+        with:
+          name: cobertura-rust
+          path: src-tauri/target/cobertura/html
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Check coverage (min. 80% of lines)
+        run: cargo llvm-cov report --summary-only --fail-under-lines 80
 
       - name: Install cargo-audit
         uses: taiki-e/install-action@v2

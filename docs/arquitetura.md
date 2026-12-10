@@ -105,7 +105,8 @@ Comandos do Minecraft são sempre montados por construtores que só aceitam part
 | Rust, no mesmo arquivo    | `#[cfg(test)] mod testes`             | `cargo test` (+ `proptest` para entradas geradas) |
 
 - Cada entrega traz **testes unitários** (renderização, estados vazio/carregando/erro/desligado, interação, papéis e rótulos acessíveis) e **testes de segurança** (entradas maliciosas, nada interpretado como HTML, nenhuma ação sem confirmação).
-- Cobertura mínima de 80% no front e no Rust.
+- Cobertura mínima de 80% no front e no Rust. No Rust, o CI mede com `cargo-llvm-cov` e falha abaixo de 80% das linhas (`npm run rust:cobertura` localmente, com o componente `llvm-tools-preview`).
+- Regras que recebem texto de fora ganham testes por propriedade com `proptest` (dentro do `mod testes`, num `mod propriedades`), como os de `servidor::comando`.
 - Testes do Rust usam pastas temporárias; nenhum teste toca `D:\Server Mine`.
 - Dados falsos do front ficam em `src/test/fixtures` e são os mesmos do modo simulado.
 - No fim do projeto, testes de mutação (Stryker e cargo-mutants) medem a força dos testes.

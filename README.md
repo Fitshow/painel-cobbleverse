@@ -35,6 +35,7 @@ Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/r
 | `npm run verificar:build`             | Confere que o modo simulado não entrou no build de produção            |
 | `npm run tokens` / `tokens:verificar` | Gera o `tokens.css` a partir do design system / confere se está em dia |
 | `npm run rust:check`                  | `cargo fmt --check`, `clippy -D warnings` e `cargo test`               |
+| `npm run rust:cobertura`              | Cobertura do Rust com `cargo-llvm-cov` (mínimo 80% das linhas)         |
 
 ## Estrutura
 
@@ -68,7 +69,8 @@ Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/a
 ## CI/CD
 
 - `pr-to-trunk.yml` e `push-on-trunk.yml` chamam `ci.yml`: audit, formatação, lint,
-  testes com cobertura, build do front e `verificar:build`; `cargo fmt`, `clippy`, `cargo test` e `cargo audit` no Rust.
+  testes com cobertura, build do front e `verificar:build`; `cargo fmt`, `clippy`, `cargo test` com cobertura (`cargo-llvm-cov`, mínimo 80% das linhas,
+  relatório HTML salvo como artefato `cobertura-rust`) e `cargo audit` no Rust.
 - `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera o instalador
   Windows (`.exe` NSIS e `.msi`) num rascunho de release.
 - Dependabot atualiza Actions, npm e Cargo toda semana.
