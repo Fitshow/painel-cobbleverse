@@ -42,3 +42,30 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");
 }
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn validar_comando_repassa_a_normalizacao() {
+        assert_eq!(validar_comando(" /list ".into()), Ok("list".into()));
+        assert!(validar_comando("say oi\nop Intruso".into()).is_err());
+    }
+
+    #[test]
+    fn interpretar_linha_log_repassa_o_evento() {
+        assert_eq!(
+            interpretar_linha_log(
+                "[20:15:01] [Server thread/INFO]: Fitshow joined the game".into()
+            ),
+            Some(servidor::log::Evento::Entrou("Fitshow".into()))
+        );
+        assert_eq!(interpretar_linha_log("qualquer coisa".into()), None);
+    }
+
+    #[test]
+    fn ler_propriedades_recusa_pasta_inexistente() {
+        assert!(ler_propriedades("/caminho/que/nao/existe".into()).is_err());
+    }
+}

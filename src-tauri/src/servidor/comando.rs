@@ -50,4 +50,50 @@ mod testes {
         assert!(normalizar(&"a".repeat(TAMANHO_MAXIMO + 1)).is_err());
         assert!(normalizar(&"a".repeat(TAMANHO_MAXIMO)).is_ok());
     }
+
+    mod propriedades {
+        use super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            /// R1: nenhuma saída aceita contém quebra de linha ou caractere de controle.
+            #[test]
+            fn saida_nunca_tem_quebra_de_linha(entrada in any::<String>()) {
+                if let Ok(saida) = normalizar(&entrada) {
+                    prop_assert!(!saida.contains('\n') && !saida.contains('\r'));
+                    prop_assert!(!saida.chars().any(char::is_control));
+                }
+            }
+
+            /// A saída aceita nunca é vazia, não começa com `/` nem espaço e respeita o limite.
+            #[test]
+            fn saida_aceita_respeita_o_formato(entrada in any::<String>()) {
+                if let Ok(saida) = normalizar(&entrada) {
+                    prop_assert!(!saida.is_empty());
+                    prop_assert!(!saida.starts_with('/'));
+                    prop_assert_eq!(saida.trim(), saida.as_str());
+                    prop_assert!(saida.chars().count() <= TAMANHO_MAXIMO);
+                }
+            }
+
+            /// Normalizar duas vezes dá o mesmo resultado (exceto `//x`, que perde só uma barra por vez).
+            #[test]
+            fn normalizar_e_idempotente(entrada in "[a-zA-Z0-9_:. ]{1,64}") {
+                if let Ok(saida) = normalizar(&entrada) {
+                    prop_assert_eq!(normalizar(&saida), Ok(saida.clone()));
+                }
+            }
+
+            /// Uma quebra de linha ou caractere de controle no meio do comando faz ele ser recusado.
+            #[test]
+            fn quebra_de_linha_no_meio_e_recusada(
+                antes in "[a-z][a-z ]{0,19}",
+                quebra in prop::sample::select(vec!['\n', '\r', '\u{0}', '\u{1b}', '\u{85}']),
+                depois in "[a-z]{1,20}",
+            ) {
+                let entrada = format!("{antes}{quebra}{depois}");
+                prop_assert!(normalizar(&entrada).is_err());
+            }
+        }
+    }
 }
