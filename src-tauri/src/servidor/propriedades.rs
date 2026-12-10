@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use crate::seguranca::caminho::resolver_dentro;
+
 /// Nome fixo do arquivo lido dentro da pasta do servidor.
 pub const ARQUIVO: &str = "server.properties";
 
@@ -20,15 +22,12 @@ pub fn interpretar(conteudo: &str) -> BTreeMap<String, String> {
 
 /// Lê o `server.properties` da pasta informada.
 ///
-/// Só aceita uma pasta existente e sempre junta o nome fixo do arquivo, para que o
-/// frontend não consiga pedir a leitura de um caminho arbitrário.
+/// O arquivo passa pela guarda de caminhos com o nome fixo, para que o frontend não consiga
+/// pedir a leitura de um caminho arbitrário. Os erros não mostram caminhos internos.
 pub fn ler_da_pasta(pasta: &Path) -> Result<BTreeMap<String, String>, String> {
-    if !pasta.is_dir() {
-        return Err(format!("Pasta não encontrada: {}", pasta.display()));
-    }
-    let caminho = pasta.join(ARQUIVO);
+    let caminho = resolver_dentro(pasta, ARQUIVO)?;
     let conteudo = fs::read_to_string(&caminho)
-        .map_err(|e| format!("Não foi possível ler {}: {e}", caminho.display()))?;
+        .map_err(|_| format!("Não foi possível ler o {ARQUIVO} do servidor."))?;
     Ok(interpretar(&conteudo))
 }
 
@@ -54,7 +53,34 @@ mod testes {
     #[test]
     fn recusa_pasta_inexistente() {
         let erro = ler_da_pasta(Path::new("/caminho/que/nao/existe")).unwrap_err();
-        assert!(erro.contains("Pasta não encontrada"));
+        assert!(erro.contains("não foi encontrada"));
+        assert!(!erro.contains("/caminho"));
+    }
+
+    #[test]
+    fn erro_de_leitura_nao_mostra_o_caminho() {
+        let pasta = std::env::temp_dir().join(format!("painel-sem-arquivo-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        let erro = ler_da_pasta(&pasta).unwrap_err();
+        assert_eq!(
+            erro,
+            "Não foi possível ler o server.properties do servidor."
+        );
+        fs::remove_dir_all(&pasta).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn recusa_server_properties_que_e_link_para_fora() {
+        let pasta = std::env::temp_dir().join(format!("painel-link-props-{}", std::process::id()));
+        let fora = std::env::temp_dir().join(format!("painel-link-fora-{}", std::process::id()));
+        fs::create_dir_all(&pasta).unwrap();
+        fs::create_dir_all(&fora).unwrap();
+        fs::write(fora.join("segredo"), "rcon.password=x\n").unwrap();
+        std::os::unix::fs::symlink(fora.join("segredo"), pasta.join(ARQUIVO)).unwrap();
+        assert!(ler_da_pasta(&pasta).is_err());
+        fs::remove_dir_all(&pasta).unwrap();
+        fs::remove_dir_all(&fora).unwrap();
     }
 
     #[test]

@@ -1,3 +1,4 @@
+mod seguranca;
 mod servidor;
 
 use std::collections::BTreeMap;
