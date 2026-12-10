@@ -78,6 +78,10 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 | `servidor/`  | Regras do servidor (propriedades, log, processo, backups…), testáveis em qualquer sistema       | Não               |
 | `seguranca/` | Guarda de caminhos, validações de entrada, níveis de ação                                       | Não               |
 
+### Guarda de caminhos (`seguranca::caminho`)
+
+Todo acesso a arquivo do servidor passa por `resolver_dentro(pasta_do_servidor, relativo)`, nunca por `join` direto. Ela recusa caminho vazio, absoluto, com unidade (`C:`, `D:x`), UNC, prefixo `\\?\`, `.` e `..`, nomes reservados do Windows (`CON`, `nul.txt`, `COM1`…), caracteres proibidos (`<>:"|?*`, `%`), caracteres de controle, letras fora do ASCII, nomes terminados em ponto ou espaço, barras repetidas e caminhos acima de 200 caracteres. Depois canoniza a parte que já existe e confere que continua dentro da pasta, o que barra links simbólicos e junctions para fora. Os erros nunca mostram o caminho interno.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).
