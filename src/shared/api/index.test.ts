@@ -19,6 +19,10 @@ describe('escolherBackend', () => {
     await expect(backend.validarComando('list')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.ouvir('servidor://estado', () => {})).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.definirTituloJanela('X')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.obterConfig()).rejects.toMatchObject({ codigo: 'fora_do_app' })
+    const config = await (await escolherBackend({ tauri: false, dev: true })).obterConfig()
+    await expect(backend.salvarConfig(config)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.testarConfig(config)).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

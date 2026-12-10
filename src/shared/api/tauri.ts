@@ -4,7 +4,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
-import type { EventoLog, Propriedades } from './tipos'
+import type { ConfigPainel, EventoLog, Propriedades, ResultadoTesteConfig } from './tipos'
 
 async function chamar<T>(comando: string, argumentos: Record<string, unknown>): Promise<T> {
   try {
@@ -21,6 +21,9 @@ export function criarBackendTauri(): Backend {
     lerPropriedades: (pasta) => chamar<Propriedades>('ler_propriedades', { pasta }),
     validarComando: (comando) => chamar<string>('validar_comando', { comando }),
     interpretarLinhaLog: (linha) => chamar<EventoLog | null>('interpretar_linha_log', { linha }),
+    obterConfig: () => chamar<ConfigPainel>('obter_config', {}),
+    salvarConfig: (config) => chamar<ConfigPainel>('salvar_config', { config }),
+    testarConfig: (config) => chamar<ResultadoTesteConfig>('testar_config', { config }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

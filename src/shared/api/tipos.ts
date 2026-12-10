@@ -47,6 +47,26 @@ export interface Acao {
 
 export type Propriedades = Record<string, string>
 
+/** Configuração do painel (`servidor::config::Config` no Rust), gravada em `config.json`. */
+export interface ConfigPainel {
+  versao: number
+  pastaServidor: string
+  /** Caminho do `java.exe` do Java 21. */
+  java: string
+  xmsMb: number
+  xmxMb: number
+  portaRcon: number
+}
+
+/** Resultado de `testar_config` (`servidor::config::ResultadoTeste` no Rust). */
+export interface ResultadoTesteConfig {
+  pastaOk: boolean
+  jarServidor: string | null
+  versaoJava: number | null
+  /** Problemas encontrados, em português; vazio quando está tudo certo. */
+  problemas: string[]
+}
+
 /** Evento reconhecido numa linha do console (`servidor::log::Evento` no Rust). */
 export type EventoLog =
   | { tipo: 'entrou'; jogador: string }

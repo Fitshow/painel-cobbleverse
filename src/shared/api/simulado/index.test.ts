@@ -69,3 +69,66 @@ describe('criarBackendSimulado', () => {
     expect(document.title).toBe('Mundo · Painel COBBLEVERSE')
   })
 })
+
+describe('configuração do painel no modo simulado', () => {
+  const valida = {
+    versao: 1,
+    pastaServidor: 'D:\\Server Mine',
+    java: 'C:\\Java\\zulu21\\bin\\java.exe',
+    xmsMb: 4096,
+    xmxMb: 8192,
+    portaRcon: 25575,
+  }
+
+  it('devolve a configuração de exemplo (uma cópia nova a cada chamada)', async () => {
+    const backend = criarBackendSimulado()
+    const a = await backend.obterConfig()
+    a.pastaServidor = 'mudado'
+    expect((await backend.obterConfig()).pastaServidor).toBe('D:\\Server Mine')
+  })
+
+  it('salva a configuração válida e devolve o que gravou', async () => {
+    const backend = criarBackendSimulado()
+    const salva = await backend.salvarConfig({ ...valida, versao: 0, xmxMb: 14336 })
+    expect(salva).toMatchObject({ versao: 1, xmxMb: 14336 })
+    expect(await backend.obterConfig()).toEqual(salva)
+    await expect(
+      backend.salvarConfig({ ...valida, java: '/opt/jdk-21/bin/java' }),
+    ).resolves.toBeTruthy()
+  })
+
+  it.each([
+    ['pasta vazia', { pastaServidor: '' }],
+    ['pasta relativa', { pastaServidor: '..\\..\\Windows' }],
+    ['raiz do disco', { pastaServidor: 'D:\\' }],
+    ['Java que não é java.exe', { java: 'C:\\Windows\\System32\\cmd.exe' }],
+    ['Java com comando junto', { java: 'java.exe & calc' }],
+    ['Java relativo', { java: 'java.exe' }],
+    ['Xmx acima da RAM', { xmxMb: 14337 }],
+    ['Xmx abaixo do mínimo', { xmxMb: 1023, xmsMb: 1023 }],
+    ['Xmx não inteiro', { xmxMb: Number.NaN }],
+    ['Xms acima do Xmx', { xmsMb: 9000 }],
+    ['Xms abaixo do mínimo', { xmsMb: 512 }],
+    ['porta baixa', { portaRcon: 80 }],
+    ['porta alta', { portaRcon: 70000 }],
+    ['porta quebrada', { portaRcon: 1.5 }],
+  ])('recusa %s sem mudar o que estava salvo', async (_caso, mudanca) => {
+    const backend = criarBackendSimulado()
+    const antes = await backend.obterConfig()
+    await expect(backend.salvarConfig({ ...valida, ...mudanca })).rejects.toBeInstanceOf(ErroApi)
+    expect(await backend.obterConfig()).toEqual(antes)
+  })
+
+  it('testa a configuração e aponta os problemas', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.testarConfig(valida)).resolves.toEqual({
+      pastaOk: true,
+      jarServidor: 'fabric-server-launch.jar',
+      versaoJava: 21,
+      problemas: [],
+    })
+    const ruim = await backend.testarConfig({ ...valida, pastaServidor: '', java: 'calc.exe' })
+    expect(ruim).toMatchObject({ pastaOk: false, jarServidor: null, versaoJava: null })
+    expect(ruim.problemas).toHaveLength(2)
+  })
+})

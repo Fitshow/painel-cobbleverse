@@ -1,4 +1,12 @@
-import type { Acao, Backup, EstadoServidor, Jogador, LinhaLog, Propriedades } from '../tipos'
+import type {
+  Acao,
+  Backup,
+  ConfigPainel,
+  EstadoServidor,
+  Jogador,
+  LinhaLog,
+  Propriedades,
+} from '../tipos'
 
 /**
  * Marca do modo simulado. O script `npm run verificar:build` falha se ela aparecer no
@@ -82,4 +90,13 @@ export const propriedadesExemplo: Propriedades = {
   'max-players': '20',
   'view-distance': '10',
   'server-port': '25565',
+}
+
+export const configExemplo: ConfigPainel = {
+  versao: 1,
+  pastaServidor: 'D:\\Server Mine',
+  java: 'C:\\Users\\Jogador\\AppData\\Roaming\\ModrinthApp\\meta\\java_versions\\zulu21\\bin\\java.exe',
+  xmsMb: 4096,
+  xmxMb: 8192,
+  portaRcon: 25575,
 }

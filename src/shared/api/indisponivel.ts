@@ -11,6 +11,9 @@ export function criarBackendIndisponivel(): Backend {
     lerPropriedades: falhar,
     validarComando: falhar,
     interpretarLinhaLog: falhar,
+    obterConfig: falhar,
+    salvarConfig: falhar,
+    testarConfig: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

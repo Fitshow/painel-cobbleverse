@@ -1,4 +1,11 @@
-import type { EventoLog, Eventos, NomeEvento, Propriedades } from './tipos'
+import type {
+  ConfigPainel,
+  EventoLog,
+  Eventos,
+  NomeEvento,
+  Propriedades,
+  ResultadoTesteConfig,
+} from './tipos'
 
 /** Função que cancela a assinatura de um evento. */
 export type Cancelar = () => void
@@ -15,6 +22,12 @@ export interface Backend {
   validarComando(comando: string): Promise<string>
   /** `interpretar_linha_log`: reconhece entrada, saída, servidor pronto ou parando. */
   interpretarLinhaLog(linha: string): Promise<EventoLog | null>
+  /** `obter_config`: lê a configuração do painel (na primeira abertura, detecta pasta e Java). */
+  obterConfig(): Promise<ConfigPainel>
+  /** `salvar_config`: valida no Rust e grava a configuração; devolve o que foi gravado. */
+  salvarConfig(config: ConfigPainel): Promise<ConfigPainel>
+  /** `testar_config`: confere a pasta (com o .jar do servidor) e se o Java responde 21. */
+  testarConfig(config: ConfigPainel): Promise<ResultadoTesteConfig>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

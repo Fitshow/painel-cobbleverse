@@ -26,6 +26,28 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(3, 'interpretar_linha_log', { linha: 'Done' })
   })
 
+  it('chama os comandos da configuração do painel', async () => {
+    const config = {
+      versao: 1,
+      pastaServidor: 'D:\\Server Mine',
+      java: 'C:\\Java\\bin\\java.exe',
+      xmsMb: 4096,
+      xmxMb: 8192,
+      portaRcon: 25575,
+    }
+    const teste = { pastaOk: true, jarServidor: 'server.jar', versaoJava: 21, problemas: [] }
+    vi.mocked(invoke)
+      .mockResolvedValueOnce(config)
+      .mockResolvedValueOnce(config)
+      .mockResolvedValueOnce(teste)
+    await expect(backend.obterConfig()).resolves.toEqual(config)
+    await expect(backend.salvarConfig(config)).resolves.toEqual(config)
+    await expect(backend.testarConfig(config)).resolves.toEqual(teste)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'obter_config', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'salvar_config', { config })
+    expect(invoke).toHaveBeenNthCalledWith(3, 'testar_config', { config })
+  })
+
   it('normaliza o erro devolvido pelo Rust', async () => {
     vi.mocked(invoke).mockRejectedValue('Pasta não encontrada')
     const erro = await backend.lerPropriedades('X').catch((e) => e)

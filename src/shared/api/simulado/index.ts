@@ -1,7 +1,7 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
-import type { EventoLog, Eventos, NomeEvento } from '../tipos'
-import { MARCA_SIMULADO, propriedadesExemplo } from './dados'
+import type { ConfigPainel, EventoLog, Eventos, NomeEvento, ResultadoTesteConfig } from '../tipos'
+import { configExemplo, MARCA_SIMULADO, propriedadesExemplo } from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -43,6 +43,59 @@ function interpretar(linha: string): EventoLog | null {
   return null
 }
 
+/** Memória do PC no modo simulado (16 GB), para limitar o Xmx como o Rust faz. */
+const RAM_SIMULADA_MB = 16384
+const RESERVA_SISTEMA_MB = 2048
+const MEMORIA_MINIMA_MB = 1024
+
+/** Caminho absoluto que não é só a raiz (`D:\\x`, `/x`). */
+const ABSOLUTO = /^(?:[a-z]:[\\/]|\/)./i
+
+function javaValido(java: string): boolean {
+  const nome = java.split(/[\\/]/).pop() ?? ''
+  return ABSOLUTO.test(java) && (nome.toLowerCase() === 'java.exe' || nome === 'java')
+}
+
+/** Mesmas regras de `servidor::config::validar` no Rust (sem tocar no disco). */
+function validarConfig(config: ConfigPainel): ConfigPainel {
+  const maximo = RAM_SIMULADA_MB - RESERVA_SISTEMA_MB
+  const inteiro = (n: unknown) => typeof n === 'number' && Number.isInteger(n)
+  if (!ABSOLUTO.test(config.pastaServidor)) {
+    throw new ErroApi('backend', 'Escolha uma pasta do servidor que exista.')
+  }
+  if (!javaValido(config.java)) throw new ErroApi('backend', 'Escolha o java.exe do Java 21.')
+  if (!inteiro(config.xmxMb) || config.xmxMb < MEMORIA_MINIMA_MB || config.xmxMb > maximo) {
+    throw new ErroApi(
+      'backend',
+      `A memória máxima precisa ficar entre ${MEMORIA_MINIMA_MB} e ${maximo} MB neste PC.`,
+    )
+  }
+  if (!inteiro(config.xmsMb) || config.xmsMb < MEMORIA_MINIMA_MB || config.xmsMb > config.xmxMb) {
+    throw new ErroApi(
+      'backend',
+      'A memória inicial precisa ficar entre 1024 MB e a memória máxima.',
+    )
+  }
+  if (!inteiro(config.portaRcon) || config.portaRcon < 1024 || config.portaRcon > 65535) {
+    throw new ErroApi('backend', 'A porta do RCON precisa ficar entre 1024 e 65535.')
+  }
+  return { ...config, versao: 1 }
+}
+
+function testarConfig(config: ConfigPainel): ResultadoTesteConfig {
+  const pastaOk = ABSOLUTO.test(config.pastaServidor)
+  const javaOk = javaValido(config.java)
+  const problemas: string[] = []
+  if (!pastaOk) problemas.push('A pasta do servidor não existe.')
+  if (!javaOk) problemas.push('O Java escolhido não respondeu.')
+  return {
+    pastaOk,
+    jarServidor: pastaOk ? 'fabric-server-launch.jar' : null,
+    versaoJava: javaOk ? 21 : null,
+    problemas,
+  }
+}
+
 /** Adaptador simulado: responde com os dados de exemplo, sem tocar em arquivos. Só existe em desenvolvimento. */
 export function criarBackendSimulado(): BackendSimulado {
   const ouvintes: Ouvintes = {
@@ -50,6 +103,7 @@ export function criarBackendSimulado(): BackendSimulado {
     'log://linhas': new Set(),
     'jogadores://mudou': new Set(),
   }
+  let config: ConfigPainel = { ...configExemplo }
   return {
     modo: 'simulado',
     marca: MARCA_SIMULADO,
@@ -59,6 +113,12 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     validarComando: async (comando) => normalizar(comando),
     interpretarLinhaLog: async (linha) => interpretar(linha),
+    obterConfig: async () => ({ ...config }),
+    salvarConfig: async (nova) => {
+      config = validarConfig(nova)
+      return { ...config }
+    },
+    testarConfig: async (alvo) => testarConfig(alvo),
     definirTituloJanela: async (titulo) => {
       document.title = titulo
     },
