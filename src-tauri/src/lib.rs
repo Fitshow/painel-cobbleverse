@@ -1,3 +1,4 @@
+mod comandos;
 mod seguranca;
 mod servidor;
 
@@ -38,7 +39,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ler_propriedades,
             validar_comando,
-            interpretar_linha_log
+            interpretar_linha_log,
+            comandos::config::obter_config,
+            comandos::config::salvar_config,
+            comandos::config::testar_config
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");
