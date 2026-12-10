@@ -82,6 +82,10 @@ O modo simulado só é importado quando `import.meta.env.DEV` é verdadeiro, ent
 
 Todo acesso a arquivo do servidor passa por `resolver_dentro(pasta_do_servidor, relativo)`, nunca por `join` direto. Ela recusa caminho vazio, absoluto, com unidade (`C:`, `D:x`), UNC, prefixo `\\?\`, `.` e `..`, nomes reservados do Windows (`CON`, `nul.txt`, `COM1`…), caracteres proibidos (`<>:"|?*`, `%`), caracteres de controle, letras fora do ASCII, nomes terminados em ponto ou espaço, barras repetidas e caminhos acima de 200 caracteres. Depois canoniza a parte que já existe e confere que continua dentro da pasta, o que barra links simbólicos e junctions para fora. Os erros nunca mostram o caminho interno.
 
+### Gravação de arquivos (`servidor::copia`)
+
+Nenhum arquivo do servidor é gravado com `fs::write` direto: use `gravar_com_copia(pasta, relativo, conteudo, agora)`. Ela copia o arquivo atual para `backups/painel/<data-hora UTC>/<caminho relativo>` (`backup_antes_de_alterar`) e grava o novo conteúdo num temporário na mesma pasta, renomeado por cima só no fim (`gravar_atomico`); se algo falhar no meio, o original fica. `limpar_copias_antigas` apaga as cópias com mais de 30 dias (`DIAS_PADRAO`, configurável) e só mexe em pastas com nome de data-hora do painel.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).
