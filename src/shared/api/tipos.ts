@@ -40,6 +40,30 @@ export interface PreviaComando {
   passaDoInventario: boolean
 }
 
+/** Uma coleta de métricas (`servidor::metricas::Ponto` no Rust). */
+export interface PontoMetricas {
+  /** Segundos desde 1970 (UTC). */
+  instante: number
+  tps: number | null
+  mspt: number | null
+  memoriaBytes: number | null
+  /** % de um núcleo, somado (pode passar de 100). */
+  cpu: number | null
+}
+
+export interface MarcadorMetricas {
+  instante: number
+  tipo: 'reinicio' | 'backup' | 'entrada'
+  detalhe: string | null
+}
+
+export type PeriodoMetricas = '1h' | '6h' | '24h'
+
+export interface SerieMetricas {
+  pontos: PontoMetricas[]
+  marcadores: MarcadorMetricas[]
+}
+
 /** Tipos de id do catálogo do autocompletar (`servidor::catalogo::TipoCatalogo` no Rust). */
 export type TipoCatalogo = 'item' | 'bioma' | 'estrutura'
 

@@ -45,6 +45,8 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("teleportar", Nivel::A),
     ("previa_dar_item", Nivel::V),
     ("dar_item", Nivel::A),
+    ("metricas_atuais", Nivel::V),
+    ("serie_metricas", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -81,6 +83,7 @@ mod testes {
     const COMANDOS_CATALOGO: &str = include_str!("../comandos/catalogo.rs");
     const COMANDOS_JOGADORES: &str = include_str!("../comandos/jogadores.rs");
     const COMANDOS_TELEPORTE_ITENS: &str = include_str!("../comandos/teleporte_itens.rs");
+    const COMANDOS_METRICAS: &str = include_str!("../comandos/metricas.rs");
 
     fn fontes() -> String {
         [
@@ -95,6 +98,7 @@ mod testes {
             COMANDOS_CATALOGO,
             COMANDOS_JOGADORES,
             COMANDOS_TELEPORTE_ITENS,
+            COMANDOS_METRICAS,
         ]
         .concat()
     }

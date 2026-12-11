@@ -20,6 +20,7 @@ use serde::Serialize;
 
 use super::comando::Comando;
 use super::log::{self, Evento};
+use super::metricas;
 
 /// Quanto tempo o Parar espera o servidor desligar antes de oferecer o Forçar.
 pub const ESPERA_PARAR: Duration = Duration::from_secs(60);
@@ -131,6 +132,8 @@ struct Interno {
     online_desde: Option<Instant>,
     /// Quem espera a resposta do comando enviado agora (as linhas da saída vão para cá).
     resposta: Option<Sender<String>>,
+    /// Envio silencioso (coleta de métricas): as linhas do Spark não vão para o console.
+    silenciar: bool,
 }
 
 /// Guarda o único processo do servidor.
@@ -150,6 +153,7 @@ impl Gerenciador {
                 entrada: None,
                 online_desde: None,
                 resposta: None,
+                silenciar: false,
             }),
             envio: Mutex::new(()),
             ouvinte,
@@ -229,13 +233,18 @@ impl Gerenciador {
         thread::spawn(move || {
             if let Some(saida) = saida {
                 for linha in BufReader::new(saida).lines().map_while(Result::ok) {
-                    eu.ouvinte.linha(&linha);
-                    let mut interno = eu.travar();
-                    if let Some(resposta) = interno.resposta.as_ref() {
-                        let _ = resposta.send(linha.clone());
-                    }
-                    if log::interpretar(&linha) == Some(Evento::Pronto) {
-                        let _ = eu.mudar(&mut interno, Gatilho::Pronto);
+                    let esconder = {
+                        let mut interno = eu.travar();
+                        if let Some(resposta) = interno.resposta.as_ref() {
+                            let _ = resposta.send(linha.clone());
+                        }
+                        if log::interpretar(&linha) == Some(Evento::Pronto) {
+                            let _ = eu.mudar(&mut interno, Gatilho::Pronto);
+                        }
+                        interno.silenciar && metricas::eh_linha_do_spark(&linha)
+                    };
+                    if !esconder {
+                        eu.ouvinte.linha(&linha);
                     }
                 }
             }
@@ -256,12 +265,14 @@ impl Gerenciador {
 
     /// Envia um comando validado pela entrada do processo e junta as linhas que o servidor
     /// escrever em seguida: espera até `espera` pela primeira e para depois de `silencio`
-    /// sem linha nova. Um comando por vez.
+    /// sem linha nova. Um comando por vez. Com `silencioso`, as linhas da saída do Spark ficam
+    /// fora do console (só as do Spark: chat e outras linhas continuam aparecendo).
     pub fn enviar(
         &self,
         comando: &Comando,
         espera: Duration,
         silencio: Duration,
+        silencioso: bool,
     ) -> Result<Vec<String>, String> {
         let _um_por_vez = self.envio.lock().unwrap_or_else(|e| e.into_inner());
         let (tx, rx) = mpsc::channel();
@@ -280,6 +291,7 @@ impl Gerenciador {
                 return Err("Não foi possível enviar o comando ao servidor.".into());
             }
             interno.resposta = Some(tx);
+            interno.silenciar = silencioso;
         }
         let limite = Instant::now() + espera;
         let mut linhas = Vec::new();
@@ -292,7 +304,11 @@ impl Gerenciador {
             }
             prazo = silencio.min(falta);
         }
-        self.travar().resposta = None;
+        {
+            let mut interno = self.travar();
+            interno.resposta = None;
+            interno.silenciar = false;
+        }
         Ok(linhas)
     }
 
@@ -432,8 +448,9 @@ mod testes {
         let porta = ouvindo.local_addr().unwrap().port();
         let pasta = std::env::temp_dir();
         assert!(ja_rodando(&pasta, "world", porta));
+        // Depois de soltar a porta não dá para afirmar que ela fica livre: outro teste em
+        // paralelo pode pegar a mesma porta efêmera.
         drop(ouvindo);
-        assert!(!porta_ocupada(porta));
     }
 
     #[test]
@@ -615,19 +632,77 @@ done
             let espera = Duration::from_secs(3);
             let silencio = Duration::from_millis(200);
             assert!(
-                g.enviar(&cmd("list"), espera, silencio).is_err(),
+                g.enviar(&cmd("list"), espera, silencio, false).is_err(),
                 "desligado"
             );
             g.iniciar(&java, &[], &pasta, false).unwrap();
             assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
-            let list = g.enviar(&cmd("list"), espera, silencio).unwrap();
+            let list = g.enviar(&cmd("list"), espera, silencio, false).unwrap();
             assert_eq!(list.len(), 1);
             assert!(list[0].contains("players online: Fitshow"));
-            let save = g.enviar(&cmd("save-all"), espera, silencio).unwrap();
+            let save = g.enviar(&cmd("save-all"), espera, silencio, false).unwrap();
             assert_eq!(save.len(), 2);
             assert!(save[1].contains("Saved the game"));
-            let say = g.enviar(&cmd("say a & b | c"), espera, silencio).unwrap();
+            let say = g
+                .enviar(&cmd("say a & b | c"), espera, silencio, false)
+                .unwrap();
             assert!(say[0].ends_with("eco say a & b | c"));
+            assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
+            fs::remove_dir_all(pasta).unwrap();
+        }
+
+        const COM_SPARK: &str = r#"#!/bin/sh
+echo '[20:10:00] [Server thread/INFO]: Done (1.5s)! For help, type "help"'
+while read linha; do
+  case "$linha" in
+    stop) exit 0 ;;
+    "spark tps")
+      echo '[20:12:00] [Server thread/INFO]: TPS from last 5s, 10s, 1m, 5m, 15m:'
+      echo '[20:12:00] [Server thread/INFO]: <ViviEluxy> chat no meio'
+      echo '[20:12:00] [Server thread/INFO]:  *20.0, 19.8, 19.9, 20.0, 20.0'
+      echo '[20:12:00] [Server thread/INFO]: Tick durations (min/med/95%ile/max ms) from last 10s, 1m:'
+      echo '[20:12:00] [Server thread/INFO]:  12.4/31.0/48.2/120.7;  10.1/30.2/52.3/350.1' ;;
+  esac
+done
+"#;
+
+        #[test]
+        fn envio_silencioso_esconde_so_as_linhas_do_spark() {
+            let pasta = temp("spark");
+            let java = servidor_falso(&pasta, COM_SPARK);
+            let (g, gravador) = gerenciador();
+            g.iniciar(&java, &[], &pasta, false).unwrap();
+            assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
+            let cmd = Comando::livre("spark tps").unwrap();
+            let resposta = g
+                .enviar(
+                    &cmd,
+                    Duration::from_secs(3),
+                    Duration::from_millis(200),
+                    true,
+                )
+                .unwrap();
+            assert_eq!(metricas::ler_spark_tps(&resposta), (Some(20.0), Some(31.0)));
+            let no_console = gravador.linhas.lock().unwrap().join("\n");
+            assert!(!no_console.contains("TPS from last"));
+            assert!(!no_console.contains("Tick durations"));
+            assert!(no_console.contains("<ViviEluxy> chat no meio"));
+            // Sem o modo silencioso, a mesma saída aparece no console.
+            g.enviar(
+                &cmd,
+                Duration::from_secs(3),
+                Duration::from_millis(200),
+                false,
+            )
+            .unwrap();
+            assert!(
+                gravador
+                    .linhas
+                    .lock()
+                    .unwrap()
+                    .join("\n")
+                    .contains("TPS from last")
+            );
             assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
             fs::remove_dir_all(pasta).unwrap();
         }

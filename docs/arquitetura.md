@@ -130,6 +130,10 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 Cada ação tem uma prévia (V) e o envio (A), que montam o comando pelos mesmos construtores, então o comando enviado é igual ao que o modal mostra. `teleportar` aceita outro jogador ou coordenadas dentro do mundo (x e z até ±30.000.000, y de −64 a 320). `dar_item` só aceita item que está no catálogo de itens (#36) e quantidade de 1 a 2304 (o inventário inteiro); a prévia diz quanto o item empilha (1, 16 ou 64, por regras do nome do id, porque o tamanho da pilha não fica nos arquivos dos mods) e quantos espaços ocupa, avisando quando passa dos 36 espaços. Nomes passam por `NomeJogador`, então seletores como `@a` e `@e` são recusados.
 
+### Métricas (`servidor::metricas` e `comandos::metricas`)
+
+Uma thread coleta a cada 5 s, só com o servidor Online e iniciado pelo painel: TPS (últimos 5 s) e MSPT (mediana dos últimos 10 s) pelo `spark tps`, e memória e CPU do processo Java pelo crate `sysinfo`. O `spark tps` vai em modo silencioso (`Gerenciador::enviar(…, silencioso = true)`): as linhas da resposta do Spark não vão para o console, mas as outras linhas que chegam no meio (chat, por exemplo) continuam aparecendo. Saída do Spark em formato inesperado só deixa o valor sem dado. Ficam 24 h em memória (17.280 pontos); `serie_metricas(periodo)` devolve no máximo 720 pontos (1 h a cada 5 s, 6 h com média de 30 s, 24 h com média de 2 min) e os marcadores do período: reinício (o log mostra `Done (…)`), backup concluído e entrada de jogador, vindos do log ao vivo. `metricas_atuais` devolve a última coleta.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

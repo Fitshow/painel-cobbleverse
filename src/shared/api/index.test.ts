@@ -44,6 +44,8 @@ describe('escolherBackend', () => {
       ErroApi,
     )
     await expect(backend.darItem('Vivi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.metricasAtuais()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.serieMetricas('1h')).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

@@ -105,6 +105,14 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(4, 'dar_item', item)
   })
 
+  it('pede as métricas', async () => {
+    vi.mocked(invoke).mockResolvedValue(null)
+    await backend.metricasAtuais()
+    await backend.serieMetricas('6h')
+    expect(invoke).toHaveBeenNthCalledWith(1, 'metricas_atuais', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'serie_metricas', { periodo: '6h' })
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

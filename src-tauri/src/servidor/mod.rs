@@ -9,6 +9,7 @@ pub mod itens;
 pub mod listas;
 pub mod log;
 pub mod log_vivo;
+pub mod metricas;
 pub mod processo;
 pub mod propriedades;
 pub mod rcon;

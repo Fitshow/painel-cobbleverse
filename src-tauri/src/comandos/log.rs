@@ -20,10 +20,15 @@ const INTERVALO_LEITURA: Duration = Duration::from_millis(250);
 /// A cada quantas leituras a pasta do servidor é relida da configuração.
 const LEITURAS_POR_CONFIG: u32 = 20;
 
+/// Quem mais recebe cada linha crua.
+type OuvinteLinha = Box<dyn Fn(&str) + Send>;
+
 /// Linhas guardadas e canal para o agrupador de lotes.
 pub struct LogVivo {
     buffer: Mutex<Buffer>,
     saida: Mutex<Sender<LinhaLog>>,
+    /// Quem mais quer ver cada linha crua (os marcadores das métricas).
+    ouvinte: Mutex<Option<OuvinteLinha>>,
 }
 
 impl LogVivo {
@@ -34,11 +39,25 @@ impl LogVivo {
         Arc::new(Self {
             buffer: Mutex::new(Buffer::default()),
             saida: Mutex::new(saida),
+            ouvinte: Mutex::new(None),
         })
+    }
+
+    /// Registra quem mais recebe cada linha crua (uma vez, no `setup`).
+    pub fn ao_receber(&self, ouvinte: impl Fn(&str) + Send + 'static) {
+        *self.ouvinte.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(ouvinte));
     }
 
     /// Limpa, classifica, guarda e manda para o próximo lote.
     pub fn receber(&self, linha: &str) {
+        if let Some(ouvinte) = self
+            .ouvinte
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            ouvinte(linha);
+        }
         let linha = classificar(linha);
         self.buffer
             .lock()
@@ -199,6 +218,17 @@ mod testes {
         escrever("depois\n");
         assert_eq!(seguidor.passo(|| None, false), ["depois"]);
         fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn ouvinte_extra_recebe_a_linha_crua() {
+        let log = LogVivo::novo(|_| {});
+        let (tx, rx) = mpsc::channel();
+        log.ao_receber(move |l| {
+            let _ = tx.send(l.to_string());
+        });
+        log.receber("§aFitshow joined the game");
+        assert_eq!(rx.recv().unwrap(), "§aFitshow joined the game");
     }
 
     #[test]

@@ -7,6 +7,7 @@ pub mod historico;
 pub mod inicio;
 pub mod jogadores;
 pub mod log;
+pub mod metricas;
 pub mod rede;
 pub mod servidor;
 pub mod teleporte_itens;

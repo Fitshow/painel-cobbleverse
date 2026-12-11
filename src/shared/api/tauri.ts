@@ -14,10 +14,13 @@ import type {
   LinhaLog,
   ListasJogadores,
   Nivel,
+  PeriodoMetricas,
+  PontoMetricas,
   PreviaComando,
   Propriedades,
   ResultadoTesteConfig,
   ResumoInicio,
+  SerieMetricas,
   StatusServidor,
   TipoCatalogo,
 } from './tipos'
@@ -61,6 +64,9 @@ export function criarBackendTauri(): Backend {
       chamar<string>('teleportar', { jogador, destino }),
     previaDarItem: (jogador: string, item: string, quantidade: number) =>
       chamar<PreviaComando>('previa_dar_item', { jogador, item, quantidade }),
+    metricasAtuais: () => chamar<PontoMetricas | null>('metricas_atuais', {}),
+    serieMetricas: (periodo: PeriodoMetricas) =>
+      chamar<SerieMetricas>('serie_metricas', { periodo }),
     darItem: (jogador: string, item: string, quantidade: number) =>
       chamar<string>('dar_item', { jogador, item, quantidade }),
     async definirTituloJanela(titulo) {
