@@ -11,6 +11,7 @@ import type {
   Backup,
   ConfigTextile,
   DestinoTeleporte,
+  GameRule,
   EstadoBackup,
   EstadoRelatorioSpark,
   PreviaComando,
@@ -22,6 +23,7 @@ import type {
 } from '../tipos'
 import {
   backupsExemplo,
+  gameRulesExemplo,
   catalogoExemplo,
   configExemplo,
   historicoExemplo,
@@ -249,6 +251,7 @@ export function criarBackendSimulado(): BackendSimulado {
   let estado: EstadoServidor = 'desligado'
   let sparkDesde: number | null = null
   let propriedades: Propriedades = { ...propriedadesExemplo }
+  let gameRules: GameRule[] = gameRulesExemplo.map((r) => ({ ...r }))
   let textile: ConfigTextile = {
     intervaloS: 3_600,
     manter: 10,
@@ -306,6 +309,27 @@ export function criarBackendSimulado(): BackendSimulado {
     lerPropriedades: async (pasta) => {
       if (!pasta.trim()) throw new ErroApi('backend', 'Informe a pasta do servidor.')
       return { ...propriedades }
+    },
+    listarGameRules: async () => gameRules.map((r) => ({ ...r })),
+    salvarGameRules: async (mudancas) => {
+      for (const [nome, valor] of Object.entries(mudancas)) {
+        const atual = gameRules.find((r) => r.nome === nome)
+        if (!atual) {
+          throw new ErroApi('backend', `A game rule ${nome} não está no datapack Servidor-Regras.`)
+        }
+        const numeroBom = typeof valor === 'number' && Number.isInteger(valor) && valor >= 0
+        if (typeof valor !== typeof atual.valor || (typeof valor === 'number' && !numeroBom)) {
+          throw new ErroApi('backend', `Valor de tipo errado para a game rule ${nome}.`)
+        }
+      }
+      const alteradas = gameRules
+        .filter((r) => Object.hasOwn(mudancas, r.nome) && mudancas[r.nome] !== r.valor)
+        .map((r) => r.nome)
+        .sort()
+      gameRules = gameRules.map((r) =>
+        Object.hasOwn(mudancas, r.nome) ? { ...r, valor: mudancas[r.nome] } : r,
+      )
+      return { alteradas, recarregado: alteradas.length > 0 && ligado() }
     },
     salvarPropriedades: async (mudancas) => {
       const validadas: Propriedades = {}

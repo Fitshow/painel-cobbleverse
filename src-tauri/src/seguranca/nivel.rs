@@ -60,6 +60,8 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("salvar_config_textile", Nivel::A),
     ("restaurar_backup", Nivel::A),
     ("salvar_propriedades", Nivel::A),
+    ("listar_game_rules", Nivel::V),
+    ("salvar_game_rules", Nivel::A),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -100,6 +102,7 @@ mod testes {
     const COMANDOS_SPARK: &str = include_str!("../comandos/spark.rs");
     const COMANDOS_BACKUPS: &str = include_str!("../comandos/backups.rs");
     const COMANDOS_PROPRIEDADES: &str = include_str!("../comandos/propriedades.rs");
+    const COMANDOS_REGRAS: &str = include_str!("../comandos/regras.rs");
 
     fn fontes() -> String {
         [
@@ -118,6 +121,7 @@ mod testes {
             COMANDOS_SPARK,
             COMANDOS_BACKUPS,
             COMANDOS_PROPRIEDADES,
+            COMANDOS_REGRAS,
         ]
         .concat()
     }

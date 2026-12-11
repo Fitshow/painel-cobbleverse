@@ -148,6 +148,10 @@ A pasta de backups é a do Textile Backup: `backupDirectoryPath` de `config/text
 
 `salvar_propriedades` (A) grava só as chaves de `EDITAVEIS`, cada uma com sua validação: `difficulty` e `gamemode` (listas), `pvp` e `enable-command-block` (`true`/`false`), `max-players` (1 a 100), `view-distance` e `simulation-distance` (2 a 32) e `motd` (até 150 caracteres). Qualquer outra chave (como `enable-rcon`, `rcon.password`, `server-port` ou `level-name`) e qualquer valor com quebra de linha ou caractere de controle recusam a gravação inteira. A pasta vem da configuração do painel, não do front. A gravação troca só a linha das chaves que mudaram, mantém comentários, ordem e `\r\n`, acrescenta no fim as que faltam e escreve o valor só com ASCII (`\\`, `\:`, `\=` e `\uXXXX`, que o Minecraft lê de volta), sempre com `gravar_com_copia`. A resposta lista as chaves alteradas e as que só valem depois de reiniciar: com o servidor desligado nenhuma; com ele ligado pelo painel, dificuldade e modo padrão são aplicados na hora (`difficulty`, `defaultgamemode`) e o resto espera o reinício; ligado fora do painel, tudo espera.
 
+### Game rules (`servidor::regras` e `comandos::regras`)
+
+As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, num `data/<namespace>/function/regras.mcfunction` com uma linha `gamerule <nome> <valor>` por regra. `listar_game_rules` (V) lê essas linhas. `salvar_game_rules` (A) só aceita regras que já estão no arquivo, com valor do mesmo tipo (`true`/`false` ou número de 0 a 1.000.000); troca só os valores, mantém o resto do arquivo e refaz o zip copiando as outras entradas sem recompactar. Grava com `gravar_com_copia` e, com o servidor ligado, roda `reload`. Zip acima de 16 MB, com mais de 10 mil entradas, sem ou com dois `regras.mcfunction` é recusado.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

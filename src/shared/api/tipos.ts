@@ -158,6 +158,21 @@ export interface ResultadoPropriedades {
   precisaReiniciar: string[]
 }
 
+/** Valor de uma game rule: booleano ou número (`servidor::regras::ValorRegra` no Rust). */
+export type ValorGameRule = boolean | number
+
+/** Uma game rule do datapack Servidor-Regras. */
+export interface GameRule {
+  nome: string
+  valor: ValorGameRule
+}
+
+/** Resultado de `salvar_game_rules`: o que mudou e se o servidor recarregou os datapacks. */
+export interface ResultadoGameRules {
+  alteradas: string[]
+  recarregado: boolean
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {
