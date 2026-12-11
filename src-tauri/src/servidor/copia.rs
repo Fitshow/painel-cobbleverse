@@ -189,7 +189,7 @@ fn ler_carimbo(nome: &str) -> Option<SystemTime> {
 }
 
 /// Converte dias desde 1970-01-01 em (ano, mês, dia) do calendário gregoriano.
-fn data_civil(dias: u64) -> (u64, u64, u64) {
+pub fn data_civil(dias: u64) -> (u64, u64, u64) {
     // Algoritmo "civil_from_days" de Howard Hinnant, para datas a partir de 1970.
     let z = dias + 719_468;
     let era = z / 146_097;

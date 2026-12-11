@@ -92,7 +92,7 @@ A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `vers
 
 ### Níveis de ação (`seguranca::nivel`)
 
-A tabela `NIVEIS` liga cada comando Tauri a um nível: V (ver), O (operar) ou A (administrar). Todo comando começa com `nivel::exigir("<nome>")?`; sem login, todo comando da tabela é permitido, e um comando fora dela é recusado. Os testes quebram se um comando do `generate_handler!` ficar sem nível ou sem a chamada a `exigir`, e se um comando destrutivo (parar, kick, ban, restaurar, apagar, resetar, mods, console livre, salvar) não for A. O front lê a tabela com `niveisAcoes()`.
+A tabela `NIVEIS` liga cada comando Tauri a um nível: V (ver), O (operar) ou A (administrar). Todo comando começa com `nivel::exigir("<nome>")?`, e os de nível O e A registram o resultado no histórico; sem login, todo comando da tabela é permitido, e um comando fora dela é recusado. Os testes quebram se um comando do `generate_handler!` ficar sem nível ou sem a chamada a `exigir`, e se um comando destrutivo (parar, kick, ban, restaurar, apagar, resetar, mods, console livre, salvar) não for A. O front lê a tabela com `niveisAcoes()`.
 
 ### Processo do servidor (`servidor::processo` e `comandos::servidor`)
 
@@ -105,6 +105,10 @@ Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão
 ### Console (`comandos::console` e `servidor::rcon`)
 
 `enviar_comando` (A) recebe o texto do console livre, passa por `Comando::livre` e envia pela entrada do processo quando o painel iniciou o servidor; a resposta são as linhas que o servidor escrever em seguida (até 5 s pela primeira, encerrada após 300 ms de silêncio, um comando por vez). Quando o servidor já rodava fora do painel, usa o RCON em `127.0.0.1` (`enable-rcon`, `rcon.port` e `rcon.password` lidos do `server.properties` só na hora do uso); a resposta é a do pacote com o mesmo id do comando. A senha nunca aparece em erro nem em resposta. Só `Comando` (normalizado ou construído pelos validadores) chega ao processo ou ao RCON. A configuração do RCON na rede Radmin está em [seguranca.md](seguranca.md#rcon-na-rede-radmin).
+
+### Histórico de ações (`servidor::historico` e `comandos::historico`)
+
+Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` depois de agir; o teste dos níveis quebra se algum não chamar. A linha vai para `historico.jsonl` na pasta de dados do app (uma linha JSON por ação: `quando`, `acao`, `nivel`, `resultado` `sucesso`/`erro` e `detalhe`), e acima de 5 MB o arquivo vira `historico.1.jsonl`. O detalhe passa por `mascarar` antes de gravar: senhas e tokens (`senha=…`, `rcon.password=…`, `token: …`, `Bearer …`, textos longos com cara de token) e URLs de webhook somem. Comandos de nível V só leem e não entram no histórico. `listar_historico(limite)` devolve as últimas ações, da mais nova para a mais antiga.
 
 ## Padrão de um comando Tauri
 

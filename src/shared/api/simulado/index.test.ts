@@ -152,7 +152,8 @@ describe('níveis das ações no modo simulado', () => {
     const backend = criarBackendSimulado()
     const niveis = await backend.niveisAcoes()
     expect(niveis.salvar_config).toBe('A')
-    expect(niveis.validar_comando).toBe('A')
+    expect(niveis.enviar_comando).toBe('A')
+    expect(niveis.validar_comando).toBe('V')
     expect(Object.values(niveis).every((n) => ['V', 'O', 'A'].includes(n))).toBe(true)
     niveis.salvar_config = 'V'
     expect((await backend.niveisAcoes()).salvar_config).toBe('A')
@@ -249,5 +250,18 @@ describe('console no modo simulado', () => {
     for (const comando of maliciosas('comandos')) {
       await expect(backend.enviarComando(comando)).rejects.toBeInstanceOf(ErroApi)
     }
+  })
+})
+
+describe('histórico no modo simulado', () => {
+  it('devolve as ações com limite entre 1 e 1000, em cópias', async () => {
+    const backend = criarBackendSimulado()
+    const todas = await backend.listarHistorico(1000)
+    expect(todas.length).toBeGreaterThan(1)
+    expect(await backend.listarHistorico(1)).toEqual(todas.slice(0, 1))
+    expect(await backend.listarHistorico(0)).toHaveLength(1)
+    expect(await backend.listarHistorico(Number.NaN)).toHaveLength(1)
+    todas[0].acao = 'mudado'
+    expect((await backend.listarHistorico(1))[0].acao).not.toBe('mudado')
   })
 })

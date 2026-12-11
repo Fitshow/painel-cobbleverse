@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
+use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
 use crate::servidor::config::{self, Config, Deteccao, PASTA_PADRAO, ResultadoTeste};
 
@@ -26,7 +27,9 @@ pub fn obter_config(app: AppHandle) -> Result<Config, String> {
 #[tauri::command]
 pub fn salvar_config(app: AppHandle, config: Config) -> Result<Config, String> {
     nivel::exigir("salvar_config")?;
-    salvar_em(&arquivo(&app)?, &config, ram_total_mb())
+    let resultado = arquivo(&app).and_then(|a| salvar_em(&a, &config, ram_total_mb()));
+    registrar("salvar_config", &resultado, "");
+    resultado
 }
 
 /// Confere a pasta (com o .jar do servidor) e o Java (`java -version` responde 21).

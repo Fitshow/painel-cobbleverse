@@ -21,6 +21,7 @@ export function criarBackendIndisponivel(): Backend {
     estadoServidor: falhar,
     linhasRecentes: falhar,
     enviarComando: falhar,
+    listarHistorico: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

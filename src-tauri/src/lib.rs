@@ -41,6 +41,9 @@ fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            if let Ok(pasta) = app.path().app_data_dir() {
+                servidor::historico::iniciar(&pasta);
+            }
             let log = comandos::log::criar(app.handle());
             let gerenciador = comandos::servidor::criar_gerenciador(app.handle(), Arc::clone(&log));
             comandos::log::acompanhar_latest_log(
@@ -72,7 +75,8 @@ pub fn run() {
             comandos::servidor::forcar_parada,
             comandos::servidor::estado_servidor,
             comandos::log::linhas_recentes,
-            comandos::console::enviar_comando
+            comandos::console::enviar_comando,
+            comandos::historico::listar_historico
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");
@@ -102,7 +106,7 @@ mod testes {
     #[test]
     fn niveis_acoes_devolve_a_tabela() {
         let tabela = niveis_acoes().unwrap();
-        assert_eq!(tabela["validar_comando"], Nivel::A);
+        assert_eq!(tabela["enviar_comando"], Nivel::A);
         assert_eq!(tabela.len(), nivel::NIVEIS.len());
     }
 
