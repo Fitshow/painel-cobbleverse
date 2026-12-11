@@ -32,6 +32,8 @@ export function criarBackendIndisponivel(): Backend {
     teleportar: falhar,
     previaDarItem: falhar,
     darItem: falhar,
+    metricasAtuais: falhar,
+    serieMetricas: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

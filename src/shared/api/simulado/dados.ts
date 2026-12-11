@@ -130,6 +130,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   teleportar: 'A',
   previa_dar_item: 'V',
   dar_item: 'A',
+  metricas_atuais: 'V',
+  serie_metricas: 'V',
 }
 
 const GB = 1024 ** 3

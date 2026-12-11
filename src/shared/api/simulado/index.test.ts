@@ -393,3 +393,23 @@ describe('teleporte e dar item no modo simulado', () => {
     await expect(backend.darItem('Fitshow', 'minecraft:diamond', 2304)).resolves.toBeTruthy()
   })
 })
+
+describe('métricas no modo simulado', () => {
+  it('só tem métrica atual com o servidor online', async () => {
+    const backend = criarBackendSimulado()
+    expect(await backend.metricasAtuais()).toBeNull()
+    await backend.iniciarServidor()
+    const atual = await backend.metricasAtuais()
+    expect(atual?.tps).toBeLessThanOrEqual(20)
+  })
+
+  it('séries de 1h, 6h e 24h com 720 pontos e marcadores; período inválido recusado', async () => {
+    const backend = criarBackendSimulado()
+    for (const periodo of ['1h', '6h', '24h'] as const) {
+      const serie = await backend.serieMetricas(periodo)
+      expect(serie.pontos).toHaveLength(720)
+      expect(serie.marcadores.map((m) => m.tipo)).toEqual(['reinicio', 'backup', 'entrada'])
+    }
+    await expect(backend.serieMetricas('7d' as never)).rejects.toBeInstanceOf(ErroApi)
+  })
+})

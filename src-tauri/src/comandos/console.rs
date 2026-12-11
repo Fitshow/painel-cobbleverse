@@ -31,7 +31,7 @@ pub fn enviar_com(
     espera: Duration,
 ) -> Result<String, String> {
     let linhas = if gerenciador.tem_processo() {
-        gerenciador.enviar(comando, espera, SILENCIO_RESPOSTA)?
+        gerenciador.enviar(comando, espera, SILENCIO_RESPOSTA, false)?
     } else {
         let pasta = pasta_servidor
             .ok_or_else(|| String::from("Configure a pasta do servidor para usar o RCON."))?;

@@ -9,11 +9,14 @@ import type {
   LinhaLog,
   ListasJogadores,
   Nivel,
+  PeriodoMetricas,
+  PontoMetricas,
   PreviaComando,
   NomeEvento,
   Propriedades,
   ResultadoTesteConfig,
   ResumoInicio,
+  SerieMetricas,
   StatusServidor,
   TipoCatalogo,
 } from './tipos'
@@ -78,6 +81,10 @@ export interface Backend {
   previaDarItem(jogador: string, item: string, quantidade: number): Promise<PreviaComando>
   /** `dar_item` (A): dá um item do catálogo (1 a 2304). */
   darItem(jogador: string, item: string, quantidade: number): Promise<string>
+  /** `metricas_atuais`: última coleta (a cada 5 s), ou `null` sem servidor Online pelo painel. */
+  metricasAtuais(): Promise<PontoMetricas | null>
+  /** `serie_metricas`: pontos do período (até 720) e os marcadores de eventos. */
+  serieMetricas(periodo: PeriodoMetricas): Promise<SerieMetricas>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

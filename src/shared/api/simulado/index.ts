@@ -9,7 +9,10 @@ import type {
   ListasJogadores,
   DestinoTeleporte,
   PreviaComando,
+  PeriodoMetricas,
+  PontoMetricas,
   ResultadoTesteConfig,
+  SerieMetricas,
 } from '../tipos'
 import {
   catalogoExemplo,
@@ -174,6 +177,31 @@ function previaDarItem(jogador: string, item: string, quantidade: number): Previ
   }
 }
 
+const SEGUNDOS_PERIODO: Record<PeriodoMetricas, number> = { '1h': 3600, '6h': 21600, '24h': 86400 }
+
+/** Série simulada com 720 pontos, variação suave e alguns marcadores. */
+function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
+  const total = SEGUNDOS_PERIODO[periodo]
+  const passo = total / 720
+  const pontos: PontoMetricas[] = Array.from({ length: 720 }, (_, i) => {
+    const t = agora - total + (i + 1) * passo
+    const onda = Math.sin(i / 40)
+    return {
+      instante: Math.round(t),
+      tps: Math.min(20, 19.4 + onda * 0.6),
+      mspt: 32 + onda * 10,
+      memoriaBytes: Math.round((6.5 + onda * 0.8) * 1024 ** 3),
+      cpu: 45 + onda * 20,
+    }
+  })
+  const marcadores = [
+    { instante: Math.round(agora - total * 0.8), tipo: 'reinicio', detalhe: null },
+    { instante: Math.round(agora - total * 0.5), tipo: 'backup', detalhe: null },
+    { instante: Math.round(agora - total * 0.2), tipo: 'entrada', detalhe: 'ViviEluxy' },
+  ] as const
+  return { pontos, marcadores: marcadores.map((m) => ({ ...m })) }
+}
+
 /** Adaptador simulado: responde com os dados de exemplo, sem tocar em arquivos. Só existe em desenvolvimento. */
 export function criarBackendSimulado(): BackendSimulado {
   const ouvintes: Ouvintes = {
@@ -296,6 +324,17 @@ export function criarBackendSimulado(): BackendSimulado {
     teleportar: async (jogador, destino) =>
       `Comando simulado: ${previaTeleporte(jogador, destino).comando}`,
     previaDarItem: async (jogador, item, quantidade) => previaDarItem(jogador, item, quantidade),
+    metricasAtuais: async () => {
+      if (estado !== 'online') return null
+      const serie = serieSimulada('1h', Math.floor(Date.now() / 1000))
+      return serie.pontos[serie.pontos.length - 1]
+    },
+    serieMetricas: async (periodo) => {
+      if (!Object.hasOwn(SEGUNDOS_PERIODO, periodo)) {
+        throw new ErroApi('backend', 'Período inválido: use 1h, 6h ou 24h.')
+      }
+      return serieSimulada(periodo, Math.floor(Date.now() / 1000))
+    },
     darItem: async (jogador, item, quantidade) =>
       `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
     definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,
