@@ -761,3 +761,18 @@ describe('mods e datapacks no modo simulado', () => {
     )
   })
 })
+
+describe('acesso dos amigos no modo simulado', () => {
+  it('mensagem com os mods do cliente e portas abertas só com o servidor ligado', async () => {
+    const backend = criarBackendSimulado()
+    const desligado = await backend.acessoAmigos()
+    expect(desligado.portas.every((p) => !p.aberta)).toBe(true)
+    expect(desligado.mensagem).toContain('Endereço (Radmin VPN): 26.10.20.30:25565')
+    expect(desligado.mensagem).toContain('- Chunk Loaders 1.2.9')
+    await backend.iniciarServidor()
+    expect((await backend.acessoAmigos()).portas.map((p) => [p.porta, p.aberta])).toEqual([
+      [25565, true],
+      [8100, true],
+    ])
+  })
+})

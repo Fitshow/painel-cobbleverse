@@ -70,6 +70,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("buscar_ledger", Nivel::O),
     ("listar_pacotes", Nivel::V),
     ("alternar_pacote", Nivel::A),
+    ("acesso_amigos", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -116,6 +117,7 @@ mod testes {
     const COMANDOS_LOCALIZAR: &str = include_str!("../comandos/localizar.rs");
     const COMANDOS_LEDGER: &str = include_str!("../comandos/ledger.rs");
     const COMANDOS_MODS: &str = include_str!("../comandos/mods.rs");
+    const COMANDOS_AMIGOS: &str = include_str!("../comandos/amigos.rs");
 
     fn fontes() -> String {
         [
@@ -140,6 +142,7 @@ mod testes {
             COMANDOS_LOCALIZAR,
             COMANDOS_LEDGER,
             COMANDOS_MODS,
+            COMANDOS_AMIGOS,
         ]
         .concat()
     }

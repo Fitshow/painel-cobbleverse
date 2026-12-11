@@ -172,6 +172,10 @@ As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, n
 
 `listar_pacotes` (V) lista os `.jar` de `mods` e `mods_removidos` e os `.zip` de `<mundo>/datapacks` e `<mundo>/datapacks_removidos` (sem subpastas nem links, no máximo 2.000). Dos `.jar` lê o `fabric.mod.json` (zip com limite de 512 MB, 200 mil entradas e 1 MB para o JSON): nome, versão e ambiente, sem caracteres de controle. A origem sai de uma lista base gravada na primeira listagem em `mods-base.json`, ao lado da configuração do painel: o que estava lá é COBBLEVERSE, o resto é do servidor. Mod do servidor com ambiente `*` ou `client` aparece como "cliente também". `alternar_pacote` (A) só roda com o servidor desligado (inclusive fora do painel) e move o arquivo entre as duas pastas, aceitando só nome simples com a extensão do tipo, pela guarda de caminhos, sem sobrescrever.
 
+### Acesso dos amigos (`servidor::amigos` e `comandos::amigos`)
+
+`acesso_amigos` (V) reaproveita os IPs de `servidor::rede` (Radmin e rede local), testa por TCP (tempo limite de 2 s) só as portas fixas 25565 e 8100 e só no IP da Radmin do próprio PC (um IP fora da faixa 26.x não é testado; nenhum IP ou porta vem do front) e monta a mensagem para colar no grupo: endereço da Radmin com a porta do jogo, endereço do mapa, versão do COBBLEVERSE (`servidor::resumo::versoes`) e os mods ligados que os jogadores também precisam ter (`clienteTambem` da listagem de mods). Sem a Radmin ligada, a mensagem pede para ligá-la e não mostra o IP da rede local.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

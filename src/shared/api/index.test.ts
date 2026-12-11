@@ -64,6 +64,7 @@ describe('escolherBackend', () => {
     await expect(backend.estadoChunky()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.statusBlueMap()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.listarPacotes()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acessoAmigos()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(
       backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 1, []),

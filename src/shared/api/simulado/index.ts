@@ -418,6 +418,30 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     estadoChunky: async () => progressoChunky(),
     listarPacotes: async () => pacotes.map((p) => ({ ...p })),
+    acessoAmigos: async () => {
+      const radmin = '26.10.20.30'
+      const extras = pacotes.filter((p) => p.tipo === 'mod' && p.ligado && p.clienteTambem)
+      const linhas = [
+        'Servidor COBBLEVERSE dos amigos',
+        `Endereço (Radmin VPN): ${radmin}:25565`,
+        `Mapa: http://${radmin}:8100`,
+        'Modpack: COBBLEVERSE 1.8.0',
+        ...(extras.length
+          ? [
+              'Mods a mais para instalar no seu perfil:',
+              ...extras.map((p) => `- ${p.nome}${p.versao ? ` ${p.versao}` : ''}`),
+            ]
+          : ['Nenhum mod a mais para instalar.']),
+      ]
+      return {
+        enderecos: { radmin, local: '192.168.0.10' },
+        portas: [
+          { ip: radmin, porta: 25565, aberta: ligado() },
+          { ip: radmin, porta: 8100, aberta: ligado() },
+        ],
+        mensagem: linhas.join('\n'),
+      }
+    },
     alternarPacote: async (tipo, arquivo, ligar) => {
       if (estado !== 'desligado' && estado !== 'travou') {
         throw new ErroApi(
