@@ -152,6 +152,12 @@ export interface ResultadoRestauracao {
   mundoAnterior: string | null
 }
 
+/** Resultado de `salvar_propriedades`: o que mudou e o que só vale depois de reiniciar. */
+export interface ResultadoPropriedades {
+  alteradas: string[]
+  precisaReiniciar: string[]
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

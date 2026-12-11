@@ -156,6 +156,15 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('salva o server.properties', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ alteradas: ['pvp'], precisaReiniciar: ['pvp'] })
+    await expect(backend.salvarPropriedades({ pvp: 'false' })).resolves.toEqual({
+      alteradas: ['pvp'],
+      precisaReiniciar: ['pvp'],
+    })
+    expect(invoke).toHaveBeenCalledWith('salvar_propriedades', { mudancas: { pvp: 'false' } })
+  })
+
   it('restaura um backup', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ mundoAnterior: 'world_antes_restaurar_x' })
     await expect(backend.restaurarBackup('b.zip')).resolves.toEqual({
