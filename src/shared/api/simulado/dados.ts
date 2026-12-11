@@ -3,6 +3,7 @@ import type {
   Backup,
   ConfigPainel,
   EstadoServidor,
+  GameRule,
   Jogador,
   LinhaLog,
   Nivel,
@@ -149,6 +150,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   salvar_config_textile: 'A',
   restaurar_backup: 'A',
   salvar_propriedades: 'A',
+  listar_game_rules: 'V',
+  salvar_game_rules: 'A',
 }
 
 const GB = 1024 ** 3
@@ -173,3 +176,16 @@ export const catalogoExemplo: Record<TipoCatalogo, string[]> = {
   bioma: ['minecraft:cherry_grove', 'minecraft:plains', 'terralith:moonlight_grove'],
   estrutura: ['cobbleverse:gym', 'minecraft:village_plains'],
 }
+
+/** Algumas regras do datapack Servidor-Regras, como no artboard Configurações. */
+export const gameRulesExemplo: GameRule[] = [
+  { nome: 'keepInventory', valor: true },
+  { nome: 'doMobSpawning', valor: false },
+  { nome: 'doPokemonSpawning', valor: true },
+  { nome: 'doInsomnia', valor: false },
+  { nome: 'doPatrolSpawning', valor: false },
+  { nome: 'doWardenSpawning', valor: true },
+  { nome: 'doTraderSpawning', valor: true },
+  { nome: 'mobTargetInBattle', valor: true },
+  { nome: 'playersSleepingPercentage', valor: 50 },
+]

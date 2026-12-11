@@ -115,7 +115,9 @@ pub fn run() {
             comandos::backups::obter_config_textile,
             comandos::backups::salvar_config_textile,
             comandos::backups::restaurar_backup,
-            comandos::propriedades::salvar_propriedades
+            comandos::propriedades::salvar_propriedades,
+            comandos::regras::listar_game_rules,
+            comandos::regras::salvar_game_rules
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

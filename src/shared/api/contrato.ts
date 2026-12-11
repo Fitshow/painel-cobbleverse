@@ -10,6 +10,7 @@ import type {
   EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
+  GameRule,
   Eventos,
   LinhaLog,
   ListasJogadores,
@@ -19,6 +20,7 @@ import type {
   PreviaComando,
   NomeEvento,
   Propriedades,
+  ResultadoGameRules,
   ResultadoPropriedades,
   ResultadoRestauracao,
   ResultadoTesteConfig,
@@ -26,6 +28,7 @@ import type {
   SerieMetricas,
   StatusServidor,
   TipoCatalogo,
+  ValorGameRule,
 } from './tipos'
 
 /** Função que cancela a assinatura de um evento. */
@@ -41,6 +44,10 @@ export interface Backend {
   lerPropriedades(pasta: string): Promise<Propriedades>
   /** `salvar_propriedades` (A): grava só as chaves permitidas, com cópia antes. */
   salvarPropriedades(mudancas: Propriedades): Promise<ResultadoPropriedades>
+  /** `listar_game_rules`: as regras do `regras.mcfunction` do datapack Servidor-Regras. */
+  listarGameRules(): Promise<GameRule[]>
+  /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
+  salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>
   /** `validar_comando`: normaliza um comando de console (sem barra, sem quebra de linha). */
   validarComando(comando: string): Promise<string>
   /** `interpretar_linha_log`: reconhece entrada, saída, servidor pronto ou parando. */

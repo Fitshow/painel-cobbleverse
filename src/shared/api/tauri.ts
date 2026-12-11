@@ -17,6 +17,7 @@ import type {
   EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
+  GameRule,
   LinhaLog,
   ListasJogadores,
   Nivel,
@@ -24,6 +25,7 @@ import type {
   PontoMetricas,
   PreviaComando,
   Propriedades,
+  ResultadoGameRules,
   ResultadoPropriedades,
   ResultadoRestauracao,
   ResultadoTesteConfig,
@@ -31,6 +33,7 @@ import type {
   SerieMetricas,
   StatusServidor,
   TipoCatalogo,
+  ValorGameRule,
 } from './tipos'
 
 async function chamar<T>(comando: string, argumentos: Record<string, unknown>): Promise<T> {
@@ -88,6 +91,9 @@ export function criarBackendTauri(): Backend {
     obterConfigTextile: () => chamar<ConfigTextile>('obter_config_textile', {}),
     salvarPropriedades: (mudancas: Propriedades) =>
       chamar<ResultadoPropriedades>('salvar_propriedades', { mudancas }),
+    listarGameRules: () => chamar<GameRule[]>('listar_game_rules', {}),
+    salvarGameRules: (mudancas: Record<string, ValorGameRule>) =>
+      chamar<ResultadoGameRules>('salvar_game_rules', { mudancas }),
     restaurarBackup: (arquivo: string) =>
       chamar<ResultadoRestauracao>('restaurar_backup', { arquivo }),
     salvarConfigTextile: (config: ConfigTextile) =>

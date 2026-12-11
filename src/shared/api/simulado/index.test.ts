@@ -4,6 +4,7 @@ import { jogadoresExemplo } from '@/test/fixtures'
 import libRs from '../../../../src-tauri/src/lib.rs?raw'
 
 import { ErroApi } from '../erros'
+import type { ValorGameRule } from '../tipos'
 import { MARCA_SIMULADO } from './dados'
 import { criarBackendSimulado } from '.'
 
@@ -558,5 +559,39 @@ describe('server.properties no modo simulado', () => {
       await expect(backend.salvarPropriedades(mudancas)).rejects.toBeInstanceOf(ErroApi)
     }
     expect((await backend.lerPropriedades('x'))['enable-rcon']).toBeUndefined()
+  })
+})
+
+describe('game rules no modo simulado', () => {
+  it('lista, grava só o que mudou e recarrega com o servidor ligado', async () => {
+    const backend = criarBackendSimulado()
+    expect(await backend.listarGameRules()).toHaveLength(9)
+    expect(await backend.salvarGameRules({ keepInventory: false, doMobSpawning: false })).toEqual({
+      alteradas: ['keepInventory'],
+      recarregado: false,
+    })
+    await backend.iniciarServidor()
+    expect(await backend.salvarGameRules({ playersSleepingPercentage: 100 })).toEqual({
+      alteradas: ['playersSleepingPercentage'],
+      recarregado: true,
+    })
+    const regras = await backend.listarGameRules()
+    expect(regras.find((r) => r.nome === 'keepInventory')?.valor).toBe(false)
+  })
+
+  it('segurança: só regras conhecidas, com valor do tipo certo', async () => {
+    const backend = criarBackendSimulado()
+    const casos: Record<string, ValorGameRule>[] = [
+      { naoExiste: true },
+      { keepInventory: 1 },
+      { playersSleepingPercentage: true },
+      { playersSleepingPercentage: -1 },
+      { playersSleepingPercentage: 1.5 },
+      { keepInventory: 'true' as unknown as boolean },
+    ]
+    for (const mudancas of casos) {
+      await expect(backend.salvarGameRules(mudancas)).rejects.toBeInstanceOf(ErroApi)
+    }
+    expect((await backend.listarGameRules())[0]).toEqual({ nome: 'keepInventory', valor: true })
   })
 })

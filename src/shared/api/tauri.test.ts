@@ -156,6 +156,23 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('lista e salva as game rules', async () => {
+    vi.mocked(invoke)
+      .mockResolvedValueOnce([{ nome: 'keepInventory', valor: true }])
+      .mockResolvedValueOnce({ alteradas: ['keepInventory'], recarregado: true })
+    await expect(backend.listarGameRules()).resolves.toEqual([
+      { nome: 'keepInventory', valor: true },
+    ])
+    await expect(backend.salvarGameRules({ keepInventory: false })).resolves.toEqual({
+      alteradas: ['keepInventory'],
+      recarregado: true,
+    })
+    expect(invoke).toHaveBeenNthCalledWith(1, 'listar_game_rules', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'salvar_game_rules', {
+      mudancas: { keepInventory: false },
+    })
+  })
+
   it('salva o server.properties', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ alteradas: ['pvp'], precisaReiniciar: ['pvp'] })
     await expect(backend.salvarPropriedades({ pvp: 'false' })).resolves.toEqual({
