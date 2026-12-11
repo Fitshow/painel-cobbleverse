@@ -156,6 +156,19 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('localiza bioma ou estrutura', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ achou: true })
+    await backend.localizar('estrutura', 'minecraft:village_plains', {
+      tipo: 'jogador',
+      nome: 'Fitshow',
+    })
+    expect(invoke).toHaveBeenCalledWith('localizar', {
+      tipo: 'estrutura',
+      id: 'minecraft:village_plains',
+      origem: { tipo: 'jogador', nome: 'Fitshow' },
+    })
+  })
+
   it('pede o status do BlueMap sem passar URL', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ respondendo: true })
     await backend.statusBlueMap()

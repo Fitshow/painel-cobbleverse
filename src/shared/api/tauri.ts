@@ -23,12 +23,14 @@ import type {
   LinhaLog,
   ListasJogadores,
   Nivel,
+  OrigemLocalizar,
   PeriodoMetricas,
   PontoMetricas,
   ProgressoChunky,
   PreviaComando,
   Propriedades,
   ResultadoGameRules,
+  ResultadoLocalizar,
   ResultadoPropriedades,
   ResultadoRestauracao,
   ResultadoTesteConfig,
@@ -37,6 +39,7 @@ import type {
   StatusBlueMap,
   StatusServidor,
   TipoCatalogo,
+  TipoLocalizar,
   ValorGameRule,
 } from './tipos'
 
@@ -100,6 +103,8 @@ export function criarBackendTauri(): Backend {
     chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
+    localizar: (tipo: TipoLocalizar, id: string, origem: OrigemLocalizar) =>
+      chamar<ResultadoLocalizar>('localizar', { tipo, id, origem }),
     listarGameRules: () => chamar<GameRule[]>('listar_game_rules', {}),
     salvarGameRules: (mudancas: Record<string, ValorGameRule>) =>
       chamar<ResultadoGameRules>('salvar_game_rules', { mudancas }),

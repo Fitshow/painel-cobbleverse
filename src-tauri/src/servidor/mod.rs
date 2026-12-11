@@ -10,6 +10,7 @@ pub mod copia;
 pub mod historico;
 pub mod itens;
 pub mod listas;
+pub mod localizar;
 pub mod log;
 pub mod log_vivo;
 pub mod metricas;

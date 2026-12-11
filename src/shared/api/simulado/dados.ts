@@ -155,6 +155,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   chunky_acao: 'O',
   estado_chunky: 'V',
   status_bluemap: 'V',
+  localizar: 'O',
   salvar_game_rules: 'A',
 }
 
@@ -178,7 +179,7 @@ export const resumoExemplo: ResumoInicio = {
 export const catalogoExemplo: Record<TipoCatalogo, string[]> = {
   item: ['cobblemon:great_ball', 'cobblemon:poke_ball', 'minecraft:diamond', 'minecraft:shears'],
   bioma: ['minecraft:cherry_grove', 'minecraft:plains', 'terralith:moonlight_grove'],
-  estrutura: ['cobbleverse:gym', 'minecraft:village_plains'],
+  estrutura: ['cobbleverse:gym', 'minecraft:end_city', 'minecraft:village_plains'],
 }
 
 /** Algumas regras do datapack Servidor-Regras, como no artboard Configurações. */

@@ -160,6 +160,10 @@ As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, n
 
 `status_bluemap` (V) pede `GET /settings.json` em `127.0.0.1:8100` (endereço fixo no Rust; nenhuma URL vem do front), só com a biblioteca padrão, tempo limite de 2 s e resposta cortada em 256 KB, e lista os ids dos mapas (só nomes simples, no máximo 32). A renderização vem da resposta do comando `bluemap` no console, quando o servidor responde (pelo processo ou pelo RCON): "running" é renderizando, "stopped"/"paused" é parado, o resto é desconhecido, com o número de tarefas pendentes se aparecer. Devolve também `http://127.0.0.1:8100` e, com a Radmin ligada, `http://<ip da Radmin>:8100` para os amigos.
 
+### Localizar (`servidor::localizar` e `comandos::localizar`)
+
+`localizar` (O, registrado no histórico) só aceita um id que exista no catálogo do tipo (bioma ou estrutura, o mesmo do autocompletar) e um jogador com nome validado. Envia `locate biome|structure <id>` a partir do spawn (o console procura do spawn) ou `execute at <jogador> run locate …`, espera até 10 s e lê da resposta as coordenadas (`~` vira sem altura) e a distância, ou "não achou" para `Could not find …`.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

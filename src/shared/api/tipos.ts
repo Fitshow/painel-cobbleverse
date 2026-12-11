@@ -205,6 +205,22 @@ export interface StatusBlueMap {
   enderecoAmigos: string | null
 }
 
+export type TipoLocalizar = 'bioma' | 'estrutura'
+
+/** De onde procurar: spawn ou um jogador online. */
+export type OrigemLocalizar = { tipo: 'spawn' } | { tipo: 'jogador'; nome: string }
+
+/** Resultado do `locate` (`servidor::localizar::ResultadoLocalizar` no Rust). */
+export interface ResultadoLocalizar {
+  achou: boolean
+  x: number | null
+  /** `null` quando o Minecraft responde `~` (estruturas). */
+  y: number | null
+  z: number | null
+  distancia: number | null
+  comando: string
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {
