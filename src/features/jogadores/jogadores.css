@@ -1,0 +1,64 @@
+.jogadores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.jogadores-whitelist {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.jogadores-abas {
+  flex: 1 1 auto;
+}
+
+.jogadores-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.jogadores-online {
+  padding: 0;
+}
+
+.jogadores-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.jogadores-acoes {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.jogadores-adicionar {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 32.5rem;
+}
+
+.jogadores-adicionar > .input {
+  flex: 1 1 auto;
+}
+
+.jogadores-linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.jogadores-linha-fim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
