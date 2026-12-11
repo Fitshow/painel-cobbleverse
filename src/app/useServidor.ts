@@ -6,6 +6,9 @@ import { useToasts } from '@/shared/ui'
 /** De quanto em quanto tempo o tempo ligado é redesenhado. */
 export const INTERVALO_TEMPO_LIGADO = 30_000
 
+/** De quanto em quanto tempo o TPS é atualizado (a coleta do backend é a cada 5 s). */
+export const INTERVALO_TPS = 5_000
+
 /** Máximo de jogadores do Minecraft quando o `server.properties` não diz outro. */
 const MAXIMO_PADRAO = 20
 
@@ -14,6 +17,8 @@ export interface ServidorNaTela {
   /** Segundos ligado agora (estimado a partir da última resposta do backend). */
   tempoLigado?: number
   jogadores?: { online: number; maximo: number }
+  /** TPS da última coleta do Spark, só com o servidor Online. */
+  tps?: number
   /** `IP:porta` da Radmin, se o adaptador estiver ligado. */
   enderecoRadmin?: string
   iniciar: () => Promise<void>
@@ -33,6 +38,7 @@ export function useServidor(): ServidorNaTela {
   const [online, setOnline] = useState(0)
   const [maximo, setMaximo] = useState(MAXIMO_PADRAO)
   const [enderecoRadmin, setEnderecoRadmin] = useState<string>()
+  const [tps, setTps] = useState<number | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
   const backend = useRef<Backend | null>(null)
 
@@ -98,6 +104,24 @@ export function useServidor(): ServidorNaTela {
     }
   }, [atualizarStatus])
 
+  // TPS real na Topbar: a última coleta das métricas, enquanto o servidor estiver Online.
+  useEffect(() => {
+    if (estado !== 'online') return
+    let ativo = true
+    const buscar = () => {
+      backend.current
+        ?.metricasAtuais()
+        .then((ponto) => ativo && setTps(ponto?.tps ?? null))
+        .catch(() => ativo && setTps(null))
+    }
+    buscar()
+    const timer = setInterval(buscar, INTERVALO_TPS)
+    return () => {
+      ativo = false
+      clearInterval(timer)
+    }
+  }, [estado])
+
   const iniciar = useCallback(async () => {
     if (!backend.current) return
     try {
@@ -136,6 +160,7 @@ export function useServidor(): ServidorNaTela {
     tempoLigado:
       ligadoDesde === null ? undefined : Math.max(0, Math.floor((agora - ligadoDesde) / 1000)),
     jogadores: rodando ? { online, maximo } : undefined,
+    tps: estado === 'online' && tps !== null ? tps : undefined,
     enderecoRadmin,
     iniciar,
     parar,

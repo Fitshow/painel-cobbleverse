@@ -71,6 +71,7 @@ export function criarBackendTauri(): Backend {
       chamar<SerieMetricas>('serie_metricas', { periodo }),
     gerarRelatorioSpark: async () =>
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('gerar_relatorio_spark', {})),
+    abrirRelatorioSpark: () => chamar<void>('abrir_relatorio_spark', {}),
     estadoRelatorioSpark: async () =>
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('estado_relatorio_spark', {})),
     darItem: (jogador: string, item: string, quantidade: number) =>

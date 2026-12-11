@@ -422,6 +422,7 @@ describe('relatório do Spark no modo simulado', () => {
     vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
     const backend = criarBackendSimulado()
     expect(await backend.estadoRelatorioSpark()).toEqual({ estado: 'ocioso' })
+    await expect(backend.abrirRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.gerarRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
     await backend.iniciarServidor()
     expect((await backend.gerarRelatorioSpark()).estado).toBe('emAndamento')
@@ -429,6 +430,14 @@ describe('relatório do Spark no modo simulado', () => {
     vi.setSystemTime(new Date('2026-12-11T12:00:30Z'))
     const pronto = await backend.estadoRelatorioSpark()
     expect(pronto).toMatchObject({ estado: 'pronto', link: 'https://spark.lucko.me/simulado' })
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null)
+    await backend.abrirRelatorioSpark()
+    expect(abrir).toHaveBeenCalledWith(
+      'https://spark.lucko.me/simulado',
+      '_blank',
+      'noopener,noreferrer',
+    )
+    abrir.mockRestore()
     expect((await backend.gerarRelatorioSpark()).estado).toBe('emAndamento')
   })
 })

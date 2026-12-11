@@ -100,7 +100,8 @@ pub fn run() {
             comandos::metricas::metricas_atuais,
             comandos::metricas::serie_metricas,
             comandos::spark::gerar_relatorio_spark,
-            comandos::spark::estado_relatorio_spark
+            comandos::spark::estado_relatorio_spark,
+            comandos::spark::abrir_relatorio_spark
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");
