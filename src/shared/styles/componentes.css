@@ -1066,3 +1066,96 @@
   line-height: 1;
   user-select: none;
 }
+
+/* LineChart */
+.grafico {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.grafico-area {
+  width: 100%;
+}
+
+.grafico-grade,
+.grafico-grade line {
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+
+.grafico-eixo text {
+  fill: var(--text-muted);
+  font-size: var(--caption-size);
+}
+
+.grafico-eixo line,
+.grafico-eixo path {
+  stroke: var(--border);
+}
+
+.grafico-linha path {
+  stroke: var(--brand);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.grafico-ponto {
+  fill: var(--brand);
+  stroke: var(--surface-1);
+  stroke-width: 2px;
+}
+
+.grafico-faixa .recharts-reference-area-rect {
+  fill-opacity: 0.08;
+}
+
+.grafico-faixa-success .recharts-reference-area-rect {
+  fill: var(--success);
+}
+
+.grafico-faixa-warning .recharts-reference-area-rect {
+  fill: var(--warning);
+}
+
+.grafico-faixa-danger .recharts-reference-area-rect {
+  fill: var(--danger);
+}
+
+.grafico-marcador .recharts-reference-line-line {
+  stroke: var(--text-muted);
+  stroke-dasharray: 6 4;
+}
+
+.grafico-marcador-rotulo,
+.grafico-marcador text {
+  fill: var(--text-muted);
+  font-size: var(--caption-size);
+}
+
+.grafico-cursor {
+  stroke: var(--border-strong);
+  stroke-width: 1px;
+}
+
+.grafico-dica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+}
+
+.grafico-dados .tbl {
+  margin-top: var(--space-2);
+}
+
+.grafico-eventos {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}

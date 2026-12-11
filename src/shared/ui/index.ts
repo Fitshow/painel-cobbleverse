@@ -31,6 +31,14 @@ export {
   type ServerOfflineProps,
 } from './Estados'
 export { KpiCard, type KpiCardProps } from './KpiCard'
+export { DicaGrafico, LineChart, type LineChartProps } from './LineChart'
+export {
+  faixasDosLimites,
+  horaDoInstante,
+  type FaixaFundo,
+  type MarcadorGrafico,
+  type PontoGrafico,
+} from './grafico'
 export {
   FAIXAS_MSPT,
   FAIXAS_TPS,
