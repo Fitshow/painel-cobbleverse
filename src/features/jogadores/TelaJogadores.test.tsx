@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { ProvedorToasts } from '@/shared/ui'
 import { maliciosas } from '@/test/maliciosas'
 
 import { dadosExemplo } from './exemplo'
@@ -74,7 +75,11 @@ describe('tela Jogadores', () => {
 
   it('na página, cada ação abre o modal com o título certo', async () => {
     const usuario = userEvent.setup()
-    render(<Pagina />)
+    render(
+      <ProvedorToasts>
+        <Pagina />
+      </ProvedorToasts>,
+    )
     const linha = screen.getByRole('group', { name: 'Ações para Jhanos_' })
     for (const [botao, titulo] of [
       ['Teleportar', 'Teleportar Jhanos_'],
@@ -149,7 +154,11 @@ describe('tela Jogadores', () => {
 
   it('a página muda as listas na memória', async () => {
     const usuario = userEvent.setup()
-    render(<Pagina />)
+    render(
+      <ProvedorToasts>
+        <Pagina />
+      </ProvedorToasts>,
+    )
     await usuario.click(aba('Whitelist'))
     await usuario.type(screen.getByLabelText('Nome do jogador'), 'Novo_1{Enter}')
     expect(screen.getByText('Novo_1')).toBeInTheDocument()

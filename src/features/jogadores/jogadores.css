@@ -62,3 +62,27 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+.jogadores-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.jogadores-modal-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.jogadores-coordenadas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.jogadores-aviso {
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+}
