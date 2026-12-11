@@ -156,6 +156,16 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('busca no Ledger', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ comando: 'x', linhas: [] })
+    await backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 24, ['quebrouBloco'])
+    expect(invoke).toHaveBeenCalledWith('buscar_ledger', {
+      filtro: { tipo: 'jogador', nome: 'Fitshow' },
+      horas: 24,
+      acoes: ['quebrouBloco'],
+    })
+  })
+
   it('localiza bioma ou estrutura', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ achou: true })
     await backend.localizar('estrutura', 'minecraft:village_plains', {

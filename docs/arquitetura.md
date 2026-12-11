@@ -164,6 +164,10 @@ As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, n
 
 `localizar` (O, registrado no histórico) só aceita um id que exista no catálogo do tipo (bioma ou estrutura, o mesmo do autocompletar) e um jogador com nome validado. Envia `locate biome|structure <id>` a partir do spawn (o console procura do spawn) ou `execute at <jogador> run locate …`, espera até 10 s e lê da resposta as coordenadas (`~` vira sem altura) e a distância, ou "não achou" para `Could not find …`.
 
+### Ledger (`servidor::ledger` e `comandos::ledger`)
+
+`buscar_ledger` (O, registrado no histórico) monta `ledger search` com parâmetros validados: por jogador (`source:<nome>`, nome validado) ou por área (`execute in minecraft:overworld positioned x y z run ledger search range:<raio> …`, coordenadas dentro do mundo e raio de 1 a 100), período `after:<horas>h` de 1 a 720 horas e ações opcionais de uma lista fixa (`block-break`, `block-place`, `item-remove`, `item-insert`, `entity-kill`). A resposta volta como linhas de texto: sem o cabeçalho do log, sem códigos de cor `§`, sem caracteres de controle, no máximo 200 linhas de 300 caracteres. O formato das linhas do Ledger não é interpretado.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).
