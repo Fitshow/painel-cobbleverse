@@ -14,13 +14,6 @@ pub enum Nivel {
     /// Ver: só lê.
     V,
     /// Operar: ações do dia a dia que não destroem nada.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "os primeiros comandos de operar chegam com o controle do servidor (#25)"
-        )
-    )]
     O,
     /// Administrar: destrutivas ou que mudam o servidor.
     A,
@@ -35,6 +28,10 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("salvar_config", Nivel::A),
     ("testar_config", Nivel::V),
     ("niveis_acoes", Nivel::V),
+    ("iniciar_servidor", Nivel::O),
+    ("parar_servidor", Nivel::A),
+    ("forcar_parada", Nivel::A),
+    ("estado_servidor", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -62,6 +59,7 @@ mod testes {
 
     const LIB: &str = include_str!("../lib.rs");
     const COMANDOS_CONFIG: &str = include_str!("../comandos/config.rs");
+    const COMANDOS_SERVIDOR: &str = include_str!("../comandos/servidor.rs");
 
     /// Nomes dos comandos registrados no `generate_handler!` do `lib.rs`.
     fn comandos_registrados() -> Vec<String> {
@@ -100,7 +98,7 @@ mod testes {
 
     #[test]
     fn todo_comando_confere_o_proprio_nivel() {
-        let fontes = format!("{LIB}{COMANDOS_CONFIG}");
+        let fontes = format!("{LIB}{COMANDOS_CONFIG}{COMANDOS_SERVIDOR}");
         for comando in comandos_registrados() {
             let chamada = format!("nivel::exigir(\"{comando}\")");
             assert!(fontes.contains(&chamada), "{comando} não chama {chamada}");
@@ -111,12 +109,7 @@ mod testes {
     fn exigir_permite_os_da_tabela_e_recusa_o_resto() {
         assert_eq!(exigir("ler_propriedades"), Ok(Nivel::V));
         assert_eq!(exigir("salvar_config"), Ok(Nivel::A));
-        for desconhecido in [
-            "",
-            "parar_servidor",
-            "LER_PROPRIEDADES",
-            "ler_propriedades\n",
-        ] {
+        for desconhecido in ["", "apagar_mundo", "LER_PROPRIEDADES", "ler_propriedades\n"] {
             assert!(exigir(desconhecido).is_err(), "permitiu {desconhecido:?}");
         }
     }

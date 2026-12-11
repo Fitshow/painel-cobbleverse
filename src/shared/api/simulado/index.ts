@@ -1,6 +1,13 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
-import type { ConfigPainel, EventoLog, Eventos, NomeEvento, ResultadoTesteConfig } from '../tipos'
+import type {
+  ConfigPainel,
+  EstadoServidor,
+  EventoLog,
+  Eventos,
+  NomeEvento,
+  ResultadoTesteConfig,
+} from '../tipos'
 import { configExemplo, MARCA_SIMULADO, niveisExemplo, propriedadesExemplo } from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
@@ -103,6 +110,14 @@ export function criarBackendSimulado(): BackendSimulado {
     'jogadores://mudou': new Set(),
   }
   let config: ConfigPainel = { ...configExemplo }
+  let estado: EstadoServidor = 'desligado'
+  let onlineDesde: number | null = null
+  const mudar = (novo: EstadoServidor) => {
+    estado = novo
+    onlineDesde = novo === 'online' ? Date.now() : novo === 'parando' ? onlineDesde : null
+    for (const ouvinte of ouvintes['servidor://estado']) ouvinte(novo)
+  }
+  const ligado = () => estado === 'iniciando' || estado === 'online'
   return {
     modo: 'simulado',
     marca: MARCA_SIMULADO,
@@ -119,6 +134,34 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     testarConfig: async (alvo) => testarConfig(alvo),
     niveisAcoes: async () => ({ ...niveisExemplo }),
+    iniciarServidor: async () => {
+      if (estado !== 'desligado' && estado !== 'travou') {
+        throw new ErroApi('backend', 'O servidor já está ligado ou ligando.')
+      }
+      mudar('iniciando')
+      mudar('online')
+    },
+    pararServidor: async () => {
+      if (estado === 'parando') throw new ErroApi('backend', 'O servidor já está parando.')
+      if (!ligado()) throw new ErroApi('backend', 'O servidor não está ligado.')
+      mudar('parando')
+      mudar('desligado')
+      return true
+    },
+    forcarParada: async (confirmado) => {
+      if (confirmado !== true) {
+        throw new ErroApi('backend', 'Confirme para forçar a parada do servidor.')
+      }
+      if (!ligado() && estado !== 'parando') {
+        throw new ErroApi('backend', 'O servidor não está ligado.')
+      }
+      if (estado !== 'parando') mudar('parando')
+      mudar('desligado')
+    },
+    estadoServidor: async () => ({
+      estado,
+      segundosLigado: onlineDesde === null ? null : Math.floor((Date.now() - onlineDesde) / 1000),
+    }),
     definirTituloJanela: async (titulo) => {
       document.title = titulo
     },

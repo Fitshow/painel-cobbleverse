@@ -2,6 +2,13 @@
 
 export type EstadoServidor = 'desligado' | 'iniciando' | 'online' | 'parando' | 'travou'
 
+/** Estado e tempo ligado (`comandos::servidor::StatusServidor` no Rust). */
+export interface StatusServidor {
+  estado: EstadoServidor
+  /** Segundos desde que ficou Online; `null` fora do Online/Parando. */
+  segundosLigado: number | null
+}
+
 /** Nível da ação: Ver, Operar ou Administrar (RNF-06). */
 export type Nivel = 'V' | 'O' | 'A'
 

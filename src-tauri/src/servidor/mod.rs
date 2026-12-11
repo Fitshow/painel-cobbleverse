@@ -4,6 +4,7 @@ pub mod comando;
 pub mod config;
 pub mod copia;
 pub mod log;
+pub mod processo;
 pub mod propriedades;
 pub mod validacao;
 

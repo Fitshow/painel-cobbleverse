@@ -111,4 +111,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   salvar_config: 'A',
   testar_config: 'V',
   validar_comando: 'A',
+  iniciar_servidor: 'O',
+  parar_servidor: 'A',
+  forcar_parada: 'A',
+  estado_servidor: 'V',
 }

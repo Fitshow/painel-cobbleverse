@@ -48,6 +48,23 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(3, 'testar_config', { config })
   })
 
+  it('chama os comandos do processo do servidor', async () => {
+    const status = { estado: 'online', segundosLigado: 12 }
+    vi.mocked(invoke)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(status)
+    await backend.iniciarServidor()
+    await expect(backend.pararServidor()).resolves.toBe(false)
+    await backend.forcarParada(true)
+    await expect(backend.estadoServidor()).resolves.toEqual(status)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'iniciar_servidor', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'parar_servidor', {})
+    expect(invoke).toHaveBeenNthCalledWith(3, 'forcar_parada', { confirmado: true })
+    expect(invoke).toHaveBeenNthCalledWith(4, 'estado_servidor', {})
+  })
+
   it('pede a tabela de níveis das ações', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ salvar_config: 'A' })
     await expect(backend.niveisAcoes()).resolves.toEqual({ salvar_config: 'A' })

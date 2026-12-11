@@ -235,7 +235,7 @@ pub fn testar(config: &Config) -> ResultadoTeste {
 }
 
 /// Primeiro `.jar` na raiz da pasta do servidor (ex.: `fabric-server-launch.jar`).
-fn procurar_jar(pasta: &Path) -> Option<String> {
+pub fn procurar_jar(pasta: &Path) -> Option<String> {
     let mut jars: Vec<String> = fs::read_dir(pasta)
         .ok()?
         .flatten()
