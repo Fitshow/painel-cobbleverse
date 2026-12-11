@@ -156,6 +156,15 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('lê e grava a configuração do Textile', async () => {
+    const config = { intervaloS: 7200, manter: 5, backupAoDesligar: true, pularSemJogadores: false }
+    vi.mocked(invoke).mockResolvedValueOnce(config).mockResolvedValueOnce('ok')
+    await expect(backend.obterConfigTextile()).resolves.toEqual(config)
+    await expect(backend.salvarConfigTextile(config)).resolves.toBe('ok')
+    expect(invoke).toHaveBeenNthCalledWith(1, 'obter_config_textile', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'salvar_config_textile', { config })
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

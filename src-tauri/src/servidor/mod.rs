@@ -17,6 +17,7 @@ pub mod rcon;
 pub mod rede;
 pub mod resumo;
 pub mod spark;
+pub mod textile;
 pub mod validacao;
 
 #[cfg(test)]

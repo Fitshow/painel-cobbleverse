@@ -9,6 +9,7 @@ import type {
   NomeEvento,
   ListasJogadores,
   Backup,
+  ConfigTextile,
   DestinoTeleporte,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -207,6 +208,9 @@ function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
   return { pontos, marcadores: marcadores.map((m) => ({ ...m })) }
 }
 
+/** Mesmas listas e limites de `servidor::textile` no Rust. */
+const INTERVALOS_TEXTILE_S = [3_600, 7_200, 10_800, 14_400, 18_000, 21_600, 43_200, 86_400]
+
 /** O backup simulado leva 5 s. */
 const DURACAO_BACKUP_S = 5
 /** Mesma regra de `servidor::backups::validar_comentario` no Rust. */
@@ -226,6 +230,12 @@ export function criarBackendSimulado(): BackendSimulado {
   const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
   let estado: EstadoServidor = 'desligado'
   let sparkDesde: number | null = null
+  let textile: ConfigTextile = {
+    intervaloS: 3_600,
+    manter: 10,
+    backupAoDesligar: true,
+    pularSemJogadores: true,
+  }
   let backups: Backup[] = backupsExemplo.map((b) => ({ ...b }))
   let backupManual: { desde: number; comentario: string | null; pronto: boolean } | null = null
   const estadoBackup = (): EstadoBackup => {
@@ -437,6 +447,25 @@ export function criarBackendSimulado(): BackendSimulado {
       backups = backups.filter((b) => b.arquivo !== arquivo)
     },
     abrirPastaBackups: async () => {},
+    obterConfigTextile: async () => ({ ...textile }),
+    salvarConfigTextile: async (config) => {
+      if (!INTERVALOS_TEXTILE_S.includes(config.intervaloS)) {
+        throw new ErroApi(
+          'backend',
+          'Intervalo inválido: use 1, 2, 3, 4, 5, 6 ou 12 horas, ou uma vez por dia.',
+        )
+      }
+      if (!Number.isInteger(config.manter) || config.manter < 1 || config.manter > 100) {
+        throw new ErroApi('backend', 'Quantos manter precisa ficar entre 1 e 100.')
+      }
+      textile = {
+        intervaloS: config.intervaloS,
+        manter: config.manter,
+        backupAoDesligar: Boolean(config.backupAoDesligar),
+        pularSemJogadores: Boolean(config.pularSemJogadores),
+      }
+      return 'Configuração do Textile Backup salva. Vale a partir do próximo início do servidor.'
+    },
     abrirRelatorioSpark: async () => {
       const relatorio = relatorioSpark()
       if (relatorio.estado !== 'pronto' || !linkSparkValido(relatorio.link)) {

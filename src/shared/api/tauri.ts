@@ -10,6 +10,7 @@ import type {
   AcaoJogador,
   Backup,
   ConfigPainel,
+  ConfigTextile,
   DestinoTeleporte,
   EnderecosRede,
   EspacoBackups,
@@ -82,6 +83,9 @@ export function criarBackendTauri(): Backend {
     estadoBackup: () => chamar<EstadoBackup>('estado_backup', {}),
     apagarBackup: (arquivo: string) => chamar<void>('apagar_backup', { arquivo }),
     abrirPastaBackups: () => chamar<void>('abrir_pasta_backups', {}),
+    obterConfigTextile: () => chamar<ConfigTextile>('obter_config_textile', {}),
+    salvarConfigTextile: (config: ConfigTextile) =>
+      chamar<string>('salvar_config_textile', { config }),
     estadoRelatorioSpark: async () =>
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('estado_relatorio_spark', {})),
     darItem: (jogador: string, item: string, quantidade: number) =>

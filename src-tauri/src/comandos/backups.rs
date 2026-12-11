@@ -20,8 +20,16 @@ use crate::servidor::backups::{
     pasta_backups, validar_comentario,
 };
 use crate::servidor::comando::Comando;
+use crate::servidor::copia::gravar_com_copia;
 use crate::servidor::processo::Gerenciador;
 use crate::servidor::resumo::tamanho_pasta;
+use crate::servidor::textile::{self, ConfigTextile};
+
+/// Tamanho máximo do arquivo de configuração do Textile lido pelo painel.
+const LEITURA_MAXIMA_CONFIG: u64 = 64 * 1024;
+/// Aviso devolvido depois de gravar a configuração.
+pub const AVISO_PROXIMO_INICIO: &str =
+    "Configuração do Textile Backup salva. Vale a partir do próximo início do servidor.";
 
 /// Quanto esperar a primeira resposta do `backup start`.
 const ESPERA_INICIO: Duration = Duration::from_secs(2);
@@ -90,6 +98,36 @@ pub fn apagar(base: &Path, arquivo: &str) -> Result<(), String> {
     fs::remove_file(caminho).map_err(|_| "Não foi possível apagar o backup.".into())
 }
 
+/// Conteúdo atual da configuração do Textile (vazio se ainda não existe).
+fn ler_config_textile(base: &Path) -> Result<String, String> {
+    let caminho = resolver_dentro(base, backups::ARQUIVO_CONFIG)?;
+    match fs::metadata(&caminho) {
+        Err(_) => Ok(String::new()),
+        Ok(meta) if !meta.is_file() || meta.len() > LEITURA_MAXIMA_CONFIG => {
+            Err("O arquivo de configuração do Textile Backup não pôde ser lido.".into())
+        }
+        Ok(_) => fs::read_to_string(&caminho)
+            .map_err(|_| "O arquivo de configuração do Textile Backup não pôde ser lido.".into()),
+    }
+}
+
+/// Configuração do Textile da pasta do servidor (padrões do Textile no que faltar).
+pub fn obter_textile(base: &Path) -> Result<ConfigTextile, String> {
+    Ok(textile::ler(&ler_config_textile(base)?))
+}
+
+/// Grava os quatro valores, com cópia antes, mantendo o resto do arquivo.
+pub fn salvar_textile(base: &Path, config: &ConfigTextile) -> Result<String, String> {
+    let novo = textile::aplicar(&ler_config_textile(base)?, config)?;
+    gravar_com_copia(
+        base,
+        backups::ARQUIVO_CONFIG,
+        novo.as_bytes(),
+        SystemTime::now(),
+    )?;
+    Ok(AVISO_PROXIMO_INICIO.into())
+}
+
 /// Backups do Textile, do mais novo para o mais antigo.
 #[tauri::command]
 pub fn listar_backups(app: AppHandle) -> Result<Vec<Backup>, String> {
@@ -140,6 +178,27 @@ pub fn apagar_backup(app: AppHandle, arquivo: String) -> Result<(), String> {
     nivel::exigir("apagar_backup")?;
     let resultado = base(&app).and_then(|b| apagar(&b, &arquivo));
     registrar("apagar_backup", &resultado, &arquivo);
+    resultado
+}
+
+/// Intervalo, quantos manter, backup ao desligar e pular sem jogadores.
+#[tauri::command]
+pub fn obter_config_textile(app: AppHandle) -> Result<ConfigTextile, String> {
+    nivel::exigir("obter_config_textile")?;
+    obter_textile(&base(&app)?)
+}
+
+/// Grava a configuração do Textile (nível A); vale no próximo início do servidor.
+#[tauri::command]
+pub fn salvar_config_textile(app: AppHandle, config: ConfigTextile) -> Result<String, String> {
+    nivel::exigir("salvar_config_textile")?;
+    let resultado = base(&app).and_then(|b| salvar_textile(&b, &config));
+    let detalhe = format!(
+        "a cada {} h, manter {}",
+        config.intervalo_s / 3600,
+        config.manter
+    );
+    registrar("salvar_config_textile", &resultado, &detalhe);
     resultado
 }
 
@@ -205,6 +264,35 @@ mod testes {
         assert!(!base.join("backup/2026-12-10_18.00.00.zip").exists());
         assert!(apagar(&base, "../server.properties").is_err());
         assert!(base.join("server.properties").exists());
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn le_e_grava_a_config_do_textile_com_copia() {
+        let base = pasta_teste("textile");
+        assert_eq!(obter_textile(&base), Ok(ConfigTextile::default()));
+        let nova = ConfigTextile {
+            intervalo_s: 43_200,
+            manter: 7,
+            backup_ao_desligar: false,
+            pular_sem_jogadores: true,
+        };
+        assert_eq!(
+            salvar_textile(&base, &nova).as_deref(),
+            Ok(AVISO_PROXIMO_INICIO)
+        );
+        assert_eq!(obter_textile(&base), Ok(nova));
+        // Segunda gravação guarda o arquivo anterior em backups/painel.
+        let outra = ConfigTextile { manter: 8, ..nova };
+        salvar_textile(&base, &outra).unwrap();
+        assert_eq!(obter_textile(&base).unwrap().manter, 8);
+        assert!(base.join("backups/painel").is_dir());
+        let ruim = ConfigTextile {
+            intervalo_s: 60,
+            ..nova
+        };
+        assert!(salvar_textile(&base, &ruim).is_err());
+        assert_eq!(obter_textile(&base).unwrap().manter, 8);
         fs::remove_dir_all(base).unwrap();
     }
 
