@@ -215,3 +215,17 @@ describe('processo do servidor no modo simulado', () => {
     expect((await backend.estadoServidor()).estado).toBe('desligado')
   })
 })
+
+describe('log ao vivo no modo simulado', () => {
+  it('devolve as últimas linhas com limite entre 1 e 5000', async () => {
+    const backend = criarBackendSimulado()
+    const todas = await backend.linhasRecentes(5000)
+    expect(todas.length).toBeGreaterThan(1)
+    const duas = await backend.linhasRecentes(2)
+    expect(duas).toEqual(todas.slice(-2))
+    expect(await backend.linhasRecentes(0)).toHaveLength(1)
+    expect(await backend.linhasRecentes(Number.NaN)).toHaveLength(1)
+    duas[0].texto = 'mudado'
+    expect((await backend.linhasRecentes(2))[0].texto).not.toBe('mudado')
+  })
+})

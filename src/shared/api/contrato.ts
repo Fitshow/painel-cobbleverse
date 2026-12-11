@@ -2,6 +2,7 @@ import type {
   ConfigPainel,
   EventoLog,
   Eventos,
+  LinhaLog,
   Nivel,
   NomeEvento,
   Propriedades,
@@ -40,6 +41,8 @@ export interface Backend {
   forcarParada(confirmado: boolean): Promise<void>
   /** `estado_servidor`: estado atual e tempo ligado. */
   estadoServidor(): Promise<StatusServidor>
+  /** `linhas_recentes`: últimas linhas do console já classificadas (1 a 5000). */
+  linhasRecentes(limite: number): Promise<LinhaLog[]>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

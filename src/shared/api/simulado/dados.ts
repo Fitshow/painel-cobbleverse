@@ -115,4 +115,5 @@ export const niveisExemplo: Record<string, Nivel> = {
   parar_servidor: 'A',
   forcar_parada: 'A',
   estado_servidor: 'V',
+  linhas_recentes: 'V',
 }
