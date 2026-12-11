@@ -113,6 +113,26 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(2, 'serie_metricas', { periodo: '6h' })
   })
 
+  it('pede o relatório do Spark e confere o link', async () => {
+    const pronto = { estado: 'pronto', link: 'https://spark.lucko.me/AbC123', em: 5 }
+    vi.mocked(invoke).mockResolvedValueOnce({ estado: 'emAndamento', desde: 1, segundos: 30 })
+    vi.mocked(invoke).mockResolvedValueOnce(pronto)
+    await expect(backend.gerarRelatorioSpark()).resolves.toEqual({
+      estado: 'emAndamento',
+      desde: 1,
+      segundos: 30,
+    })
+    await expect(backend.estadoRelatorioSpark()).resolves.toEqual(pronto)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'gerar_relatorio_spark', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'estado_relatorio_spark', {})
+
+    vi.mocked(invoke).mockResolvedValueOnce({ ...pronto, link: 'https://evil.com/AbC123' })
+    await expect(backend.estadoRelatorioSpark()).resolves.toEqual({
+      estado: 'erro',
+      mensagem: 'O link do relatório não é do spark.lucko.me.',
+    })
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

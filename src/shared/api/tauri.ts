@@ -4,12 +4,14 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
+import { conferirRelatorio } from './spark'
 import type {
   Acao,
   AcaoJogador,
   ConfigPainel,
   DestinoTeleporte,
   EnderecosRede,
+  EstadoRelatorioSpark,
   EventoLog,
   LinhaLog,
   ListasJogadores,
@@ -67,6 +69,10 @@ export function criarBackendTauri(): Backend {
     metricasAtuais: () => chamar<PontoMetricas | null>('metricas_atuais', {}),
     serieMetricas: (periodo: PeriodoMetricas) =>
       chamar<SerieMetricas>('serie_metricas', { periodo }),
+    gerarRelatorioSpark: async () =>
+      conferirRelatorio(await chamar<EstadoRelatorioSpark>('gerar_relatorio_spark', {})),
+    estadoRelatorioSpark: async () =>
+      conferirRelatorio(await chamar<EstadoRelatorioSpark>('estado_relatorio_spark', {})),
     darItem: (jogador: string, item: string, quantidade: number) =>
       chamar<string>('dar_item', { jogador, item, quantidade }),
     async definirTituloJanela(titulo) {

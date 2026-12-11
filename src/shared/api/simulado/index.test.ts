@@ -413,3 +413,22 @@ describe('métricas no modo simulado', () => {
     await expect(backend.serieMetricas('7d' as never)).rejects.toBeInstanceOf(ErroApi)
   })
 })
+
+describe('relatório do Spark no modo simulado', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('só gera com o servidor online, fica em andamento 30 s e depois mostra o link', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
+    const backend = criarBackendSimulado()
+    expect(await backend.estadoRelatorioSpark()).toEqual({ estado: 'ocioso' })
+    await expect(backend.gerarRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
+    await backend.iniciarServidor()
+    expect((await backend.gerarRelatorioSpark()).estado).toBe('emAndamento')
+    await expect(backend.gerarRelatorioSpark()).rejects.toThrow(/em andamento/)
+    vi.setSystemTime(new Date('2026-12-11T12:00:30Z'))
+    const pronto = await backend.estadoRelatorioSpark()
+    expect(pronto).toMatchObject({ estado: 'pronto', link: 'https://spark.lucko.me/simulado' })
+    expect((await backend.gerarRelatorioSpark()).estado).toBe('emAndamento')
+  })
+})

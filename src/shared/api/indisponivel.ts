@@ -34,6 +34,8 @@ export function criarBackendIndisponivel(): Backend {
     darItem: falhar,
     metricasAtuais: falhar,
     serieMetricas: falhar,
+    gerarRelatorioSpark: falhar,
+    estadoRelatorioSpark: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

@@ -10,4 +10,5 @@ pub mod log;
 pub mod metricas;
 pub mod rede;
 pub mod servidor;
+pub mod spark;
 pub mod teleporte_itens;
