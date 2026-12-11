@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
 import { criarBackendSimulado } from '@/shared/api/simulado'
+import { ProvedorToasts } from '@/shared/ui'
 
 import { criarRoteadorDeTeste } from './roteador'
 
@@ -25,7 +26,11 @@ beforeEach(() => {
 
 function abrir(caminho: string) {
   const roteador = criarRoteadorDeTeste(caminho)
-  render(<RouterProvider router={roteador} />)
+  render(
+    <ProvedorToasts>
+      <RouterProvider router={roteador} />
+    </ProvedorToasts>,
+  )
   return roteador
 }
 
@@ -123,11 +128,13 @@ describe('segurança das rotas', () => {
 
   it('parâmetros na URL não chegam ao título nem ao conteúdo', async () => {
     const { container } = render(
-      <RouterProvider
-        router={criarRoteadorDeTeste(
-          '/console?x=<script>alert(1)</script>#<img src=x onerror=alert(1)>',
-        )}
-      />,
+      <ProvedorToasts>
+        <RouterProvider
+          router={criarRoteadorDeTeste(
+            '/console?x=<script>alert(1)</script>#<img src=x onerror=alert(1)>',
+          )}
+        />
+      </ProvedorToasts>,
     )
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Console' }, ESPERA),

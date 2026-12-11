@@ -71,6 +71,12 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenCalledWith('enviar_comando', { comando: '/save-all' })
   })
 
+  it('pede os endereços de rede', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ radmin: '26.1.2.3', local: null })
+    await expect(backend.enderecosRede()).resolves.toEqual({ radmin: '26.1.2.3', local: null })
+    expect(invoke).toHaveBeenCalledWith('enderecos_rede', {})
+  })
+
   it('pede o histórico de ações', async () => {
     vi.mocked(invoke).mockResolvedValueOnce([])
     await expect(backend.listarHistorico(50)).resolves.toEqual([])

@@ -5,6 +5,7 @@ import { obterBackend } from '@/shared/api'
 import { rotaPorCaminho, tituloDaJanela } from './rotas'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+import { useServidor } from './useServidor'
 
 /**
  * Estrutura de todas as telas: Sidebar à esquerda, barra superior e a área de conteúdo.
@@ -13,6 +14,7 @@ import { Topbar } from './Topbar'
 export function AppLayout() {
   const { pathname } = useLocation()
   const rota = rotaPorCaminho(pathname)
+  const servidor = useServidor()
 
   useEffect(() => {
     const titulo = tituloDaJanela(rota)
@@ -26,10 +28,16 @@ export function AppLayout() {
 
   return (
     <div className="app-layout">
-      <Sidebar />
+      <Sidebar enderecoRadmin={servidor.enderecoRadmin} />
       <div className="app-area">
-        {/* Estado e ações do servidor chegam com o backend (Fase 1). */}
-        <Topbar estado="desligado" />
+        <Topbar
+          estado={servidor.estado}
+          tempoLigado={servidor.tempoLigado}
+          jogadores={servidor.jogadores}
+          aoIniciar={servidor.iniciar}
+          aoReiniciar={servidor.reiniciar}
+          aoParar={servidor.parar}
+        />
         <main className="app-conteudo">
           {rota && (
             <header>

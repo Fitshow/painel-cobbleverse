@@ -4,4 +4,5 @@ pub mod config;
 pub mod console;
 pub mod historico;
 pub mod log;
+pub mod rede;
 pub mod servidor;
