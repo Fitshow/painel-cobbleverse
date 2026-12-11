@@ -8,7 +8,13 @@ import type {
   NomeEvento,
   ResultadoTesteConfig,
 } from '../tipos'
-import { configExemplo, MARCA_SIMULADO, niveisExemplo, propriedadesExemplo } from './dados'
+import {
+  configExemplo,
+  logExemplo,
+  MARCA_SIMULADO,
+  niveisExemplo,
+  propriedadesExemplo,
+} from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -157,6 +163,10 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       if (estado !== 'parando') mudar('parando')
       mudar('desligado')
+    },
+    linhasRecentes: async (limite) => {
+      const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 5000) : 1
+      return logExemplo.slice(-n).map((linha) => ({ ...linha }))
     },
     estadoServidor: async () => ({
       estado,

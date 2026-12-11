@@ -4,6 +4,7 @@ mod servidor;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use seguranca::nivel::{self, Nivel};
 use tauri::Manager;
@@ -40,8 +41,15 @@ fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let gerenciador = comandos::servidor::criar_gerenciador(app.handle());
+            let log = comandos::log::criar(app.handle());
+            let gerenciador = comandos::servidor::criar_gerenciador(app.handle(), Arc::clone(&log));
+            comandos::log::acompanhar_latest_log(
+                app.handle().clone(),
+                Arc::clone(&log),
+                Arc::clone(&gerenciador),
+            );
             app.manage(gerenciador);
+            app.manage(log);
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -62,7 +70,8 @@ pub fn run() {
             comandos::servidor::iniciar_servidor,
             comandos::servidor::parar_servidor,
             comandos::servidor::forcar_parada,
-            comandos::servidor::estado_servidor
+            comandos::servidor::estado_servidor,
+            comandos::log::linhas_recentes
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

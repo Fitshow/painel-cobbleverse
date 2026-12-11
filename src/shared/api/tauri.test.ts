@@ -65,6 +65,13 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(4, 'estado_servidor', {})
   })
 
+  it('pede as linhas recentes do console', async () => {
+    const linhas = [{ hora: '20:15:01', tipo: 'entrada', texto: 'Fitshow joined the game' }]
+    vi.mocked(invoke).mockResolvedValueOnce(linhas)
+    await expect(backend.linhasRecentes(200)).resolves.toEqual(linhas)
+    expect(invoke).toHaveBeenCalledWith('linhas_recentes', { limite: 200 })
+  })
+
   it('pede a tabela de níveis das ações', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ salvar_config: 'A' })
     await expect(backend.niveisAcoes()).resolves.toEqual({ salvar_config: 'A' })

@@ -98,6 +98,10 @@ A tabela `NIVEIS` liga cada comando Tauri a um nível: V (ver), O (operar) ou A 
 
 O `Gerenciador` guarda um único processo do servidor e a máquina de estados Desligado → Iniciando → Online → Parando → Desligado, mais Travou quando o processo sai sem ter sido parado. A troca de estado acontece sob a mesma trava que guarda o processo, então um clique duplo em Iniciar não abre dois servidores. `iniciar_servidor` não recebe nada do front: lê a configuração salva, valida, acha o `.jar` e inicia o Java direto (`-Xms… -Xmx… -jar <jar> nogui`, sem shell e sem janela de console) na pasta do servidor. Antes, confere se o servidor já roda fora do painel (porta do `server.properties` ocupada ou `session.lock` do mundo travado). Fica Online quando o log mostra `Done (…)`. `parar_servidor` envia `stop` e espera até 60 s; se não parar, a tela oferece `forcar_parada`, que o Rust só executa com `confirmado`. Cada mudança vai para o front no evento `servidor://estado`; `estado_servidor` devolve o estado e o tempo ligado.
 
+### Log ao vivo (`servidor::log`, `servidor::log_vivo` e `comandos::log`)
+
+Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão, uma thread acompanha `logs/latest.log` a cada 250 ms (volta ao começo quando o arquivo é recriado ou fica menor; bytes inválidos em UTF-8 viram `�`). Cada linha passa por `log::classificar`: tira códigos de cor `§x`, sequências ANSI, caracteres de controle e invisíveis, corta em 4096 caracteres e classifica em `info`, `warn`, `error`, `chat`, `entrada`, `saida` ou `spawn`. HTML fica como texto. As últimas 5 mil linhas ficam guardadas (`linhas_recentes`) e vão ao front em lotes a cada 200 ms no evento `log://linhas`.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

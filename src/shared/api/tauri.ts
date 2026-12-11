@@ -7,6 +7,7 @@ import { normalizarErro } from './erros'
 import type {
   ConfigPainel,
   EventoLog,
+  LinhaLog,
   Nivel,
   Propriedades,
   ResultadoTesteConfig,
@@ -36,6 +37,7 @@ export function criarBackendTauri(): Backend {
     pararServidor: () => chamar<boolean>('parar_servidor', {}),
     forcarParada: (confirmado) => chamar<void>('forcar_parada', { confirmado }),
     estadoServidor: () => chamar<StatusServidor>('estado_servidor', {}),
+    linhasRecentes: (limite) => chamar<LinhaLog[]>('linhas_recentes', { limite }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

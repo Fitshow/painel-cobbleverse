@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::comandos::config::{arquivo, obter_em, ram_total_mb};
+use crate::comandos::log::LogVivo;
 use crate::seguranca::nivel;
 use crate::servidor::config::{self, Config};
 use crate::servidor::processo::{
@@ -20,12 +21,20 @@ use crate::servidor::propriedades;
 const PORTA_PADRAO: u16 = 25565;
 const MUNDO_PADRAO: &str = "world";
 
-/// Avisa o front das mudanças de estado (`servidor://estado`).
-pub struct Emissor(pub AppHandle);
+/// Avisa o front das mudanças de estado (`servidor://estado`) e passa as linhas da saída do
+/// processo para o log ao vivo.
+pub struct Emissor {
+    pub app: AppHandle,
+    pub log: Arc<LogVivo>,
+}
 
 impl Ouvinte for Emissor {
     fn estado(&self, estado: Estado) {
-        let _ = self.0.emit("servidor://estado", estado);
+        let _ = self.app.emit("servidor://estado", estado);
+    }
+
+    fn linha(&self, linha: &str) {
+        self.log.receber(linha);
     }
 }
 
@@ -121,8 +130,11 @@ pub fn estado_servidor(gerenciador: State<'_, Arc<Gerenciador>>) -> Result<Statu
 }
 
 /// Usado pelo `setup` do app para registrar o gerenciador.
-pub fn criar_gerenciador(app: &AppHandle) -> Arc<Gerenciador> {
-    Gerenciador::novo(Box::new(Emissor(app.clone())))
+pub fn criar_gerenciador(app: &AppHandle, log: Arc<LogVivo>) -> Arc<Gerenciador> {
+    Gerenciador::novo(Box::new(Emissor {
+        app: app.clone(),
+        log,
+    }))
 }
 
 #[cfg(test)]
