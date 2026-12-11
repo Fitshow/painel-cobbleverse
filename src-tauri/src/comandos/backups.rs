@@ -6,22 +6,24 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::comandos::config::{arquivo, obter_em};
 use crate::comandos::console::enviar_com;
 use crate::comandos::historico::registrar;
 use crate::comandos::inicio::disco;
+use crate::comandos::servidor::mundo_e_porta;
 use crate::comandos::sistema;
 use crate::seguranca::caminho::resolver_dentro;
 use crate::seguranca::nivel;
 use crate::servidor::backups::{
-    self, Andamento, Backup, EspacoBackups, EstadoBackup, caminho_para_apagar, comando_backup,
-    pasta_backups, validar_comentario,
+    self, Andamento, Backup, EspacoBackups, EstadoBackup, caminho_para_apagar,
+    caminho_para_restaurar, comando_backup, pasta_backups, validar_comentario,
 };
 use crate::servidor::comando::Comando;
 use crate::servidor::copia::gravar_com_copia;
-use crate::servidor::processo::Gerenciador;
+use crate::servidor::processo::{Gerenciador, ja_rodando};
+use crate::servidor::restaurar::{self, Progresso, Restaurado};
 use crate::servidor::resumo::tamanho_pasta;
 use crate::servidor::textile::{self, ConfigTextile};
 
@@ -128,6 +130,21 @@ pub fn salvar_textile(base: &Path, config: &ConfigTextile) -> Result<String, Str
     Ok(AVISO_PROXIMO_INICIO.into())
 }
 
+/// Restaura um backup no lugar do mundo, só com o servidor desligado (inclusive fora do painel).
+pub fn restaurar_backup_em(
+    base: &Path,
+    gerenciador: &Gerenciador,
+    arquivo: &str,
+    progresso: impl FnMut(Progresso),
+) -> Result<Restaurado, String> {
+    let zip = caminho_para_restaurar(base, arquivo)?;
+    let (mundo, porta) = mundo_e_porta(base);
+    if gerenciador.tem_processo() || ja_rodando(base, &mundo, porta) {
+        return Err("Desligue o servidor antes de restaurar um backup.".into());
+    }
+    restaurar::restaurar(base, &mundo, &zip, SystemTime::now(), progresso)
+}
+
 /// Backups do Textile, do mais novo para o mais antigo.
 #[tauri::command]
 pub fn listar_backups(app: AppHandle) -> Result<Vec<Backup>, String> {
@@ -199,6 +216,29 @@ pub fn salvar_config_textile(app: AppHandle, config: ConfigTextile) -> Result<St
         config.manter
     );
     registrar("salvar_config_textile", &resultado, &detalhe);
+    resultado
+}
+
+/// Restaura um backup .zip (nível A). Emite `backup://restauracao` com o progresso.
+#[tauri::command]
+pub async fn restaurar_backup(
+    app: AppHandle,
+    gerenciador: State<'_, Arc<Gerenciador>>,
+    arquivo: String,
+) -> Result<Restaurado, String> {
+    nivel::exigir("restaurar_backup")?;
+    let gerenciador = Arc::clone(&gerenciador);
+    let nome = arquivo.clone();
+    let emissor = app.clone();
+    let resultado = tauri::async_runtime::spawn_blocking(move || {
+        let base = base(&emissor)?;
+        restaurar_backup_em(&base, &gerenciador, &nome, |p| {
+            let _ = emissor.emit("backup://restauracao", p);
+        })
+    })
+    .await
+    .unwrap_or_else(|_| Err("Não foi possível restaurar o backup.".into()));
+    registrar("restaurar_backup", &resultado, &arquivo);
     resultado
 }
 
@@ -293,6 +333,121 @@ mod testes {
         };
         assert!(salvar_textile(&base, &ruim).is_err());
         assert_eq!(obter_textile(&base).unwrap().manter, 8);
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    fn zip_de_mundo() -> Vec<u8> {
+        use std::io::{Cursor, Write};
+        let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        z.start_file("level.dat", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(b"restaurado").unwrap();
+        z.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn restaura_com_servidor_desligado() {
+        let base = pasta_teste("restaurar");
+        fs::write(
+            base.join("server.properties"),
+            "server-port=0\nlevel-name=world\n",
+        )
+        .unwrap();
+        fs::create_dir_all(base.join("world")).unwrap();
+        fs::write(base.join("world/level.dat"), "antigo").unwrap();
+        fs::create_dir_all(base.join("backup")).unwrap();
+        fs::write(base.join("backup/2026-12-10_18.00.00.zip"), zip_de_mundo()).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let mut avisos = 0;
+        let r = restaurar_backup_em(&base, &g, "2026-12-10_18.00.00.zip", |_| avisos += 1).unwrap();
+        assert!(avisos >= 2);
+        assert_eq!(
+            fs::read_to_string(base.join("world/level.dat")).unwrap(),
+            "restaurado"
+        );
+        let anterior = r.mundo_anterior.unwrap();
+        assert_eq!(
+            fs::read_to_string(base.join(anterior).join("level.dat")).unwrap(),
+            "antigo"
+        );
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn seguranca_recusa_com_servidor_ligado_fora_do_painel() {
+        let base = pasta_teste("restaurar-ligado");
+        let ouvindo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let porta = ouvindo.local_addr().unwrap().port();
+        fs::write(
+            base.join("server.properties"),
+            format!("server-port={porta}\nlevel-name=world\n"),
+        )
+        .unwrap();
+        fs::create_dir_all(base.join("world")).unwrap();
+        fs::write(base.join("world/level.dat"), "antigo").unwrap();
+        fs::create_dir_all(base.join("backup")).unwrap();
+        fs::write(base.join("backup/b.zip"), zip_de_mundo()).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let erro = restaurar_backup_em(&base, &g, "b.zip", |_| {}).unwrap_err();
+        assert!(erro.contains("Desligue o servidor"), "{erro}");
+        assert_eq!(
+            fs::read_to_string(base.join("world/level.dat")).unwrap(),
+            "antigo"
+        );
+        drop(ouvindo);
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn seguranca_so_restaura_zip_da_pasta_de_backups() {
+        let base = pasta_teste("restaurar-caminho");
+        fs::write(base.join("server.properties"), "server-port=0\n").unwrap();
+        fs::create_dir_all(base.join("backup")).unwrap();
+        fs::write(base.join("backup/a.tar.gz"), b"x").unwrap();
+        fs::write(base.join("fora.zip"), zip_de_mundo()).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        for arquivo in ["a.tar.gz", "../fora.zip", "/etc/x.zip", "nao-existe.zip"] {
+            assert!(
+                restaurar_backup_em(&base, &g, arquivo, |_| {}).is_err(),
+                "{arquivo}"
+            );
+        }
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn seguranca_recusa_com_servidor_ligado_pelo_painel() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = pasta_teste("restaurar-painel");
+        let script = base.join("java-falso");
+        fs::write(
+            &script,
+            "#!/bin/sh\nwhile read l; do [ \"$l\" = stop ] && exit 0; done\n",
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        for _ in 0..100 {
+            if std::process::Command::new(&script)
+                .stdin(std::process::Stdio::null())
+                .status()
+                .is_ok()
+            {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        fs::write(base.join("server.properties"), "server-port=0\n").unwrap();
+        fs::create_dir_all(base.join("backup")).unwrap();
+        fs::write(base.join("backup/b.zip"), zip_de_mundo()).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        g.iniciar(&script, &[], &base, false).unwrap();
+        assert!(
+            restaurar_backup_em(&base, &g, "b.zip", |_| {})
+                .unwrap_err()
+                .contains("Desligue")
+        );
+        assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
         fs::remove_dir_all(base).unwrap();
     }
 

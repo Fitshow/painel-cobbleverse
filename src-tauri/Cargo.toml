@@ -24,6 +24,7 @@ log = "0.4"
 tauri = { version = "2.13.0" }
 tauri-plugin-log = "2"
 sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [profile.release]
 codegen-units = 1

@@ -213,9 +213,22 @@ pub fn listar(base: &Path) -> Result<Vec<Backup>, String> {
     Ok(lista)
 }
 
-/// Caminho de um backup para apagar: só arquivo de backup de verdade (não pasta nem link),
-/// dentro da pasta de backups e no máximo uma subpasta abaixo.
+/// Caminho de um backup para apagar.
 pub fn caminho_para_apagar(base: &Path, arquivo: &str) -> Result<PathBuf, String> {
+    caminho_do_backup(base, arquivo)
+}
+
+/// Caminho de um backup `.zip` para restaurar (o painel só extrai zip).
+pub fn caminho_para_restaurar(base: &Path, arquivo: &str) -> Result<PathBuf, String> {
+    if !arquivo.ends_with(".zip") {
+        return Err("Só backups .zip podem ser restaurados pelo painel.".into());
+    }
+    caminho_do_backup(base, arquivo)
+}
+
+/// Caminho de um backup da lista: só arquivo de backup de verdade (não pasta nem link),
+/// dentro da pasta de backups e no máximo uma subpasta abaixo.
+pub fn caminho_do_backup(base: &Path, arquivo: &str) -> Result<PathBuf, String> {
     let relativa = pasta_backups(base);
     if arquivo.matches(['/', '\\']).count() > 1 || extensao(arquivo).is_none() {
         return Err("Escolha um arquivo de backup da lista.".into());

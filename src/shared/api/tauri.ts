@@ -24,6 +24,7 @@ import type {
   PontoMetricas,
   PreviaComando,
   Propriedades,
+  ResultadoRestauracao,
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
@@ -84,6 +85,8 @@ export function criarBackendTauri(): Backend {
     apagarBackup: (arquivo: string) => chamar<void>('apagar_backup', { arquivo }),
     abrirPastaBackups: () => chamar<void>('abrir_pasta_backups', {}),
     obterConfigTextile: () => chamar<ConfigTextile>('obter_config_textile', {}),
+    restaurarBackup: (arquivo: string) =>
+      chamar<ResultadoRestauracao>('restaurar_backup', { arquivo }),
     salvarConfigTextile: (config: ConfigTextile) =>
       chamar<string>('salvar_config_textile', { config }),
     estadoRelatorioSpark: async () =>

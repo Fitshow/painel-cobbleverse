@@ -156,6 +156,14 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('restaura um backup', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ mundoAnterior: 'world_antes_restaurar_x' })
+    await expect(backend.restaurarBackup('b.zip')).resolves.toEqual({
+      mundoAnterior: 'world_antes_restaurar_x',
+    })
+    expect(invoke).toHaveBeenCalledWith('restaurar_backup', { arquivo: 'b.zip' })
+  })
+
   it('lê e grava a configuração do Textile', async () => {
     const config = { intervaloS: 7200, manter: 5, backupAoDesligar: true, pularSemJogadores: false }
     vi.mocked(invoke).mockResolvedValueOnce(config).mockResolvedValueOnce('ok')

@@ -2,7 +2,7 @@
 //! `estado_servidor`. O Java e os argumentos vêm só da configuração validada, nunca do front.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -56,26 +56,32 @@ pub struct Inicio {
     pub ja_rodando: bool,
 }
 
+/// Pasta do mundo (`level-name`) e porta do jogo (`server-port`) do `server.properties`.
+pub fn mundo_e_porta(pasta: &Path) -> (String, u16) {
+    let props = propriedades::ler_da_pasta(pasta).unwrap_or_default();
+    let mundo = props
+        .get("level-name")
+        .filter(|m| !m.is_empty())
+        .cloned()
+        .unwrap_or_else(|| MUNDO_PADRAO.into());
+    let porta = props
+        .get("server-port")
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(PORTA_PADRAO);
+    (mundo, porta)
+}
+
 /// Lê e valida a configuração, acha o .jar e confere se o servidor já roda fora do painel.
 pub fn preparar_inicio(config: &Config, ram_total_mb: u32) -> Result<Inicio, String> {
     let config = config::validar(config, ram_total_mb)?;
     let pasta = PathBuf::from(&config.pasta_servidor);
     let jar = config::procurar_jar(&pasta)
         .ok_or_else(|| String::from("Não achei o .jar do servidor na pasta configurada."))?;
-    let props = propriedades::ler_da_pasta(&pasta).unwrap_or_default();
-    let mundo = props
-        .get("level-name")
-        .map(String::as_str)
-        .filter(|m| !m.is_empty())
-        .unwrap_or(MUNDO_PADRAO);
-    let porta = props
-        .get("server-port")
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(PORTA_PADRAO);
+    let (mundo, porta) = mundo_e_porta(&pasta);
     Ok(Inicio {
         java: PathBuf::from(&config.java),
         args: argumentos(config.xms_mb, config.xmx_mb, &jar),
-        ja_rodando: ja_rodando(&pasta, mundo, porta),
+        ja_rodando: ja_rodando(&pasta, &mundo, porta),
         pasta,
     })
 }
