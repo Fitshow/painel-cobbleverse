@@ -272,6 +272,7 @@ export function criarBackendSimulado(): BackendSimulado {
     'log://linhas': new Set(),
     'jogadores://mudou': new Set(),
     'backup://restauracao': new Set(),
+    'tauri://drag-drop': new Set(),
   }
   const emitir = <N extends NomeEvento>(evento: N, dados: Eventos[N]) => {
     for (const ouvinte of ouvintes[evento] as Set<(d: Eventos[N]) => void>) ouvinte(dados)

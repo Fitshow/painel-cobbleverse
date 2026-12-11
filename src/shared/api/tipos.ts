@@ -336,6 +336,13 @@ export interface Eventos {
   'log://linhas': LinhaLog[]
   'jogadores://mudou': Jogador[]
   'backup://restauracao': ProgressoRestauracao
+  /** Arquivos soltos na janela (evento do próprio Tauri): só os caminhos. */
+  'tauri://drag-drop': ArquivosSoltos
+}
+
+/** Caminhos dos arquivos soltos na janela. */
+export interface ArquivosSoltos {
+  paths: string[]
 }
 
 export type NomeEvento = keyof Eventos

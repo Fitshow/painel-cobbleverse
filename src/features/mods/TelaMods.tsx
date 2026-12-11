@@ -1,0 +1,279 @@
+import { useState } from 'react'
+
+import type { ConflitoMod, Pacote, ResultadoNovoMod, TipoPacote } from '@/shared/api'
+import {
+  Badge,
+  Card,
+  ConfirmModal,
+  CopyButton,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  Input,
+  LoadingState,
+  Switch,
+  Tabs,
+  type Coluna,
+} from '@/shared/ui'
+
+import { filtrar, itensDoCliente, origemDe, textoParaAmigos } from './rotulos'
+
+import './mods.css'
+
+export interface DadosMods {
+  pacotes: Pacote[]
+  /** Versão do COBBLEVERSE instalada, se conhecida. */
+  versaoModpack: string | null
+}
+
+export type SituacaoMods =
+  { tipo: 'carregando' } | { tipo: 'erro'; erro: unknown } | { tipo: 'pronto'; dados: DadosMods }
+
+export interface TelaModsProps {
+  situacao: SituacaoMods
+  /** Ligar, desligar e adicionar só com o servidor desligado. */
+  servidorDesligado: boolean
+  /** Um `.jar` está sendo conferido e copiado. */
+  adicionando: boolean
+  /** Conflito esperando confirmação para substituir. */
+  conflito: ResultadoNovoMod | null
+  aoAlternar: (pacote: Pacote, ligar: boolean) => void
+  aoSubstituir: () => Promise<void>
+  aoCancelarSubstituir: () => void
+  aoTentarDeNovo?: () => void
+}
+
+const ABAS = [
+  { id: 'mod', rotulo: 'Mods' },
+  { id: 'datapack', rotulo: 'Datapacks' },
+] as const
+
+function descreverConflito(c: ConflitoMod): string {
+  return c.tipo === 'mesmoId'
+    ? `${c.arquivo}${c.versao ? ` (versão ${c.versao})` : ''}, com o mesmo id`
+    : `${c.arquivo}, com o mesmo nome de arquivo`
+}
+
+function Tabela({
+  pacotes,
+  tipo,
+  servidorDesligado,
+  aoAlternar,
+}: {
+  pacotes: Pacote[]
+  tipo: TipoPacote
+  servidorDesligado: boolean
+  aoAlternar: TelaModsProps['aoAlternar']
+}) {
+  const colunas: readonly Coluna<Pacote>[] = [
+    {
+      id: 'nome',
+      titulo: 'Nome',
+      valor: (p) => p.nome,
+      celula: (p) => <span className="body-strong">{p.nome}</span>,
+      ordenavel: true,
+    },
+    {
+      id: 'versao',
+      titulo: 'Versão',
+      largura: '7rem',
+      valor: (p) => p.versao ?? '—',
+      celula: (p) => <span className="muted">{p.versao ?? '—'}</span>,
+    },
+    {
+      id: 'arquivo',
+      titulo: 'Arquivo',
+      valor: (p) => p.arquivo,
+      celula: (p) => (
+        <span className="code subtle mods-arquivo" title={p.arquivo}>
+          {p.arquivo}
+        </span>
+      ),
+    },
+    {
+      id: 'origem',
+      titulo: 'Origem',
+      valor: (p) => origemDe(p).texto,
+      celula: (p) => {
+        const origem = origemDe(p)
+        return (
+          <Badge tom={origem.tom} semPonto>
+            {origem.texto}
+          </Badge>
+        )
+      },
+    },
+    {
+      id: 'ligado',
+      titulo: 'Ligado',
+      largura: '5rem',
+      alinhar: 'fim',
+      valor: (p) => (p.ligado ? 1 : 0),
+      celula: (p) => (
+        <Switch
+          ligado={p.ligado}
+          rotulo={`${p.ligado ? 'Desligar' : 'Ligar'} ${p.nome}`}
+          desabilitado={!servidorDesligado}
+          aoMudar={(ligar) => aoAlternar(p, ligar)}
+        />
+      ),
+    },
+  ]
+  return (
+    <DataTable
+      rotulo={tipo === 'mod' ? 'Mods' : 'Datapacks'}
+      colunas={colunas}
+      linhas={pacotes}
+      chave={(p) => `${p.ligado ? 'l' : 'd'}/${p.arquivo}`}
+      vazio={
+        <EmptyState titulo="Nada encontrado" mensagem="Confira a busca ou a pasta do servidor." />
+      }
+    />
+  )
+}
+
+/** Tela Mods e Datapacks: abas, interruptores, o que o cliente precisa e a área do `.jar`. */
+export function TelaMods({
+  situacao,
+  servidorDesligado,
+  adicionando,
+  conflito,
+  aoAlternar,
+  aoSubstituir,
+  aoCancelarSubstituir,
+  aoTentarDeNovo,
+}: TelaModsProps) {
+  const [aba, setAba] = useState<TipoPacote>('mod')
+  const [busca, setBusca] = useState('')
+
+  return (
+    <div className="mods">
+      <div className="mods-barra">
+        <Input
+          aria-label="Buscar mod"
+          placeholder="Buscar mod…"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          className="mods-busca"
+        />
+      </div>
+      {situacao.tipo === 'carregando' && <LoadingState rotulo="Carregando os mods" />}
+      {situacao.tipo === 'erro' && (
+        <ErrorState
+          erro={situacao.erro}
+          titulo="Não foi possível ler os mods"
+          aoTentarDeNovo={aoTentarDeNovo}
+        />
+      )}
+      {situacao.tipo === 'pronto' && (
+        <Conteudo
+          dados={situacao.dados}
+          aba={aba}
+          aoMudarAba={setAba}
+          busca={busca}
+          servidorDesligado={servidorDesligado}
+          aoAlternar={aoAlternar}
+        />
+      )}
+      <div className="mods-soltar" role="region" aria-label="Adicionar mod" aria-busy={adicionando}>
+        <span className="body-strong">
+          {adicionando
+            ? 'Conferindo o .jar…'
+            : 'Arraste um arquivo .jar aqui para adicionar um mod'}
+        </span>
+        <span className="small muted">
+          {servidorDesligado
+            ? 'O painel confere se ele é para Minecraft 1.21.1 e Fabric antes de copiar.'
+            : 'Desligue o servidor para adicionar mods.'}
+        </span>
+      </div>
+      <ConfirmModal
+        aberto={conflito !== null}
+        titulo="Substituir mod?"
+        descricao={
+          conflito && (
+            <>
+              <span className="body-strong">
+                {conflito.novo.nome} {conflito.novo.versao}
+              </span>{' '}
+              vai substituir:
+            </>
+          )
+        }
+        rotuloConfirmar="Substituir"
+        aoConfirmar={aoSubstituir}
+        aoFechar={aoCancelarSubstituir}
+      >
+        {conflito && (
+          <>
+            <ul className="mods-conflitos">
+              {conflito.conflitos.map((c) => (
+                <li key={`${c.tipo}/${c.arquivo}`}>{descreverConflito(c)}</li>
+              ))}
+            </ul>
+            <p className="small muted">
+              Uma cópia de cada arquivo substituído fica em{' '}
+              <span className="code">backups/painel</span>.
+            </p>
+          </>
+        )}
+      </ConfirmModal>
+    </div>
+  )
+}
+
+function Conteudo({
+  dados,
+  aba,
+  aoMudarAba,
+  busca,
+  servidorDesligado,
+  aoAlternar,
+}: {
+  dados: DadosMods
+  aba: TipoPacote
+  aoMudarAba: (aba: TipoPacote) => void
+  busca: string
+  servidorDesligado: boolean
+  aoAlternar: TelaModsProps['aoAlternar']
+}) {
+  const itens = itensDoCliente(dados.pacotes, dados.versaoModpack)
+  return (
+    <>
+      <div className="mods-cliente" role="note">
+        <span>
+          Todo jogador precisa ter no próprio perfil:{' '}
+          {itens.map((item, i) => (
+            <span key={item}>
+              {i > 0 && ' + '}
+              <span className="body-strong">{item}</span>
+            </span>
+          ))}
+        </span>
+        <CopyButton
+          texto={textoParaAmigos(itens)}
+          rotulo="Copiar lista para os amigos"
+          variante="secondary"
+        />
+      </div>
+      <Tabs abas={ABAS} ativa={aba} aoMudar={(id) => aoMudarAba(id as TipoPacote)} rotulo="Tipo">
+        <Card
+          className="mods-tabela"
+          rotulo={aba === 'mod' ? 'Lista de mods' : 'Lista de datapacks'}
+        >
+          {!servidorDesligado && (
+            <p className="caption subtle mods-aviso">
+              Desligue o servidor para ligar ou desligar mods e datapacks.
+            </p>
+          )}
+          <Tabela
+            pacotes={filtrar(dados.pacotes, aba, busca)}
+            tipo={aba}
+            servidorDesligado={servidorDesligado}
+            aoAlternar={aoAlternar}
+          />
+        </Card>
+      </Tabs>
+    </>
+  )
+}
