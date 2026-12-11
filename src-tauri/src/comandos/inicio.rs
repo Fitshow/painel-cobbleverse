@@ -44,7 +44,7 @@ pub fn montar(config: &Config, pid: Option<u32>) -> ResumoInicio {
         memoria_maxima_bytes: u64::from(config.xmx_mb) * 1024 * 1024,
         disco_livre_bytes: livre,
         disco_total_bytes: total,
-        backups_bytes: resumo::tamanho_pasta(pasta, "backups").unwrap_or(0),
+        backups_bytes: resumo::tamanho_backups(pasta),
         ultimo_backup: resumo::ultimo_backup(pasta).ok().flatten(),
     }
 }
@@ -171,8 +171,8 @@ mod testes {
         let base = std::env::temp_dir().join(format!("painel-inicio-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("versions/1.21.1")).unwrap();
-        fs::create_dir_all(base.join("backups")).unwrap();
-        fs::write(base.join("backups/cobbleverse-2026-12-10.zip"), [0u8; 2048]).unwrap();
+        fs::create_dir_all(base.join("backup")).unwrap();
+        fs::write(base.join("backup/2026-12-10_18.00.00.zip"), [0u8; 2048]).unwrap();
         let config = Config {
             pasta_servidor: base.to_string_lossy().into_owned(),
             java: "cmd.exe".into(),
@@ -186,7 +186,7 @@ mod testes {
         assert_eq!(resumo.backups_bytes, 2048);
         assert_eq!(
             resumo.ultimo_backup.map(|b| b.nome).as_deref(),
-            Some("cobbleverse-2026-12-10.zip")
+            Some("2026-12-10_18.00.00.zip")
         );
         assert!(resumo.memoria_usada_bytes.is_some_and(|m| m > 0));
         fs::remove_dir_all(base).unwrap();
