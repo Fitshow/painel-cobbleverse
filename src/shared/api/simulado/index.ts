@@ -414,6 +414,57 @@ export function criarBackendSimulado(): BackendSimulado {
       return progressoChunky()
     },
     estadoChunky: async () => progressoChunky(),
+    buscarLedger: async (filtro, horas, acoes) => {
+      if (!Number.isInteger(horas) || horas < 1 || horas > 720) {
+        throw new ErroApi('backend', 'O período precisa ficar entre 1 e 720 horas.')
+      }
+      const ids: Record<string, string> = {
+        quebrouBloco: 'block-break',
+        colocouBloco: 'block-place',
+        tirouItem: 'item-remove',
+        posItem: 'item-insert',
+        matouEntidade: 'entity-kill',
+      }
+      const parametros = [...new Set(acoes)].map((a) => {
+        if (!Object.hasOwn(ids, a)) throw new ErroApi('backend', 'Ação inválida.')
+        return `action:${ids[a]}`
+      })
+      parametros.push(`after:${horas}h`)
+      let comando: string
+      if (filtro.tipo === 'jogador') {
+        nomeValido(filtro.nome)
+        comando = `ledger search source:${filtro.nome} ${parametros.join(' ')}`
+      } else if (filtro.tipo === 'area') {
+        const { x, y, z, raio } = filtro
+        const inteiro = (n: number, min: number, max: number) =>
+          Number.isInteger(n) && n >= min && n <= max
+        if (
+          !inteiro(x, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL) ||
+          !inteiro(z, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL) ||
+          !inteiro(y, -64, 320) ||
+          !inteiro(raio, 1, 100)
+        ) {
+          throw new ErroApi('backend', 'Coordenadas ou raio fora do limite.')
+        }
+        comando = `execute in minecraft:overworld positioned ${x} ${y} ${z} run ledger search range:${raio} ${parametros.join(' ')}`
+      } else {
+        throw new ErroApi('backend', 'Filtro inválido.')
+      }
+      if (!ligado()) {
+        throw new ErroApi(
+          'backend',
+          'O servidor não foi iniciado pelo painel e o RCON está desligado.',
+        )
+      }
+      return {
+        comando,
+        linhas: [
+          '----- Ledger -----',
+          '5m Fitshow broke minecraft:stone (12, 64, -30)',
+          '12m ViviEluxy placed cobblemon:pc (40, 70, 8)',
+        ],
+      }
+    },
     localizar: async (tipo, id, origem) => {
       const catalogo = tipo === 'bioma' ? catalogoExemplo.bioma : catalogoExemplo.estrutura
       if (!catalogo.includes(id)) {

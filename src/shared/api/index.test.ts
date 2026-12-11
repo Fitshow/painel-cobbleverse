@@ -64,6 +64,9 @@ describe('escolherBackend', () => {
     await expect(backend.estadoChunky()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.statusBlueMap()).rejects.toBeInstanceOf(ErroApi)
     await expect(
+      backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 1, []),
+    ).rejects.toBeInstanceOf(ErroApi)
+    await expect(
       backend.localizar('bioma', 'minecraft:plains', { tipo: 'spawn' }),
     ).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.salvarGameRules({ keepInventory: true })).rejects.toBeInstanceOf(ErroApi)

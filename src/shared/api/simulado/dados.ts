@@ -156,6 +156,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   estado_chunky: 'V',
   status_bluemap: 'V',
   localizar: 'O',
+  buscar_ledger: 'O',
   salvar_game_rules: 'A',
 }
 

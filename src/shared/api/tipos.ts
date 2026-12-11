@@ -221,6 +221,19 @@ export interface ResultadoLocalizar {
   comando: string
 }
 
+/** Onde ou quem procurar no Ledger. */
+export type FiltroLedger =
+  | { tipo: 'area'; x: number; y: number; z: number; raio: number }
+  | { tipo: 'jogador'; nome: string }
+
+export type AcaoLedger = 'quebrouBloco' | 'colocouBloco' | 'tirouItem' | 'posItem' | 'matouEntidade'
+
+/** Comando enviado e as linhas da resposta do Ledger, como texto. */
+export interface ResultadoLedger {
+  comando: string
+  linhas: string[]
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

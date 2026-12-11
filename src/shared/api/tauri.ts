@@ -9,6 +9,7 @@ import type {
   Acao,
   AcaoChunky,
   AcaoJogador,
+  AcaoLedger,
   Backup,
   CentroChunky,
   ConfigPainel,
@@ -19,6 +20,7 @@ import type {
   EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
+  FiltroLedger,
   GameRule,
   LinhaLog,
   ListasJogadores,
@@ -30,6 +32,7 @@ import type {
   PreviaComando,
   Propriedades,
   ResultadoGameRules,
+  ResultadoLedger,
   ResultadoLocalizar,
   ResultadoPropriedades,
   ResultadoRestauracao,
@@ -103,6 +106,8 @@ export function criarBackendTauri(): Backend {
     chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
+    buscarLedger: (filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]) =>
+      chamar<ResultadoLedger>('buscar_ledger', { filtro, horas, acoes }),
     localizar: (tipo: TipoLocalizar, id: string, origem: OrigemLocalizar) =>
       chamar<ResultadoLocalizar>('localizar', { tipo, id, origem }),
     listarGameRules: () => chamar<GameRule[]>('listar_game_rules', {}),

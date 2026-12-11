@@ -9,6 +9,7 @@ pub mod config;
 pub mod copia;
 pub mod historico;
 pub mod itens;
+pub mod ledger;
 pub mod listas;
 pub mod localizar;
 pub mod log;

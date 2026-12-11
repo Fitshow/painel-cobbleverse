@@ -67,6 +67,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("estado_chunky", Nivel::V),
     ("status_bluemap", Nivel::V),
     ("localizar", Nivel::O),
+    ("buscar_ledger", Nivel::O),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -111,6 +112,7 @@ mod testes {
     const COMANDOS_CHUNKY: &str = include_str!("../comandos/chunky.rs");
     const COMANDOS_BLUEMAP: &str = include_str!("../comandos/bluemap.rs");
     const COMANDOS_LOCALIZAR: &str = include_str!("../comandos/localizar.rs");
+    const COMANDOS_LEDGER: &str = include_str!("../comandos/ledger.rs");
 
     fn fontes() -> String {
         [
@@ -133,6 +135,7 @@ mod testes {
             COMANDOS_CHUNKY,
             COMANDOS_BLUEMAP,
             COMANDOS_LOCALIZAR,
+            COMANDOS_LEDGER,
         ]
         .concat()
     }

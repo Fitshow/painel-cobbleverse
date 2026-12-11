@@ -2,6 +2,7 @@ import type {
   Acao,
   AcaoChunky,
   AcaoJogador,
+  AcaoLedger,
   Backup,
   CentroChunky,
   ConfigPainel,
@@ -12,6 +13,7 @@ import type {
   EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
+  FiltroLedger,
   GameRule,
   Eventos,
   LinhaLog,
@@ -25,6 +27,7 @@ import type {
   NomeEvento,
   Propriedades,
   ResultadoGameRules,
+  ResultadoLedger,
   ResultadoLocalizar,
   ResultadoPropriedades,
   ResultadoRestauracao,
@@ -63,6 +66,8 @@ export interface Backend {
   statusBlueMap(): Promise<StatusBlueMap>
   /** `localizar` (O): `locate biome|structure` de um id do catálogo, do spawn ou de um jogador. */
   localizar(tipo: TipoLocalizar, id: string, origem: OrigemLocalizar): Promise<ResultadoLocalizar>
+  /** `buscar_ledger` (O): por área (raio até 100) ou jogador, nas últimas 1 a 720 horas. */
+  buscarLedger(filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]): Promise<ResultadoLedger>
   /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
   salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>
   /** `validar_comando`: normaliza um comando de console (sem barra, sem quebra de linha). */

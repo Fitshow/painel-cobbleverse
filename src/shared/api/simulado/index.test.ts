@@ -4,7 +4,7 @@ import { jogadoresExemplo } from '@/test/fixtures'
 import libRs from '../../../../src-tauri/src/lib.rs?raw'
 
 import { ErroApi } from '../erros'
-import type { CentroChunky, ValorGameRule } from '../tipos'
+import type { AcaoLedger, CentroChunky, FiltroLedger, ValorGameRule } from '../tipos'
 import { MARCA_SIMULADO } from './dados'
 import { criarBackendSimulado } from '.'
 
@@ -693,6 +693,48 @@ describe('localizar no modo simulado', () => {
       await expect(
         backend.localizar('estrutura', 'minecraft:village_plains', { tipo: 'jogador', nome }),
       ).rejects.toBeInstanceOf(ErroApi)
+    }
+  })
+})
+
+describe('Ledger no modo simulado', () => {
+  it('monta a busca por jogador e por área', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    const jogador = await backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 24, [
+      'quebrouBloco',
+      'quebrouBloco',
+    ])
+    expect(jogador.comando).toBe('ledger search source:Fitshow action:block-break after:24h')
+    expect(jogador.linhas.length).toBeGreaterThan(0)
+    const area = await backend.buscarLedger(
+      { tipo: 'area', x: -100, y: 64, z: 200, raio: 10 },
+      1,
+      [],
+    )
+    expect(area.comando).toBe(
+      'execute in minecraft:overworld positioned -100 64 200 run ledger search range:10 after:1h',
+    )
+  })
+
+  it('segurança: parâmetros validados', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    const ruins: [FiltroLedger, number, AcaoLedger[]][] = [
+      [{ tipo: 'jogador', nome: 'Fitshow' }, 0, []],
+      [{ tipo: 'jogador', nome: 'Fitshow' }, 721, []],
+      [{ tipo: 'area', x: 0, y: 321, z: 0, raio: 10 }, 1, []],
+      [{ tipo: 'area', x: 0, y: 64, z: 0, raio: 101 }, 1, []],
+      [{ tipo: 'jogador', nome: 'Fitshow' }, 1, ['rollback' as AcaoLedger]],
+      [{ tipo: 'mundo' } as unknown as FiltroLedger, 1, []],
+    ]
+    for (const [filtro, horas, acoes] of ruins) {
+      await expect(backend.buscarLedger(filtro, horas, acoes)).rejects.toBeInstanceOf(ErroApi)
+    }
+    for (const nome of maliciosas('nomesJogador')) {
+      await expect(backend.buscarLedger({ tipo: 'jogador', nome }, 1, [])).rejects.toBeInstanceOf(
+        ErroApi,
+      )
     }
   })
 })
