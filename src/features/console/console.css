@@ -1,0 +1,98 @@
+.console-visao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.console-acoes,
+.console-filtros,
+.console-tipos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.console-filtros > .input {
+  flex: 1 1 15rem;
+  max-width: 22.5rem;
+  margin-left: auto;
+}
+
+.console-moldura {
+  position: relative;
+}
+
+.console-log {
+  background: var(--console-bg);
+  color: var(--console-text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  height: 18.75rem;
+  overflow: auto;
+}
+
+.console-linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+.console-hora {
+  color: var(--console-muted);
+}
+
+.console-tag {
+  flex: none;
+  width: 3rem;
+  font-weight: 500;
+  color: var(--info);
+}
+
+.console-texto mark {
+  background: var(--brand-soft);
+  color: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.console-warn,
+.console-warn .console-tag {
+  color: var(--warning);
+}
+
+.console-error,
+.console-error .console-tag {
+  color: var(--danger);
+}
+
+.console-chat,
+.console-chat .console-tag {
+  color: var(--brand);
+}
+
+.console-entrada,
+.console-entrada .console-tag,
+.console-saida,
+.console-saida .console-tag {
+  color: var(--success);
+}
+
+.console-spawn,
+.console-spawn .console-tag {
+  color: var(--shiny);
+}
+
+.console-vazio {
+  color: var(--console-muted);
+}
+
+.console-voltar {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+}
