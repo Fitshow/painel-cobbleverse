@@ -414,6 +414,14 @@ export function criarBackendSimulado(): BackendSimulado {
       return progressoChunky()
     },
     estadoChunky: async () => progressoChunky(),
+    statusBlueMap: async () => ({
+      respondendo: ligado(),
+      mapas: ligado() ? ['world', 'world_the_nether', 'world_the_end'] : [],
+      renderizacao: ligado() ? 'renderizando' : 'desconhecido',
+      tarefas: ligado() ? 4 : null,
+      enderecoLocal: 'http://127.0.0.1:8100',
+      enderecoAmigos: 'http://26.10.20.30:8100',
+    }),
     listarGameRules: async () => gameRules.map((r) => ({ ...r })),
     salvarGameRules: async (mudancas) => {
       for (const [nome, valor] of Object.entries(mudancas)) {

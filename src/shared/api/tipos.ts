@@ -195,6 +195,16 @@ export interface ProgressoChunky {
   restante: string | null
 }
 
+/** Status do BlueMap (`servidor::bluemap::StatusBlueMap` no Rust). */
+export interface StatusBlueMap {
+  respondendo: boolean
+  mapas: string[]
+  renderizacao: 'renderizando' | 'parado' | 'desconhecido'
+  tarefas: number | null
+  enderecoLocal: string
+  enderecoAmigos: string | null
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

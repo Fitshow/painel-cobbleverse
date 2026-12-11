@@ -34,6 +34,7 @@ import type {
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
+  StatusBlueMap,
   StatusServidor,
   TipoCatalogo,
   ValorGameRule,
@@ -98,6 +99,7 @@ export function criarBackendTauri(): Backend {
       chamar<ProgressoChunky>('chunky_iniciar', { centro, raio }),
     chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
+    statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
     listarGameRules: () => chamar<GameRule[]>('listar_game_rules', {}),
     salvarGameRules: (mudancas: Record<string, ValorGameRule>) =>
       chamar<ResultadoGameRules>('salvar_game_rules', { mudancas }),

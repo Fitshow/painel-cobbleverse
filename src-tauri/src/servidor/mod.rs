@@ -1,6 +1,7 @@
 //! Regras do servidor de Minecraft que não dependem do Tauri (testáveis em qualquer SO).
 
 pub mod backups;
+pub mod bluemap;
 pub mod catalogo;
 pub mod chunky;
 pub mod comando;

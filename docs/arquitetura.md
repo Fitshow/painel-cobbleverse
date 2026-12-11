@@ -156,6 +156,10 @@ As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, n
 
 `chunky_iniciar` (O) valida o raio (1 a 30.000 blocos) e o centro (spawn, jogador online com nome validado ou coordenadas dentro de ±30.000.000) e envia, pelo processo ou pelo RCON, `chunky world minecraft:overworld`, o centro (`chunky spawn`, `execute as <jogador> at <jogador> run chunky center` ou `chunky center <x> <z>`), `chunky radius <raio>` e `chunky start`. `chunky_acao` (O) pausa, continua ou cancela (`chunky cancel` seguido de `chunky confirm`). O progresso vem do log: só linhas cuja mensagem começa com `[Chunky] Task running|finished|paused|cancelled for …` contam (chat nunca), com chunks, porcentagem (0 a 100), velocidade e tempo restante; `estado_chunky` (V) devolve o último.
 
+### BlueMap (`servidor::bluemap` e `comandos::bluemap`)
+
+`status_bluemap` (V) pede `GET /settings.json` em `127.0.0.1:8100` (endereço fixo no Rust; nenhuma URL vem do front), só com a biblioteca padrão, tempo limite de 2 s e resposta cortada em 256 KB, e lista os ids dos mapas (só nomes simples, no máximo 32). A renderização vem da resposta do comando `bluemap` no console, quando o servidor responde (pelo processo ou pelo RCON): "running" é renderizando, "stopped"/"paused" é parado, o resto é desconhecido, com o número de tarefas pendentes se aparecer. Devolve também `http://127.0.0.1:8100` e, com a Radmin ligada, `http://<ip da Radmin>:8100` para os amigos.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

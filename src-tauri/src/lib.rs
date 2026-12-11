@@ -124,7 +124,8 @@ pub fn run() {
             comandos::regras::salvar_game_rules,
             comandos::chunky::chunky_iniciar,
             comandos::chunky::chunky_acao,
-            comandos::chunky::estado_chunky
+            comandos::chunky::estado_chunky,
+            comandos::bluemap::status_bluemap
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

@@ -51,6 +51,7 @@ export function criarBackendIndisponivel(): Backend {
     chunkyIniciar: falhar,
     chunkyAcao: falhar,
     estadoChunky: falhar,
+    statusBlueMap: falhar,
     salvarGameRules: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,

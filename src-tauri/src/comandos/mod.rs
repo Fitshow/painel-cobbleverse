@@ -1,6 +1,7 @@
 //! Comandos Tauri por tela: recebem, validam, chamam a regra em `servidor/` e respondem.
 
 pub mod backups;
+pub mod bluemap;
 pub mod catalogo;
 pub mod chunky;
 pub mod config;

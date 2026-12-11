@@ -645,3 +645,20 @@ describe('Chunky no modo simulado', () => {
     expect((await backend.estadoChunky()).situacao).toBe('ocioso')
   })
 })
+
+describe('BlueMap no modo simulado', () => {
+  it('responde só com o servidor ligado; endereços fixos', async () => {
+    const backend = criarBackendSimulado()
+    expect(await backend.statusBlueMap()).toMatchObject({
+      respondendo: false,
+      mapas: [],
+      enderecoLocal: 'http://127.0.0.1:8100',
+    })
+    await backend.iniciarServidor()
+    expect(await backend.statusBlueMap()).toMatchObject({
+      respondendo: true,
+      renderizacao: 'renderizando',
+      enderecoAmigos: 'http://26.10.20.30:8100',
+    })
+  })
+})
