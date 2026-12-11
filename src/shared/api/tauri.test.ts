@@ -156,6 +156,12 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('pede o status do BlueMap sem passar URL', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ respondendo: true })
+    await backend.statusBlueMap()
+    expect(invoke).toHaveBeenCalledWith('status_bluemap', {})
+  })
+
   it('controla o Chunky', async () => {
     vi.mocked(invoke).mockResolvedValue({ situacao: 'rodando' })
     await backend.chunkyIniciar({ tipo: 'coordenadas', x: 1, z: 2 }, 5000)

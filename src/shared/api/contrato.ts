@@ -29,6 +29,7 @@ import type {
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
+  StatusBlueMap,
   StatusServidor,
   TipoCatalogo,
   ValorGameRule,
@@ -55,6 +56,8 @@ export interface Backend {
   chunkyAcao(acao: AcaoChunky): Promise<ProgressoChunky>
   /** `estado_chunky`: último progresso lido do log. */
   estadoChunky(): Promise<ProgressoChunky>
+  /** `status_bluemap`: o mapa responde em 127.0.0.1:8100, quais mapas, renderização e endereços. */
+  statusBlueMap(): Promise<StatusBlueMap>
   /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
   salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>
   /** `validar_comando`: normaliza um comando de console (sem barra, sem quebra de linha). */

@@ -62,6 +62,7 @@ describe('escolherBackend', () => {
     await expect(backend.chunkyIniciar({ tipo: 'spawn' }, 100)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.chunkyAcao('pausar')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.estadoChunky()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.statusBlueMap()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.salvarGameRules({ keepInventory: true })).rejects.toBeInstanceOf(ErroApi)
   })
 
