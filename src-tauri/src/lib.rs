@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use seguranca::nivel::{self, Nivel};
+use tauri::Manager;
 
 /// Lê o `server.properties` da pasta do servidor.
 #[tauri::command]
@@ -39,6 +40,8 @@ fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            let gerenciador = comandos::servidor::criar_gerenciador(app.handle());
+            app.manage(gerenciador);
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -55,7 +58,11 @@ pub fn run() {
             niveis_acoes,
             comandos::config::obter_config,
             comandos::config::salvar_config,
-            comandos::config::testar_config
+            comandos::config::testar_config,
+            comandos::servidor::iniciar_servidor,
+            comandos::servidor::parar_servidor,
+            comandos::servidor::forcar_parada,
+            comandos::servidor::estado_servidor
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

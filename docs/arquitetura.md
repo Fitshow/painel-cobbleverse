@@ -94,6 +94,10 @@ A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `vers
 
 A tabela `NIVEIS` liga cada comando Tauri a um nível: V (ver), O (operar) ou A (administrar). Todo comando começa com `nivel::exigir("<nome>")?`; sem login, todo comando da tabela é permitido, e um comando fora dela é recusado. Os testes quebram se um comando do `generate_handler!` ficar sem nível ou sem a chamada a `exigir`, e se um comando destrutivo (parar, kick, ban, restaurar, apagar, resetar, mods, console livre, salvar) não for A. O front lê a tabela com `niveisAcoes()`.
 
+### Processo do servidor (`servidor::processo` e `comandos::servidor`)
+
+O `Gerenciador` guarda um único processo do servidor e a máquina de estados Desligado → Iniciando → Online → Parando → Desligado, mais Travou quando o processo sai sem ter sido parado. A troca de estado acontece sob a mesma trava que guarda o processo, então um clique duplo em Iniciar não abre dois servidores. `iniciar_servidor` não recebe nada do front: lê a configuração salva, valida, acha o `.jar` e inicia o Java direto (`-Xms… -Xmx… -jar <jar> nogui`, sem shell e sem janela de console) na pasta do servidor. Antes, confere se o servidor já roda fora do painel (porta do `server.properties` ocupada ou `session.lock` do mundo travado). Fica Online quando o log mostra `Done (…)`. `parar_servidor` envia `stop` e espera até 60 s; se não parar, a tela oferece `forcar_parada`, que o Rust só executa com `confirmado`. Cada mudança vai para o front no evento `servidor://estado`; `estado_servidor` devolve o estado e o tempo ligado.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

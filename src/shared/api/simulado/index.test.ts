@@ -167,3 +167,51 @@ describe('níveis das ações no modo simulado', () => {
     expect(Object.keys(await criarBackendSimulado().niveisAcoes()).sort()).toEqual(comandos)
   })
 })
+
+describe('processo do servidor no modo simulado', () => {
+  it('inicia, fica online e para, avisando cada estado', async () => {
+    vi.useFakeTimers()
+    const backend = criarBackendSimulado()
+    const estados: string[] = []
+    await backend.ouvir('servidor://estado', (e) => estados.push(e))
+    await expect(backend.estadoServidor()).resolves.toEqual({
+      estado: 'desligado',
+      segundosLigado: null,
+    })
+    await backend.iniciarServidor()
+    vi.advanceTimersByTime(90_000)
+    await expect(backend.estadoServidor()).resolves.toEqual({
+      estado: 'online',
+      segundosLigado: 90,
+    })
+    await expect(backend.pararServidor()).resolves.toBe(true)
+    expect(estados).toEqual(['iniciando', 'online', 'parando', 'desligado'])
+    vi.useRealTimers()
+  })
+
+  it('clique duplo em Iniciar não liga dois servidores', async () => {
+    const backend = criarBackendSimulado()
+    const resultados = await Promise.allSettled([
+      backend.iniciarServidor(),
+      backend.iniciarServidor(),
+    ])
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+  })
+
+  it('recusa parar ou forçar com o servidor desligado', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.pararServidor()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.forcarParada(true)).rejects.toBeInstanceOf(ErroApi)
+  })
+
+  it('forçar só com confirmação', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    await expect(backend.forcarParada(false)).rejects.toThrow('Confirme')
+    // Valor que não é `true` (ex.: vindo de um JSON quebrado) também não confirma.
+    await expect(backend.forcarParada('sim' as unknown as boolean)).rejects.toThrow('Confirme')
+    expect((await backend.estadoServidor()).estado).toBe('online')
+    await backend.forcarParada(true)
+    expect((await backend.estadoServidor()).estado).toBe('desligado')
+  })
+})

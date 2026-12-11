@@ -6,6 +6,7 @@ import type {
   NomeEvento,
   Propriedades,
   ResultadoTesteConfig,
+  StatusServidor,
 } from './tipos'
 
 /** Função que cancela a assinatura de um evento. */
@@ -31,6 +32,14 @@ export interface Backend {
   testarConfig(config: ConfigPainel): Promise<ResultadoTesteConfig>
   /** `niveis_acoes`: nível (V, O ou A) de cada comando, para mostrar nas ações. */
   niveisAcoes(): Promise<Record<string, Nivel>>
+  /** `iniciar_servidor`: inicia o Java com a configuração salva (argumentos nunca vêm do front). */
+  iniciarServidor(): Promise<void>
+  /** `parar_servidor`: envia `stop` e espera até 60 s; `false` se não parou a tempo. */
+  pararServidor(): Promise<boolean>
+  /** `forcar_parada`: mata o processo; o Rust recusa sem `confirmado`. */
+  forcarParada(confirmado: boolean): Promise<void>
+  /** `estado_servidor`: estado atual e tempo ligado. */
+  estadoServidor(): Promise<StatusServidor>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

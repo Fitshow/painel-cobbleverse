@@ -8,7 +8,7 @@ use crate::seguranca::nivel;
 use crate::servidor::config::{self, Config, Deteccao, PASTA_PADRAO, ResultadoTeste};
 
 /// `config.json` na pasta de dados do app (fora do repositório e da pasta do servidor).
-fn arquivo(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn arquivo(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
         .map(|pasta| pasta.join("config.json"))
@@ -68,7 +68,7 @@ fn raizes_java_modrinth() -> Vec<PathBuf> {
 
 /// Memória total do PC em MB (para limitar o Xmx).
 #[cfg(windows)]
-fn ram_total_mb() -> u32 {
+pub fn ram_total_mb() -> u32 {
     #[repr(C)]
     struct MemoryStatusEx {
         dw_length: u32,
@@ -107,7 +107,7 @@ fn ram_total_mb() -> u32 {
 
 /// Memória total do PC em MB (para limitar o Xmx).
 #[cfg(not(windows))]
-fn ram_total_mb() -> u32 {
+pub fn ram_total_mb() -> u32 {
     std::fs::read_to_string("/proc/meminfo")
         .ok()
         .and_then(|texto| ler_meminfo(&texto))
