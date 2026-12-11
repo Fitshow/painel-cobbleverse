@@ -9,3 +9,4 @@ pub mod jogadores;
 pub mod log;
 pub mod rede;
 pub mod servidor;
+pub mod teleporte_itens;

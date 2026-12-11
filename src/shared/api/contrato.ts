@@ -2,12 +2,14 @@ import type {
   Acao,
   AcaoJogador,
   ConfigPainel,
+  DestinoTeleporte,
   EnderecosRede,
   EventoLog,
   Eventos,
   LinhaLog,
   ListasJogadores,
   Nivel,
+  PreviaComando,
   NomeEvento,
   Propriedades,
   ResultadoTesteConfig,
@@ -68,6 +70,14 @@ export interface Backend {
   acaoJogador(acao: AcaoJogador, jogador: string, motivo?: string): Promise<string>
   /** `definir_whitelist` (A): liga ou desliga a whitelist. */
   definirWhitelist(ligada: boolean): Promise<string>
+  /** `previa_teleporte`: comando que o modal Teleportar mostra. */
+  previaTeleporte(jogador: string, destino: DestinoTeleporte): Promise<PreviaComando>
+  /** `teleportar` (A): envia o mesmo comando da prévia. */
+  teleportar(jogador: string, destino: DestinoTeleporte): Promise<string>
+  /** `previa_dar_item`: comando, pilha e espaços que o modal Dar item mostra. */
+  previaDarItem(jogador: string, item: string, quantidade: number): Promise<PreviaComando>
+  /** `dar_item` (A): dá um item do catálogo (1 a 2304). */
+  darItem(jogador: string, item: string, quantidade: number): Promise<string>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

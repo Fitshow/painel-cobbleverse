@@ -83,7 +83,11 @@ pub fn run() {
             comandos::catalogo::catalogo,
             comandos::jogadores::listas_jogadores,
             comandos::jogadores::acao_jogador,
-            comandos::jogadores::definir_whitelist
+            comandos::jogadores::definir_whitelist,
+            comandos::teleporte_itens::previa_teleporte,
+            comandos::teleporte_itens::teleportar,
+            comandos::teleporte_itens::previa_dar_item,
+            comandos::teleporte_itens::dar_item
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

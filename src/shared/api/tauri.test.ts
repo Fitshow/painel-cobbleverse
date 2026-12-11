@@ -91,6 +91,20 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(4, 'definir_whitelist', { ligada: true })
   })
 
+  it('chama teleporte e dar item com prévia', async () => {
+    vi.mocked(invoke).mockResolvedValue('ok')
+    const destino = { tipo: 'coordenadas', x: 1, y: 64, z: 3 } as const
+    await backend.previaTeleporte('Fitshow', destino)
+    await backend.teleportar('Fitshow', destino)
+    await backend.previaDarItem('Fitshow', 'minecraft:shears', 36)
+    await backend.darItem('Fitshow', 'minecraft:shears', 36)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'previa_teleporte', { jogador: 'Fitshow', destino })
+    expect(invoke).toHaveBeenNthCalledWith(2, 'teleportar', { jogador: 'Fitshow', destino })
+    const item = { jogador: 'Fitshow', item: 'minecraft:shears', quantidade: 36 }
+    expect(invoke).toHaveBeenNthCalledWith(3, 'previa_dar_item', item)
+    expect(invoke).toHaveBeenNthCalledWith(4, 'dar_item', item)
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

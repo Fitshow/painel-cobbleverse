@@ -126,6 +126,10 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 `listas_jogadores` (V) lê `whitelist.json`, `ops.json` e `banned-players.json` só para mostrar (arquivo ausente ou vazio dá lista vazia; corrompido dá erro; nomes fora da regra do Minecraft ficam de fora). Toda mudança vai por comando do servidor, para ele ficar em sincronia com os arquivos: `acao_jogador` (A: `whitelist_adicionar`, `whitelist_remover`, `op`, `deop`, `kick`, `ban`, `pardon`) e `definir_whitelist` (A: `whitelist on|off`), com nome validado por `NomeJogador` e motivo por `TextoLivre` (até 200 caracteres), montados pelos construtores de `servidor::comando` e enviados pelo mesmo caminho do console.
 
+### Teleportar e dar item (`servidor::itens` e `comandos::teleporte_itens`)
+
+Cada ação tem uma prévia (V) e o envio (A), que montam o comando pelos mesmos construtores, então o comando enviado é igual ao que o modal mostra. `teleportar` aceita outro jogador ou coordenadas dentro do mundo (x e z até ±30.000.000, y de −64 a 320). `dar_item` só aceita item que está no catálogo de itens (#36) e quantidade de 1 a 2304 (o inventário inteiro); a prévia diz quanto o item empilha (1, 16 ou 64, por regras do nome do id, porque o tamanho da pilha não fica nos arquivos dos mods) e quantos espaços ocupa, avisando quando passa dos 36 espaços. Nomes passam por `NomeJogador`, então seletores como `@a` e `@e` são recusados.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

@@ -28,6 +28,10 @@ export function criarBackendIndisponivel(): Backend {
     listasJogadores: falhar,
     acaoJogador: falhar,
     definirWhitelist: falhar,
+    previaTeleporte: falhar,
+    teleportar: falhar,
+    previaDarItem: falhar,
+    darItem: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

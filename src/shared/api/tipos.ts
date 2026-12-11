@@ -26,6 +26,20 @@ export interface ListasJogadores {
 export type AcaoJogador =
   'whitelist_adicionar' | 'whitelist_remover' | 'op' | 'deop' | 'kick' | 'ban' | 'pardon'
 
+/** Destino do teleporte (`comandos::teleporte_itens::Destino` no Rust). */
+export type DestinoTeleporte =
+  { tipo: 'jogador'; nome: string } | { tipo: 'coordenadas'; x: number; y: number; z: number }
+
+/** O que os modais Teleportar e Dar item mostram antes de enviar. */
+export interface PreviaComando {
+  /** Comando exato que será enviado. */
+  comando: string
+  pilha: number | null
+  espacos: number | null
+  /** Mais espaços que o inventário tem: o que sobrar cai no chão. */
+  passaDoInventario: boolean
+}
+
 /** Tipos de id do catálogo do autocompletar (`servidor::catalogo::TipoCatalogo` no Rust). */
 export type TipoCatalogo = 'item' | 'bioma' | 'estrutura'
 
