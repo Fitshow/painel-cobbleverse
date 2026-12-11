@@ -1,0 +1,74 @@
+.inicio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inicio-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.inicio-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
+  gap: var(--space-4);
+}
+
+.inicio-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.inicio-jogadores {
+  flex: 3 1 40rem;
+  min-width: 0;
+}
+
+.inicio-lateral {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inicio-historico {
+  flex: 1 1 auto;
+}
+
+.inicio-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.inicio-filtros > .input {
+  flex: 1 1 12.5rem;
+  max-width: 17.5rem;
+}
+
+.inicio-dimensoes {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.inicio-ordem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.inicio-jogador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -108,7 +108,7 @@ describe('rotas', () => {
     await screen.findByRole('heading', { level: 1, name: 'Início' }, ESPERA)
     expect(screen.getByText('Servidor')).toBeInTheDocument()
     expect(screen.getByText('Manutenção')).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(10)
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(10)
   })
 
   it('continua funcionando se a janela nativa recusar o título', async () => {
