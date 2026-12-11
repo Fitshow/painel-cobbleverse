@@ -6,6 +6,7 @@ import { Button, Field, Input, Modal, Select, useAcao } from '@/shared/ui'
 import type { AcoesJogador } from './acoes'
 import { destinoDasCoordenadas, erroCoordenada, type Eixo, type TextosCoordenadas } from './regras'
 import { TituloModal } from './TituloModal'
+import { tituloDaAcao } from './titulos'
 import { usePrevia } from './usePrevia'
 
 type Modo = 'jogador' | 'coordenadas'
@@ -62,7 +63,7 @@ export function ModalTeleportar({ jogador, outros, acoes, aoFechar }: ModalTelep
   return (
     <Modal
       aberto
-      titulo={<TituloModal jogador={jogador}>Teleportar {jogador}</TituloModal>}
+      titulo={<TituloModal jogador={jogador}>{tituloDaAcao('teleportar', jogador)}</TituloModal>}
       aoFechar={aoFechar}
       travado={acao.carregando}
       acoes={

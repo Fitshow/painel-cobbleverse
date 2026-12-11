@@ -5,6 +5,7 @@ import { Autocomplete, Badge, Button, Field, Input, Modal, useAcao } from '@/sha
 import type { AcoesJogador } from './acoes'
 import { avisoInventario, erroQuantidade } from './regras'
 import { TituloModal } from './TituloModal'
+import { tituloDaAcao } from './titulos'
 import { usePrevia } from './usePrevia'
 
 /** Espera depois da última tecla antes de conferir o item no backend. */
@@ -60,7 +61,7 @@ export function ModalDarItem({ jogador, acoes, aoFechar }: ModalDarItemProps) {
   return (
     <Modal
       aberto
-      titulo={<TituloModal jogador={jogador}>Dar item a {jogador}</TituloModal>}
+      titulo={<TituloModal jogador={jogador}>{tituloDaAcao('dar_item', jogador)}</TituloModal>}
       aoFechar={aoFechar}
       travado={acao.carregando}
       acoes={

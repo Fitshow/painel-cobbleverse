@@ -6,6 +6,7 @@ import { ProvedorToasts } from '@/shared/ui'
 import { maliciosas } from '@/test/maliciosas'
 
 import type { AcoesJogador } from './acoes'
+import { ModalBan, ModalKick } from './ModaisKickBan'
 import { ModalDarItem } from './ModalDarItem'
 import { ModalTeleportar } from './ModalTeleportar'
 import { avisoInventario, destinoDasCoordenadas, erroCoordenada, erroQuantidade } from './regras'
@@ -37,6 +38,7 @@ function criarAcoes(extra: Partial<AcoesJogador> = {}): AcoesJogador {
     previaDarItem: vi.fn(async (j: string, i: string, q: number) => previaGive(j, i, q)),
     darItem: vi.fn(async () => 'ok'),
     itens: vi.fn(async () => ITENS),
+    acaoJogador: vi.fn(async () => 'ok'),
     ...extra,
   }
 }
@@ -339,5 +341,144 @@ describe('ModalDarItem', () => {
     expect(within(modal).queryByRole('img')).toBeNull()
     expect(modal.querySelector('script, img[src="x"]')).toBeNull()
     expect(acoes.darItem).not.toHaveBeenCalled()
+  })
+})
+
+function montarKickBan(
+  Modal: typeof ModalKick,
+  jogador = 'Fitshow',
+  extra: Partial<AcoesJogador> = {},
+) {
+  const acoes = criarAcoes(extra)
+  const aoFechar = vi.fn()
+  const aoConcluir = vi.fn()
+  render(
+    <ProvedorToasts>
+      <Modal jogador={jogador} acoes={acoes} aoFechar={aoFechar} aoConcluir={aoConcluir} />
+    </ProvedorToasts>,
+  )
+  return { acoes, aoFechar, aoConcluir }
+}
+
+describe('ModalKick', () => {
+  it('explica com o nome do jogador e envia o motivo', async () => {
+    const usuario = userEvent.setup()
+    const { acoes, aoFechar, aoConcluir } = montarKickBan(ModalKick)
+    expect(screen.getByRole('heading', { name: 'Expulsar Fitshow?' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fitshow será desconectado do servidor agora. Ele pode entrar de novo logo em seguida.',
+      ),
+    ).toBeInTheDocument()
+    await usuario.type(
+      screen.getByLabelText('Motivo (opcional, aparece para o jogador)'),
+      '  reinício em 1 minuto ',
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
+    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fitshow', 'reinício em 1 minuto')
+    await waitFor(() => expect(aoFechar).toHaveBeenCalled())
+    expect(aoConcluir).toHaveBeenCalledWith('reinício em 1 minuto')
+    expect(await screen.findByText('Fitshow foi expulso.')).toBeInTheDocument()
+  })
+
+  it('sem motivo, não manda motivo', async () => {
+    const usuario = userEvent.setup()
+    const { acoes, aoConcluir } = montarKickBan(ModalKick)
+    await usuario.type(screen.getByLabelText(/^Motivo/), '   ')
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
+    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fitshow', undefined)
+    await waitFor(() => expect(aoConcluir).toHaveBeenCalledWith(null))
+  })
+
+  it('se o backend recusar, o modal continua aberto com o erro', async () => {
+    const usuario = userEvent.setup()
+    const { aoFechar, aoConcluir } = montarKickBan(ModalKick, 'Fitshow', {
+      acaoJogador: vi.fn(async () => {
+        throw new ErroApi('backend', 'O motivo tem caracteres não permitidos.')
+      }),
+    })
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O motivo tem caracteres não permitidos.',
+    )
+    expect(aoFechar).not.toHaveBeenCalled()
+    expect(aoConcluir).not.toHaveBeenCalled()
+  })
+
+  it('o motivo tem o mesmo limite do Rust', () => {
+    montarKickBan(ModalKick)
+    expect(screen.getByLabelText(/^Motivo/)).toHaveAttribute('maxLength', '200')
+  })
+})
+
+describe('ModalBan', () => {
+  it('explica com o nome do jogador e envia o motivo depois do CONFIRMAR', async () => {
+    const usuario = userEvent.setup()
+    const { acoes, aoFechar, aoConcluir } = montarKickBan(ModalBan)
+    expect(screen.getByRole('heading', { name: 'Banir Fitshow?' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Fitshow será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.',
+      ),
+    ).toBeInTheDocument()
+    await usuario.type(screen.getByLabelText('Motivo'), 'destruiu a base de outro jogador')
+    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
+    await usuario.click(screen.getByRole('button', { name: 'Banir Fitshow' }))
+    expect(acoes.acaoJogador).toHaveBeenCalledWith(
+      'ban',
+      'Fitshow',
+      'destruiu a base de outro jogador',
+    )
+    await waitFor(() => expect(aoFechar).toHaveBeenCalled())
+    expect(aoConcluir).toHaveBeenCalledWith('destruiu a base de outro jogador')
+  })
+
+  it('segurança: não chama o backend sem CONFIRMAR exato', async () => {
+    const usuario = userEvent.setup()
+    const { acoes } = montarKickBan(ModalBan)
+    const campo = screen.getByLabelText(/Digite CONFIRMAR/)
+    for (const texto of [
+      '',
+      'confirmar',
+      'Confirmar',
+      'CONFIRMAR ',
+      ' CONFIRMAR',
+      'CONFIRMA',
+      'CONFIRMAR!',
+    ]) {
+      await usuario.clear(campo)
+      if (texto) await usuario.type(campo, texto)
+      const botao = screen.getByRole('button', { name: 'Banir Fitshow' })
+      expect(botao, texto).toBeDisabled()
+      await usuario.click(botao)
+    }
+    expect(acoes.acaoJogador).not.toHaveBeenCalled()
+  })
+
+  it('segurança: Enter no campo não confirma', async () => {
+    const usuario = userEvent.setup()
+    const { acoes } = montarKickBan(ModalBan)
+    await usuario.type(screen.getByLabelText('Motivo'), 'grief{Enter}')
+    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR{Enter}')
+    expect(acoes.acaoJogador).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Banir Fitshow' })).toBeEnabled()
+  })
+
+  it('segurança: nome e motivo vindos de fora aparecem como texto', async () => {
+    const usuario = userEvent.setup()
+    const nome = maliciosas('textoServidor')[1]
+    const { acoes } = montarKickBan(ModalBan, nome)
+    expect(screen.getByRole('heading', { name: `Banir ${nome}?` })).toBeInTheDocument()
+    expect(document.querySelector('.modal img[src="x"]')).toBeNull()
+    const motivo = maliciosas('textoServidor')[0]
+    await usuario.type(
+      screen.getByLabelText('Motivo'),
+      motivo.replace(/[{[]/g, (c) => c + c),
+    )
+    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
+    await usuario.click(screen.getByRole('button', { name: `Banir ${nome}` }))
+    // O texto vai como está; o Rust valida nome e motivo antes de montar o comando.
+    expect(acoes.acaoJogador).toHaveBeenCalledWith('ban', nome, motivo)
+    expect(document.querySelector('script')).toBeNull()
   })
 })
