@@ -441,3 +441,41 @@ describe('relatório do Spark no modo simulado', () => {
     expect((await backend.gerarRelatorioSpark()).estado).toBe('emAndamento')
   })
 })
+
+describe('backups no modo simulado', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('lista, mede, apaga e abre a pasta', async () => {
+    const backend = criarBackendSimulado()
+    const lista = await backend.listarBackups()
+    expect(lista).toHaveLength(12)
+    const espaco = await backend.espacoBackups()
+    expect(espaco.usadoBytes).toBe(lista.reduce((s, b) => s + b.tamanhoBytes, 0))
+    expect(espaco.poucoEspaco).toBe(false)
+    await backend.apagarBackup(lista[0].arquivo)
+    expect(await backend.listarBackups()).toHaveLength(11)
+    await expect(backend.apagarBackup('../server.properties')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.abrirPastaBackups()).resolves.toBeUndefined()
+  })
+
+  it('faz backup só online, com comentário validado, e acompanha até concluir', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
+    const backend = criarBackendSimulado()
+    expect(await backend.estadoBackup()).toEqual({ estado: 'ocioso' })
+    await expect(backend.fazerBackup()).rejects.toBeInstanceOf(ErroApi)
+    await backend.iniciarServidor()
+    for (const comentario of ['evento; stop', '#oi', 'a'.repeat(33), 'çã']) {
+      await expect(backend.fazerBackup(comentario)).rejects.toThrow(/Comentário inválido/)
+    }
+    expect((await backend.fazerBackup(' antes do evento ')).estado).toBe('emAndamento')
+    await expect(backend.fazerBackup()).rejects.toThrow(/em andamento/)
+    vi.setSystemTime(new Date('2026-12-11T12:00:05Z'))
+    expect((await backend.estadoBackup()).estado).toBe('concluido')
+    const [novo] = await backend.listarBackups()
+    expect(novo).toMatchObject({ nome: 'antes do evento', origem: 'manual' })
+    expect(novo.arquivo).toBe('2026-12-11_12.00.05#antes do evento.zip')
+    expect(await backend.listarBackups()).toHaveLength(13)
+    expect((await backend.fazerBackup()).estado).toBe('emAndamento')
+  })
+})

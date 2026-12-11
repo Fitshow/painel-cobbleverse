@@ -116,6 +116,22 @@ export interface Backup {
   tamanhoBytes: number
 }
 
+/** Espaço do disco e dos backups (`servidor::backups::EspacoBackups` no Rust). */
+export interface EspacoBackups {
+  livreBytes: number | null
+  totalBytes: number | null
+  usadoBytes: number
+  /** Menos de 10 GB livres. */
+  poucoEspaco: boolean
+}
+
+/** Backup pedido pelo painel (`servidor::backups::EstadoBackup` no Rust). */
+export type EstadoBackup =
+  | { estado: 'ocioso' }
+  | { estado: 'emAndamento'; desde: number }
+  | { estado: 'concluido'; em: number }
+  | { estado: 'erro'; mensagem: string }
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

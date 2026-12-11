@@ -132,7 +132,7 @@ fn ler_vmrss(status: &str) -> Option<u64> {
 
 /// Espaço livre e total do disco onde está a pasta (como o Explorador mostra).
 #[cfg(windows)]
-fn disco(pasta: &Path) -> Option<(u64, u64)> {
+pub fn disco(pasta: &Path) -> Option<(u64, u64)> {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -157,7 +157,7 @@ fn disco(pasta: &Path) -> Option<(u64, u64)> {
 
 /// Fora do Windows o disco não é medido (o painel roda no PC Windows do servidor).
 #[cfg(not(windows))]
-fn disco(_pasta: &Path) -> Option<(u64, u64)> {
+pub fn disco(_pasta: &Path) -> Option<(u64, u64)> {
     None
 }
 

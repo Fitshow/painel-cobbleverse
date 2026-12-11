@@ -136,6 +136,26 @@ describe('criarBackendTauri', () => {
     })
   })
 
+  it('pede, faz, acompanha, apaga e abre os backups', async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined)
+    await backend.listarBackups()
+    await backend.espacoBackups()
+    await backend.fazerBackup('antes do evento')
+    await backend.fazerBackup()
+    await backend.estadoBackup()
+    await backend.apagarBackup('2026-12-10_18.00.00.zip')
+    await backend.abrirPastaBackups()
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ['listar_backups', {}],
+      ['espaco_backups', {}],
+      ['fazer_backup', { comentario: 'antes do evento' }],
+      ['fazer_backup', { comentario: null }],
+      ['estado_backup', {}],
+      ['apagar_backup', { arquivo: '2026-12-10_18.00.00.zip' }],
+      ['abrir_pasta_backups', {}],
+    ])
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

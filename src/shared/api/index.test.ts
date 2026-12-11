@@ -49,6 +49,12 @@ describe('escolherBackend', () => {
     await expect(backend.gerarRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.estadoRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.abrirRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.listarBackups()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.espacoBackups()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.fazerBackup()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.estadoBackup()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.apagarBackup('x.zip')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.abrirPastaBackups()).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

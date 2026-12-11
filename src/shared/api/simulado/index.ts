@@ -8,7 +8,9 @@ import type {
   Eventos,
   NomeEvento,
   ListasJogadores,
+  Backup,
   DestinoTeleporte,
+  EstadoBackup,
   EstadoRelatorioSpark,
   PreviaComando,
   PeriodoMetricas,
@@ -17,6 +19,7 @@ import type {
   SerieMetricas,
 } from '../tipos'
 import {
+  backupsExemplo,
   catalogoExemplo,
   configExemplo,
   historicoExemplo,
@@ -204,6 +207,11 @@ function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
   return { pontos, marcadores: marcadores.map((m) => ({ ...m })) }
 }
 
+/** O backup simulado leva 5 s. */
+const DURACAO_BACKUP_S = 5
+/** Mesma regra de `servidor::backups::validar_comentario` no Rust. */
+const COMENTARIO_BACKUP = /^[A-Za-z0-9 _-]{1,32}$/
+
 /** Duração do perfil simulado, como o `--timeout 30` do Rust. */
 const DURACAO_SPARK_S = 30
 
@@ -218,6 +226,32 @@ export function criarBackendSimulado(): BackendSimulado {
   const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
   let estado: EstadoServidor = 'desligado'
   let sparkDesde: number | null = null
+  let backups: Backup[] = backupsExemplo.map((b) => ({ ...b }))
+  let backupManual: { desde: number; comentario: string | null; pronto: boolean } | null = null
+  const estadoBackup = (): EstadoBackup => {
+    if (!backupManual) return { estado: 'ocioso' }
+    const agora = Math.floor(Date.now() / 1000)
+    if (agora - backupManual.desde < DURACAO_BACKUP_S) {
+      return { estado: 'emAndamento', desde: backupManual.desde }
+    }
+    const em = backupManual.desde + DURACAO_BACKUP_S
+    if (!backupManual.pronto) {
+      backupManual.pronto = true
+      const criadoEm = new Date(em * 1000).toISOString()
+      const sufixo = backupManual.comentario ? `#${backupManual.comentario}` : ''
+      backups = [
+        {
+          arquivo: `${criadoEm.slice(0, 10)}_${criadoEm.slice(11, 19).replaceAll(':', '.')}${sufixo}.zip`,
+          criadoEm,
+          nome: backupManual.comentario,
+          origem: backupManual.comentario ? 'manual' : 'automatico',
+          tamanhoBytes: 1_450_000_000,
+        },
+        ...backups,
+      ]
+    }
+    return { estado: 'concluido', em }
+  }
   const relatorioSpark = (): EstadoRelatorioSpark => {
     if (sparkDesde === null) return { estado: 'ocioso' }
     const agora = Math.floor(Date.now() / 1000)
@@ -364,6 +398,45 @@ export function criarBackendSimulado(): BackendSimulado {
       return relatorioSpark()
     },
     estadoRelatorioSpark: async () => relatorioSpark(),
+    listarBackups: async () => backups.map((b) => ({ ...b })),
+    espacoBackups: async () => ({
+      livreBytes: 120 * 1024 ** 3,
+      totalBytes: 500 * 1024 ** 3,
+      usadoBytes: backups.reduce((soma, b) => soma + b.tamanhoBytes, 0),
+      poucoEspaco: false,
+    }),
+    fazerBackup: async (comentario) => {
+      const limpo = comentario?.trim() ?? ''
+      if (limpo && !COMENTARIO_BACKUP.test(limpo)) {
+        throw new ErroApi(
+          'backend',
+          'Comentário inválido: use até 32 letras sem acento, números, espaço, _ ou -.',
+        )
+      }
+      if (estado !== 'online') {
+        throw new ErroApi(
+          'backend',
+          'O servidor não foi iniciado pelo painel e o RCON está desligado.',
+        )
+      }
+      if (estadoBackup().estado === 'emAndamento') {
+        throw new ErroApi('backend', 'Já há um backup em andamento. Espere ele terminar.')
+      }
+      backupManual = {
+        desde: Math.floor(Date.now() / 1000),
+        comentario: limpo || null,
+        pronto: false,
+      }
+      return estadoBackup()
+    },
+    estadoBackup: async () => estadoBackup(),
+    apagarBackup: async (arquivo) => {
+      if (!backups.some((b) => b.arquivo === arquivo)) {
+        throw new ErroApi('backend', 'Escolha um arquivo de backup da lista.')
+      }
+      backups = backups.filter((b) => b.arquivo !== arquivo)
+    },
+    abrirPastaBackups: async () => {},
     abrirRelatorioSpark: async () => {
       const relatorio = relatorioSpark()
       if (relatorio.estado !== 'pronto' || !linkSparkValido(relatorio.link)) {
