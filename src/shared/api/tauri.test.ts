@@ -71,6 +71,12 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenCalledWith('enviar_comando', { comando: '/save-all' })
   })
 
+  it('pede o histórico de ações', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce([])
+    await expect(backend.listarHistorico(50)).resolves.toEqual([])
+    expect(invoke).toHaveBeenCalledWith('listar_historico', { limite: 50 })
+  })
+
   it('pede as linhas recentes do console', async () => {
     const linhas = [{ hora: '20:15:01', tipo: 'entrada', texto: 'Fitshow joined the game' }]
     vi.mocked(invoke).mockResolvedValueOnce(linhas)

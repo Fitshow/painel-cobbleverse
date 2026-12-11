@@ -5,6 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
 import type {
+  Acao,
   ConfigPainel,
   EventoLog,
   LinhaLog,
@@ -39,6 +40,7 @@ export function criarBackendTauri(): Backend {
     estadoServidor: () => chamar<StatusServidor>('estado_servidor', {}),
     linhasRecentes: (limite) => chamar<LinhaLog[]>('linhas_recentes', { limite }),
     enviarComando: (comando) => chamar<string>('enviar_comando', { comando }),
+    listarHistorico: (limite) => chamar<Acao[]>('listar_historico', { limite }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

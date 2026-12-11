@@ -8,6 +8,7 @@ use std::time::Duration;
 use tauri::{AppHandle, State};
 
 use crate::comandos::config::{arquivo, obter_em};
+use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
 use crate::servidor::comando::Comando;
 use crate::servidor::log::classificar;
@@ -64,13 +65,21 @@ pub async fn enviar_comando(
     comando: String,
 ) -> Result<String, String> {
     nivel::exigir("enviar_comando")?;
-    let comando = Comando::livre(&comando)?;
+    let comando = match Comando::livre(&comando) {
+        Ok(c) => c,
+        Err(erro) => {
+            let resultado = Err(erro);
+            registrar::<()>("enviar_comando", &resultado, "comando recusado");
+            return resultado.map(|()| String::new());
+        }
+    };
     let pasta = arquivo(&app)
         .ok()
         .map(|a| obter_em(&a).pasta_servidor)
         .filter(|p| !p.is_empty());
     let gerenciador = Arc::clone(&gerenciador);
-    tauri::async_runtime::spawn_blocking(move || {
+    let texto = comando.as_str().to_string();
+    let resultado = tauri::async_runtime::spawn_blocking(move || {
         enviar_com(
             &gerenciador,
             &comando,
@@ -79,7 +88,10 @@ pub async fn enviar_comando(
         )
     })
     .await
-    .map_err(|_| String::from("Não foi possível enviar o comando."))?
+    .map_err(|_| String::from("Não foi possível enviar o comando."))
+    .and_then(|r| r);
+    registrar("enviar_comando", &resultado, &texto);
+    resultado
 }
 
 #[cfg(test)]

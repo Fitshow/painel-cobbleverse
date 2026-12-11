@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::comandos::config::{arquivo, obter_em, ram_total_mb};
+use crate::comandos::historico::registrar;
 use crate::comandos::log::LogVivo;
 use crate::seguranca::nivel;
 use crate::servidor::config::{self, Config};
@@ -98,8 +99,10 @@ pub fn iniciar_servidor(
     gerenciador: State<'_, Arc<Gerenciador>>,
 ) -> Result<(), String> {
     nivel::exigir("iniciar_servidor")?;
-    let config = obter_em(&arquivo(&app)?);
-    iniciar_com(&gerenciador, &config, ram_total_mb())
+    let resultado =
+        arquivo(&app).and_then(|a| iniciar_com(&gerenciador, &obter_em(&a), ram_total_mb()));
+    registrar("iniciar_servidor", &resultado, "");
+    resultado
 }
 
 /// Envia `stop` e espera até 60 s. `false`: não parou a tempo (a tela oferece o Forçar).
@@ -107,9 +110,16 @@ pub fn iniciar_servidor(
 pub async fn parar_servidor(gerenciador: State<'_, Arc<Gerenciador>>) -> Result<bool, String> {
     nivel::exigir("parar_servidor")?;
     let gerenciador = Arc::clone(&gerenciador);
-    tauri::async_runtime::spawn_blocking(move || gerenciador.parar(ESPERA_PARAR))
+    let resultado = tauri::async_runtime::spawn_blocking(move || gerenciador.parar(ESPERA_PARAR))
         .await
-        .map_err(|_| String::from("Não foi possível parar o servidor."))?
+        .map_err(|_| String::from("Não foi possível parar o servidor."))
+        .and_then(|r| r);
+    let detalhe = match resultado {
+        Ok(false) => "não parou em 60 s",
+        _ => "",
+    };
+    registrar("parar_servidor", &resultado, detalhe);
+    resultado
 }
 
 /// Mata o processo do servidor; exige `confirmado`.
@@ -119,7 +129,9 @@ pub fn forcar_parada(
     confirmado: bool,
 ) -> Result<(), String> {
     nivel::exigir("forcar_parada")?;
-    gerenciador.forcar(confirmado)
+    let resultado = gerenciador.forcar(confirmado);
+    registrar("forcar_parada", &resultado, "");
+    resultado
 }
 
 /// Estado atual e tempo ligado.

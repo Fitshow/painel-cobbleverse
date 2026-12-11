@@ -6,10 +6,10 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Nível exigido por uma ação.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Nivel {
     /// Ver: só lê.
     V,
@@ -22,7 +22,7 @@ pub enum Nivel {
 /// Comando Tauri → nível. Comando novo entra aqui, ou o teste quebra.
 pub const NIVEIS: &[(&str, Nivel)] = &[
     ("ler_propriedades", Nivel::V),
-    ("validar_comando", Nivel::A),
+    ("validar_comando", Nivel::V),
     ("interpretar_linha_log", Nivel::V),
     ("obter_config", Nivel::V),
     ("salvar_config", Nivel::A),
@@ -34,6 +34,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("estado_servidor", Nivel::V),
     ("linhas_recentes", Nivel::V),
     ("enviar_comando", Nivel::A),
+    ("listar_historico", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -64,6 +65,19 @@ mod testes {
     const COMANDOS_SERVIDOR: &str = include_str!("../comandos/servidor.rs");
     const COMANDOS_LOG: &str = include_str!("../comandos/log.rs");
     const COMANDOS_CONSOLE: &str = include_str!("../comandos/console.rs");
+    const COMANDOS_HISTORICO: &str = include_str!("../comandos/historico.rs");
+
+    fn fontes() -> String {
+        [
+            LIB,
+            COMANDOS_CONFIG,
+            COMANDOS_SERVIDOR,
+            COMANDOS_LOG,
+            COMANDOS_CONSOLE,
+            COMANDOS_HISTORICO,
+        ]
+        .concat()
+    }
 
     /// Nomes dos comandos registrados no `generate_handler!` do `lib.rs`.
     fn comandos_registrados() -> Vec<String> {
@@ -102,11 +116,25 @@ mod testes {
 
     #[test]
     fn todo_comando_confere_o_proprio_nivel() {
-        let fontes =
-            format!("{LIB}{COMANDOS_CONFIG}{COMANDOS_SERVIDOR}{COMANDOS_LOG}{COMANDOS_CONSOLE}");
+        let fontes = fontes();
         for comando in comandos_registrados() {
             let chamada = format!("nivel::exigir(\"{comando}\")");
             assert!(fontes.contains(&chamada), "{comando} não chama {chamada}");
+        }
+    }
+
+    #[test]
+    fn todo_comando_que_age_vai_para_o_historico() {
+        let fontes = fontes();
+        for (nome, nivel) in NIVEIS {
+            if *nivel != Nivel::V {
+                let chamada = format!("registrar(\"{nome}\"");
+                let chamada_tipada = format!("registrar::<()>(\"{nome}\"");
+                assert!(
+                    fontes.contains(&chamada) || fontes.contains(&chamada_tipada),
+                    "{nome} é {nivel:?} e não registra no histórico"
+                );
+            }
         }
     }
 
@@ -133,8 +161,8 @@ mod testes {
             "mod",
             "console",
             "enviar_comando",
-            "validar_comando",
             "salvar",
+            "forcar",
         ];
         for (nome, nivel) in NIVEIS {
             if destrutivos.iter().any(|d| nome.contains(d)) {

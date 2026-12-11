@@ -30,6 +30,7 @@ describe('escolherBackend', () => {
     await expect(backend.estadoServidor()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.linhasRecentes(10)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.enviarComando('list')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.listarHistorico(10)).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

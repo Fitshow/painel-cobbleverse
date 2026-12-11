@@ -1,4 +1,5 @@
 import type {
+  Acao,
   ConfigPainel,
   EventoLog,
   Eventos,
@@ -48,6 +49,8 @@ export interface Backend {
    * iniciado pelo painel) ou pelo RCON em 127.0.0.1; devolve a resposta em texto.
    */
   enviarComando(comando: string): Promise<string>
+  /** `listar_historico`: últimas ações do painel (O e A), da mais nova para a mais antiga (1 a 1000). */
+  listarHistorico(limite: number): Promise<Acao[]>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

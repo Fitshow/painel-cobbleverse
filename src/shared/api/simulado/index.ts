@@ -10,6 +10,7 @@ import type {
 } from '../tipos'
 import {
   configExemplo,
+  historicoExemplo,
   jogadoresExemplo,
   logExemplo,
   MARCA_SIMULADO,
@@ -179,6 +180,10 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       if (nome === 'save-all') return 'Saved the game'
       return `Comando simulado: ${limpo}`
+    },
+    listarHistorico: async (limite) => {
+      const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 1000) : 1
+      return historicoExemplo.slice(0, n).map((acao) => ({ ...acao }))
     },
     linhasRecentes: async (limite) => {
       const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 5000) : 1
