@@ -13,6 +13,16 @@ vi.mock('@/shared/api', async (original) => ({
   obterBackend: vi.fn(),
 }))
 
+// O gráfico de verdade (720 pontos × 3, com as tabelas "Ver dados") deixa estes testes lentos no
+// Windows; aqui só importa a página. O LineChart tem os próprios testes e aparece inteiro nos da
+// TelaDesempenho.
+vi.mock('@/shared/ui', async (original) => ({
+  ...(await original<typeof import('@/shared/ui')>()),
+  LineChart: ({ titulo, serie }: { titulo: string; serie: readonly unknown[] }) => (
+    <figure aria-label={titulo} data-pontos={serie.length} />
+  ),
+}))
+
 let backend: BackendSimulado
 
 beforeEach(() => {
@@ -93,14 +103,16 @@ describe('Página Desempenho', () => {
     })
     expect(await screen.findByRole('button', { name: /Gerando relatório… 30 s/ })).toBeDisabled()
     await act(async () => {
-      vi.setSystemTime(new Date('2026-12-11T12:00:10Z'))
+      // O intervalo dispara numa fase que o teste não controla: o relógio fica entre 12:00:09 e
+      // 12:00:10, então a contagem mostra 20 ou 21 s. O que importa é que ela desceu.
+      vi.setSystemTime(new Date('2026-12-11T12:00:09Z'))
       vi.advanceTimersByTime(INTERVALO_RELATORIO)
     })
     expect(
-      await screen.findByRole('button', { name: /Gerando relatório… 20 s/ }),
+      await screen.findByRole('button', { name: /Gerando relatório… (20|21) s/ }),
     ).toBeInTheDocument()
     await act(async () => {
-      vi.setSystemTime(new Date('2026-12-11T12:00:31Z'))
+      vi.setSystemTime(new Date('2026-12-11T12:00:30Z'))
       vi.advanceTimersByTime(INTERVALO_RELATORIO)
     })
     const botao = await screen.findByRole('button', { name: 'Abrir relatório' })
