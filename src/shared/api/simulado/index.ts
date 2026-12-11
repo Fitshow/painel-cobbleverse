@@ -30,7 +30,12 @@ export interface BackendSimulado extends Backend {
 function normalizar(comando: string): string {
   const limpo = comando.replace(/^[\s/]+/, '').trimEnd()
   if (!limpo) throw new ErroApi('backend', 'Digite um comando.')
-  if ([...limpo].some((c) => (c.codePointAt(0) ?? 0) < 0x20 || c === '\u007f')) {
+  // Controle C0, DEL e controle C1 (0x80–0x9f), como `char::is_control` no Rust.
+  const controle = (c: string) => {
+    const ponto = c.codePointAt(0) ?? 0
+    return ponto < 0x20 || (ponto >= 0x7f && ponto <= 0x9f)
+  }
+  if ([...limpo].some(controle)) {
     throw new ErroApi(
       'backend',
       'O comando não pode ter quebras de linha nem caracteres de controle.',

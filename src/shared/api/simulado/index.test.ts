@@ -36,6 +36,8 @@ describe('criarBackendSimulado', () => {
     '   ',
     '/',
     '//',
+    'say oi\u0085stop',
+    'say oi\u009bstop',
     '/ / ',
     'say oi\nstop',
     'say oi\rstop',
