@@ -60,6 +60,10 @@ pub fn run() {
             let ouvir = Arc::clone(&relatorio);
             log.ao_receber(move |linha| ouvir.ver_linha(linha));
             app.manage(relatorio);
+            let backup = Arc::new(comandos::backups::BackupManual::default());
+            let ouvir_backup = Arc::clone(&backup);
+            log.ao_receber(move |linha| ouvir_backup.ver_linha(linha));
+            app.manage(backup);
             app.manage(gerenciador);
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
@@ -101,7 +105,13 @@ pub fn run() {
             comandos::metricas::serie_metricas,
             comandos::spark::gerar_relatorio_spark,
             comandos::spark::estado_relatorio_spark,
-            comandos::spark::abrir_relatorio_spark
+            comandos::spark::abrir_relatorio_spark,
+            comandos::backups::listar_backups,
+            comandos::backups::espaco_backups,
+            comandos::backups::fazer_backup,
+            comandos::backups::estado_backup,
+            comandos::backups::apagar_backup,
+            comandos::backups::abrir_pasta_backups
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

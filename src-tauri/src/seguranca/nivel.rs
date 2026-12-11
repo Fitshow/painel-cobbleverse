@@ -50,6 +50,12 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("gerar_relatorio_spark", Nivel::O),
     ("estado_relatorio_spark", Nivel::V),
     ("abrir_relatorio_spark", Nivel::V),
+    ("listar_backups", Nivel::V),
+    ("espaco_backups", Nivel::V),
+    ("fazer_backup", Nivel::O),
+    ("estado_backup", Nivel::V),
+    ("apagar_backup", Nivel::A),
+    ("abrir_pasta_backups", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -88,6 +94,7 @@ mod testes {
     const COMANDOS_TELEPORTE_ITENS: &str = include_str!("../comandos/teleporte_itens.rs");
     const COMANDOS_METRICAS: &str = include_str!("../comandos/metricas.rs");
     const COMANDOS_SPARK: &str = include_str!("../comandos/spark.rs");
+    const COMANDOS_BACKUPS: &str = include_str!("../comandos/backups.rs");
 
     fn fontes() -> String {
         [
@@ -104,6 +111,7 @@ mod testes {
             COMANDOS_TELEPORTE_ITENS,
             COMANDOS_METRICAS,
             COMANDOS_SPARK,
+            COMANDOS_BACKUPS,
         ]
         .concat()
     }

@@ -135,6 +135,12 @@ export const niveisExemplo: Record<string, Nivel> = {
   gerar_relatorio_spark: 'O',
   estado_relatorio_spark: 'V',
   abrir_relatorio_spark: 'V',
+  listar_backups: 'V',
+  espaco_backups: 'V',
+  fazer_backup: 'O',
+  estado_backup: 'V',
+  apagar_backup: 'A',
+  abrir_pasta_backups: 'V',
 }
 
 const GB = 1024 ** 3

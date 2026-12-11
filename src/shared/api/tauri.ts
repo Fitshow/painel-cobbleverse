@@ -8,9 +8,12 @@ import { conferirRelatorio } from './spark'
 import type {
   Acao,
   AcaoJogador,
+  Backup,
   ConfigPainel,
   DestinoTeleporte,
   EnderecosRede,
+  EspacoBackups,
+  EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
   LinhaLog,
@@ -72,6 +75,13 @@ export function criarBackendTauri(): Backend {
     gerarRelatorioSpark: async () =>
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('gerar_relatorio_spark', {})),
     abrirRelatorioSpark: () => chamar<void>('abrir_relatorio_spark', {}),
+    listarBackups: () => chamar<Backup[]>('listar_backups', {}),
+    espacoBackups: () => chamar<EspacoBackups>('espaco_backups', {}),
+    fazerBackup: (comentario?: string) =>
+      chamar<EstadoBackup>('fazer_backup', { comentario: comentario ?? null }),
+    estadoBackup: () => chamar<EstadoBackup>('estado_backup', {}),
+    apagarBackup: (arquivo: string) => chamar<void>('apagar_backup', { arquivo }),
+    abrirPastaBackups: () => chamar<void>('abrir_pasta_backups', {}),
     estadoRelatorioSpark: async () =>
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('estado_relatorio_spark', {})),
     darItem: (jogador: string, item: string, quantidade: number) =>

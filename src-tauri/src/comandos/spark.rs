@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::State;
 
 use crate::comandos::historico::registrar;
+use crate::comandos::sistema;
 use crate::seguranca::nivel;
 use crate::servidor::comando::Comando;
 use crate::servidor::processo::{Estado, Gerenciador};
@@ -93,27 +94,12 @@ pub fn link_para_abrir(estado: &EstadoRelatorio) -> Result<String, String> {
     }
 }
 
-/// Programa que abre um endereço no navegador padrão (sem passar por um shell).
-fn programa_navegador() -> &'static str {
-    if cfg!(windows) {
-        "explorer.exe"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    }
-}
-
 /// Abre o relatório pronto no navegador padrão.
 #[tauri::command]
 pub fn abrir_relatorio_spark(relatorio: State<'_, Arc<RelatorioSpark>>) -> Result<(), String> {
     nivel::exigir("abrir_relatorio_spark")?;
     let link = link_para_abrir(&relatorio.estado())?;
-    std::process::Command::new(programa_navegador())
-        .arg(&link)
-        .spawn()
-        .map(|_| ())
-        .map_err(|_| "Não foi possível abrir o navegador.".into())
+    sistema::abrir(link.as_ref())
 }
 
 #[cfg(test)]
@@ -172,7 +158,6 @@ mod testes {
         ] {
             assert!(link_para_abrir(&pronto(link)).is_err(), "{link}");
         }
-        assert!(!programa_navegador().is_empty());
     }
 
     #[cfg(unix)]

@@ -1,9 +1,12 @@
 import type {
   Acao,
   AcaoJogador,
+  Backup,
   ConfigPainel,
   DestinoTeleporte,
   EnderecosRede,
+  EspacoBackups,
+  EstadoBackup,
   EstadoRelatorioSpark,
   EventoLog,
   Eventos,
@@ -92,6 +95,18 @@ export interface Backend {
   estadoRelatorioSpark(): Promise<EstadoRelatorioSpark>
   /** `abrir_relatorio_spark`: abre no navegador o link do relatório pronto (o link fica no Rust). */
   abrirRelatorioSpark(): Promise<void>
+  /** `listar_backups`: backups do Textile Backup, do mais novo para o mais antigo. */
+  listarBackups(): Promise<Backup[]>
+  /** `espaco_backups`: disco livre e total, espaço dos backups e o aviso abaixo de 10 GB. */
+  espacoBackups(): Promise<EspacoBackups>
+  /** `fazer_backup` (O): `backup start [comentário]`; o fim chega por `estadoBackup`. */
+  fazerBackup(comentario?: string): Promise<EstadoBackup>
+  /** `estado_backup`: em andamento, concluído ou erro. */
+  estadoBackup(): Promise<EstadoBackup>
+  /** `apagar_backup` (A): apaga um arquivo da pasta de backups. */
+  apagarBackup(arquivo: string): Promise<void>
+  /** `abrir_pasta_backups`: abre a pasta de backups no Explorador. */
+  abrirPastaBackups(): Promise<void>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */
