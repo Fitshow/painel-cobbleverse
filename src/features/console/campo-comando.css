@@ -1,0 +1,19 @@
+.console-comando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.console-comando-linha {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.console-comando-linha > .input {
+  flex: 1 1 auto;
+}
+
+.console-resposta {
+  white-space: pre-wrap;
+  color: var(--text-muted);
+}

@@ -157,6 +157,28 @@ describe('página do Console', () => {
     expect(await screen.findByText('<Fitshow> chegou linha nova')).toBeInTheDocument()
   })
 
+  it('envia pelo campo: o comando aparece no log e a resposta embaixo', async () => {
+    const usuario = userEvent.setup()
+    act(() => backend.emitir('jogadores://mudou', []))
+    await backend.iniciarServidor()
+    render(<Pagina />)
+    await screen.findByText(/Done \(41\.512s\)/)
+    const campo = screen.getByLabelText('Comando')
+    await usuario.type(campo, 'save-all{Enter}')
+    expect(await screen.findByText('> save-all')).toBeInTheDocument()
+    expect(screen.getByText('Saved the game')).toBeInTheDocument()
+    await usuario.type(campo, 'give Vi')
+    act(() =>
+      backend.emitir('jogadores://mudou', [
+        { nome: 'ViviEluxy', sessaoMin: 1, dimensao: null, bioma: null, time: null, pingMs: null },
+      ]),
+    )
+    await usuario.keyboard('{Tab}')
+    expect(campo).toHaveValue('give ViviEluxy ')
+    await usuario.type(campo, 'cobblemon:po{Tab}')
+    expect(campo).toHaveValue('give ViviEluxy cobblemon:poke_ball ')
+  })
+
   it('backend fora do ar deixa o console vazio', async () => {
     vi.mocked(obterBackend).mockRejectedValue(new Error('sem backend'))
     render(<Pagina />)

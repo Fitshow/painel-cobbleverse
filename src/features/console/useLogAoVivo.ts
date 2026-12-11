@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { obterBackend, type LinhaLog } from '@/shared/api'
 
 /** Quantas linhas a tela guarda (as mesmas 5 mil do backend). */
 export const MAXIMO_LINHAS = 5000
 
+export interface LogAoVivo {
+  linhas: LinhaLog[]
+  /** Acrescenta uma linha só na tela (ex.: o comando que acabou de ser enviado). */
+  adicionar: (linha: LinhaLog) => void
+}
+
 /** Linhas do console: as recentes ao abrir e as novas pelo evento `log://linhas`. */
-export function useLogAoVivo(): LinhaLog[] {
+export function useLogAoVivo(): LogAoVivo {
   const [linhas, setLinhas] = useState<LinhaLog[]>([])
 
   useEffect(() => {
@@ -35,5 +41,9 @@ export function useLogAoVivo(): LinhaLog[] {
     }
   }, [])
 
-  return linhas
+  const adicionar = useCallback((linha: LinhaLog) => {
+    setLinhas((atuais) => [...atuais, linha].slice(-MAXIMO_LINHAS))
+  }, [])
+
+  return { linhas, adicionar }
 }
