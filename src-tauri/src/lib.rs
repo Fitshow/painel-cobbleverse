@@ -71,7 +71,8 @@ pub fn run() {
             comandos::servidor::parar_servidor,
             comandos::servidor::forcar_parada,
             comandos::servidor::estado_servidor,
-            comandos::log::linhas_recentes
+            comandos::log::linhas_recentes,
+            comandos::console::enviar_comando
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

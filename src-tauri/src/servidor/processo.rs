@@ -11,12 +11,14 @@ use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
+use super::comando::Comando;
 use super::log::{self, Evento};
 
 /// Quanto tempo o Parar espera o servidor desligar antes de oferecer o Forçar.
@@ -127,11 +129,15 @@ struct Interno {
     filho: Option<Child>,
     entrada: Option<ChildStdin>,
     online_desde: Option<Instant>,
+    /// Quem espera a resposta do comando enviado agora (as linhas da saída vão para cá).
+    resposta: Option<Sender<String>>,
 }
 
 /// Guarda o único processo do servidor.
 pub struct Gerenciador {
     interno: Mutex<Interno>,
+    /// Um comando por vez, para a resposta ficar ligada ao comando que a gerou.
+    envio: Mutex<()>,
     ouvinte: Box<dyn Ouvinte>,
 }
 
@@ -143,7 +149,9 @@ impl Gerenciador {
                 filho: None,
                 entrada: None,
                 online_desde: None,
+                resposta: None,
             }),
+            envio: Mutex::new(()),
             ouvinte,
         })
     }
@@ -217,8 +225,11 @@ impl Gerenciador {
             if let Some(saida) = saida {
                 for linha in BufReader::new(saida).lines().map_while(Result::ok) {
                     eu.ouvinte.linha(&linha);
+                    let mut interno = eu.travar();
+                    if let Some(resposta) = interno.resposta.as_ref() {
+                        let _ = resposta.send(linha.clone());
+                    }
                     if log::interpretar(&linha) == Some(Evento::Pronto) {
-                        let mut interno = eu.travar();
                         let _ = eu.mudar(&mut interno, Gatilho::Pronto);
                     }
                 }
@@ -236,6 +247,48 @@ impl Gerenciador {
         }
         interno.entrada = None;
         let _ = self.mudar(&mut interno, Gatilho::Saiu);
+    }
+
+    /// Envia um comando validado pela entrada do processo e junta as linhas que o servidor
+    /// escrever em seguida: espera até `espera` pela primeira e para depois de `silencio`
+    /// sem linha nova. Um comando por vez.
+    pub fn enviar(
+        &self,
+        comando: &Comando,
+        espera: Duration,
+        silencio: Duration,
+    ) -> Result<Vec<String>, String> {
+        let _um_por_vez = self.envio.lock().unwrap_or_else(|e| e.into_inner());
+        let (tx, rx) = mpsc::channel();
+        {
+            let mut interno = self.travar();
+            if !matches!(interno.estado, Estado::Iniciando | Estado::Online) {
+                return Err("O servidor não está ligado pelo painel.".into());
+            }
+            let linha = format!("{}\n", comando.as_str());
+            let enviado = interno.entrada.as_mut().is_some_and(|e| {
+                e.write_all(linha.as_bytes())
+                    .and_then(|()| e.flush())
+                    .is_ok()
+            });
+            if !enviado {
+                return Err("Não foi possível enviar o comando ao servidor.".into());
+            }
+            interno.resposta = Some(tx);
+        }
+        let limite = Instant::now() + espera;
+        let mut linhas = Vec::new();
+        let mut prazo = espera;
+        while let Ok(linha) = rx.recv_timeout(prazo) {
+            linhas.push(linha);
+            let falta = limite.saturating_duration_since(Instant::now());
+            if falta.is_zero() {
+                break;
+            }
+            prazo = silencio.min(falta);
+        }
+        self.travar().resposta = None;
+        Ok(linhas)
     }
 
     /// Envia `stop` e espera até `espera` o servidor desligar. Devolve `false` se não parou
@@ -531,6 +584,44 @@ done
                 pasta.canonicalize().unwrap().display()
             )));
             assert!(linhas.contains("Stopping the server"));
+            fs::remove_dir_all(pasta).unwrap();
+        }
+
+        const COM_COMANDOS: &str = r#"#!/bin/sh
+echo '[20:10:00] [Server thread/INFO]: Done (1.5s)! For help, type "help"'
+while read linha; do
+  case "$linha" in
+    stop) exit 0 ;;
+    list) echo '[20:12:00] [Server thread/INFO]: There are 1 of a max of 10 players online: Fitshow' ;;
+    save-all) echo '[20:12:01] [Server thread/INFO]: Saving the game (this may take a moment!)'; echo '[20:12:01] [Server thread/INFO]: Saved the game' ;;
+    *) echo "[20:12:02] [Server thread/INFO]: eco $linha" ;;
+  esac
+done
+"#;
+
+        #[test]
+        fn envia_comando_pela_entrada_e_junta_a_resposta() {
+            let pasta = temp("enviar");
+            let java = servidor_falso(&pasta, COM_COMANDOS);
+            let (g, _) = gerenciador();
+            let cmd = |t: &str| Comando::livre(t).unwrap();
+            let espera = Duration::from_secs(3);
+            let silencio = Duration::from_millis(200);
+            assert!(
+                g.enviar(&cmd("list"), espera, silencio).is_err(),
+                "desligado"
+            );
+            g.iniciar(&java, &[], &pasta, false).unwrap();
+            assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
+            let list = g.enviar(&cmd("list"), espera, silencio).unwrap();
+            assert_eq!(list.len(), 1);
+            assert!(list[0].contains("players online: Fitshow"));
+            let save = g.enviar(&cmd("save-all"), espera, silencio).unwrap();
+            assert_eq!(save.len(), 2);
+            assert!(save[1].contains("Saved the game"));
+            let say = g.enviar(&cmd("say a & b | c"), espera, silencio).unwrap();
+            assert!(say[0].ends_with("eco say a & b | c"));
+            assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
             fs::remove_dir_all(pasta).unwrap();
         }
 

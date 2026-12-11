@@ -102,6 +102,10 @@ O `Gerenciador` guarda um único processo do servidor e a máquina de estados De
 
 Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão, uma thread acompanha `logs/latest.log` a cada 250 ms (volta ao começo quando o arquivo é recriado ou fica menor; bytes inválidos em UTF-8 viram `�`). Cada linha passa por `log::classificar`: tira códigos de cor `§x`, sequências ANSI, caracteres de controle e invisíveis, corta em 4096 caracteres e classifica em `info`, `warn`, `error`, `chat`, `entrada`, `saida` ou `spawn`. HTML fica como texto. As últimas 5 mil linhas ficam guardadas (`linhas_recentes`) e vão ao front em lotes a cada 200 ms no evento `log://linhas`.
 
+### Console (`comandos::console` e `servidor::rcon`)
+
+`enviar_comando` (A) recebe o texto do console livre, passa por `Comando::livre` e envia pela entrada do processo quando o painel iniciou o servidor; a resposta são as linhas que o servidor escrever em seguida (até 5 s pela primeira, encerrada após 300 ms de silêncio, um comando por vez). Quando o servidor já rodava fora do painel, usa o RCON em `127.0.0.1` (`enable-rcon`, `rcon.port` e `rcon.password` lidos do `server.properties` só na hora do uso); a resposta é a do pacote com o mesmo id do comando. A senha nunca aparece em erro nem em resposta. Só `Comando` (normalizado ou construído pelos validadores) chega ao processo ou ao RCON. A configuração do RCON na rede Radmin está em [seguranca.md](seguranca.md#rcon-na-rede-radmin).
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

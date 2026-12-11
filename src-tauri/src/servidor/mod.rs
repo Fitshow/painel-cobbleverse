@@ -7,6 +7,7 @@ pub mod log;
 pub mod log_vivo;
 pub mod processo;
 pub mod propriedades;
+pub mod rcon;
 pub mod validacao;
 
 #[cfg(test)]

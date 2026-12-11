@@ -10,6 +10,7 @@ import type {
 } from '../tipos'
 import {
   configExemplo,
+  jogadoresExemplo,
   logExemplo,
   MARCA_SIMULADO,
   niveisExemplo,
@@ -30,7 +31,12 @@ export interface BackendSimulado extends Backend {
 function normalizar(comando: string): string {
   const limpo = comando.replace(/^[\s/]+/, '').trimEnd()
   if (!limpo) throw new ErroApi('backend', 'Digite um comando.')
-  if ([...limpo].some((c) => (c.codePointAt(0) ?? 0) < 0x20 || c === '\u007f')) {
+  // Controle C0, DEL e controle C1 (0x80–0x9f), como `char::is_control` no Rust.
+  const controle = (c: string) => {
+    const ponto = c.codePointAt(0) ?? 0
+    return ponto < 0x20 || (ponto >= 0x7f && ponto <= 0x9f)
+  }
+  if ([...limpo].some(controle)) {
     throw new ErroApi(
       'backend',
       'O comando não pode ter quebras de linha nem caracteres de controle.',
@@ -163,6 +169,16 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       if (estado !== 'parando') mudar('parando')
       mudar('desligado')
+    },
+    enviarComando: async (comando) => {
+      const limpo = normalizar(comando)
+      if (estado !== 'online') throw new ErroApi('backend', 'O servidor não está ligado.')
+      const [nome] = limpo.split(' ')
+      if (nome === 'list') {
+        return `There are ${jogadoresExemplo.length} of a max of 10 players online: ${jogadoresExemplo.map((j) => j.nome).join(', ')}`
+      }
+      if (nome === 'save-all') return 'Saved the game'
+      return `Comando simulado: ${limpo}`
     },
     linhasRecentes: async (limite) => {
       const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 5000) : 1
