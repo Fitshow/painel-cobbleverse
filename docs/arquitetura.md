@@ -116,7 +116,7 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 ### Resumo do Início (`servidor::resumo` e `comandos::inicio`)
 
-`resumo_inicio` (V) lê as versões dos arquivos do servidor, sem valor fixo no código: Minecraft pela maior pasta de versão em `versions/` (ou `libraries/net/minecraft/server/`), Fabric em `libraries/net/fabricmc/fabric-loader/` e COBBLEVERSE pelo `modpackVersion` do `config/bcc-common.toml` (ou `versionId` do `modrinth.index.json`); Java pelo `java -version` do Java configurado. Soma a pasta `backups` sem seguir links e acha o último backup pela data de modificação, tudo pela guarda de caminhos. A memória do processo é o conjunto de trabalho (`K32GetProcessMemoryInfo` no Windows, `VmRSS` nos outros) e o disco vem do `GetDiskFreeSpaceExW` (só no Windows). Os tamanhos vão em bytes para o front formatar.
+`resumo_inicio` (V) lê as versões dos arquivos do servidor, sem valor fixo no código: Minecraft pela maior pasta de versão em `versions/` (ou `libraries/net/minecraft/server/`), Fabric em `libraries/net/fabricmc/fabric-loader/` e COBBLEVERSE pelo `modpackVersion` do `config/bcc-common.toml` (ou `versionId` do `modrinth.index.json`); Java pelo `java -version` do Java configurado. Soma a pasta de backups do Textile sem seguir links e pega o backup mais recente da mesma listagem da tela de Backups (`servidor::backups`), tudo pela guarda de caminhos. A memória do processo é o conjunto de trabalho (`K32GetProcessMemoryInfo` no Windows, `VmRSS` nos outros) e o disco vem do `GetDiskFreeSpaceExW` (só no Windows). Os tamanhos vão em bytes para o front formatar.
 
 ### Catálogo do autocompletar (`servidor::catalogo` e `comandos::catalogo`)
 

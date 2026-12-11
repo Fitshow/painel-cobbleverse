@@ -7,7 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::seguranca::caminho::resolver_dentro;
-use crate::servidor::historico::iso8601;
+use crate::servidor::backups;
 
 /// Limite de entradas visitadas ao somar uma pasta (evita travar numa pasta gigante).
 pub const ENTRADAS_MAXIMAS: usize = 200_000;
@@ -23,12 +23,12 @@ pub struct Versoes {
     pub fabric: Option<String>,
 }
 
-/// Último backup da pasta `backups`.
+/// Último backup da pasta do Textile Backup.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UltimoBackup {
     pub nome: String,
-    /// Data-hora da última modificação, em ISO 8601 (UTC).
+    /// Data-hora do nome do arquivo (hora do PC) ou, sem data no nome, da modificação (UTC).
     pub quando: String,
     pub bytes: u64,
 }
@@ -62,28 +62,21 @@ pub fn tamanho_pasta(base: &Path, relativo: &str) -> Result<u64, String> {
     Ok(total)
 }
 
-/// O arquivo mais recente (por data de modificação) da pasta `backups`, sem descer em pastas.
+/// O backup mais recente da pasta do Textile Backup (a mesma da tela de Backups).
 pub fn ultimo_backup(base: &Path) -> Result<Option<UltimoBackup>, String> {
-    let pasta = resolver_dentro(base, "backups")?;
-    let Ok(entradas) = fs::read_dir(pasta) else {
-        return Ok(None);
-    };
-    let mais_novo = entradas
-        .flatten()
-        .filter_map(|e| {
-            let meta = e.path().symlink_metadata().ok()?;
-            if !meta.is_file() {
-                return None;
-            }
-            let nome = e.file_name().into_string().ok()?;
-            Some((meta.modified().ok()?, nome, meta.len()))
-        })
-        .max_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    Ok(mais_novo.map(|(quando, nome, bytes)| UltimoBackup {
-        nome,
-        quando: iso8601(quando),
-        bytes,
-    }))
+    Ok(backups::listar(base)?
+        .into_iter()
+        .next()
+        .map(|b| UltimoBackup {
+            nome: b.arquivo,
+            quando: b.criado_em,
+            bytes: b.tamanho_bytes,
+        }))
+}
+
+/// Quanto a pasta de backups do Textile ocupa.
+pub fn tamanho_backups(base: &Path) -> u64 {
+    tamanho_pasta(base, &backups::pasta_backups(base)).unwrap_or(0)
 }
 
 /// Lê as versões dos arquivos do servidor. O que não for achado fica `None`.
@@ -169,7 +162,6 @@ mod testes {
     use super::*;
     use crate::servidor::maliciosas::maliciosas;
     use std::path::PathBuf;
-    use std::time::{Duration, UNIX_EPOCH};
 
     struct Temp(PathBuf);
 
@@ -232,33 +224,41 @@ mod testes {
     }
 
     #[test]
-    fn ultimo_backup_e_o_mais_recente() {
+    fn ultimo_backup_e_o_mais_recente_da_pasta_do_textile() {
         let t = Temp::nova("ultimo");
         assert_eq!(ultimo_backup(&t.0), Ok(None));
-        t.arquivo("backups/antigo.zip", &[0; 3]);
-        t.arquivo("backups/novo.zip", &[0; 7]);
-        t.arquivo("backups/painel/x/y.txt", &[0; 1]);
-        let antigo = fs::File::options()
-            .write(true)
-            .open(t.0.join("backups/antigo.zip"))
-            .unwrap();
-        antigo
-            .set_modified(UNIX_EPOCH + Duration::from_secs(1_700_000_000))
-            .unwrap();
-        let novo = fs::File::options()
-            .write(true)
-            .open(t.0.join("backups/novo.zip"))
-            .unwrap();
-        novo.set_modified(UNIX_EPOCH + Duration::from_secs(1_796_865_825))
-            .unwrap();
+        t.arquivo("backup/2026-12-09_06.00.00.zip", &[0; 3]);
+        t.arquivo(
+            "backup/world/2026-12-10_18.00.00#antes do evento.zip",
+            &[0; 7],
+        );
+        t.arquivo(
+            "backups/painel/2026-12-11_00-00-00-000/server.properties",
+            &[0; 1],
+        );
+        t.arquivo("backups/2026-12-12_00.00.00.zip", &[0; 1]);
         assert_eq!(
             ultimo_backup(&t.0),
             Ok(Some(UltimoBackup {
-                nome: "novo.zip".into(),
-                quando: "2026-12-10T01:23:45.000Z".into(),
+                nome: "world/2026-12-10_18.00.00#antes do evento.zip".into(),
+                quando: "2026-12-10T18:00:00".into(),
                 bytes: 7,
             }))
         );
+        assert_eq!(tamanho_backups(&t.0), 10);
+    }
+
+    #[test]
+    fn segue_a_pasta_configurada_no_textile() {
+        let t = Temp::nova("ultimo-config");
+        t.arquivo(
+            backups::ARQUIVO_CONFIG,
+            b"{\n  \"backupDirectoryPath\": \"copias\"\n}\n",
+        );
+        t.arquivo("copias/2026-12-10_18.00.00.zip", &[0; 5]);
+        t.arquivo("backup/2026-12-11_18.00.00.zip", &[0; 9]);
+        assert_eq!(ultimo_backup(&t.0).unwrap().unwrap().bytes, 5);
+        assert_eq!(tamanho_backups(&t.0), 5);
     }
 
     #[test]
