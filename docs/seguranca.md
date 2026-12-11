@@ -69,6 +69,26 @@ Toda seta que entra no backend é não confiável. O front também não é: o Ru
 | R15 | **Dependência vulnerável**                                                                                                                                | `npm audit`, `cargo audit`, Dependabot, CodeQL e Clippy sem avisos em todo PR                                                                                                          | RNF-15         | #19                     | CI bloqueia o merge                                                                                                           |
 | R16 | **Segredo no repositório**                                                                                                                                | Só `.env.example` versionado; secret scanning e push protection ligados no GitHub                                                                                                      | RNF-14         | #77                     | Push protection do GitHub                                                                                                     |
 
+## RCON na rede Radmin
+
+O painel prefere mandar comandos pela entrada do processo; o RCON só é usado quando o servidor já rodava fora do painel, e o cliente só conecta em `127.0.0.1`. Se o RCON estiver ligado no `server.properties`:
+
+1. Use uma senha forte e só para isso. Para gerar uma no PowerShell:
+
+   ```powershell
+   -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+   ```
+
+   e grave em `rcon.password=` (o painel lê a senha só na hora de usar e nunca a mostra, registra ou devolve).
+
+2. Bloqueie a porta do RCON para outras máquinas (inclusive a rede Radmin) no Firewall do Windows, num PowerShell como administrador:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Bloquear RCON Minecraft" -Direction Inbound -Protocol TCP -LocalPort 25575 -RemoteAddress Any -Action Block
+   ```
+
+   O painel continua conectando, porque a conexão sai do próprio PC (`127.0.0.1`). Se trocar `rcon.port`, troque a porta na regra.
+
 ## Entradas maliciosas compartilhadas
 
 A lista fica em [`seguranca/entradas-maliciosas.json`](../seguranca/entradas-maliciosas.json) e é usada pelos testes do front ([`src/test/maliciosas.ts`](../src/test/maliciosas.ts)) e do Rust (`src-tauri/src/servidor/maliciosas.rs`). Cada lista diz o que precisa acontecer com **todos** os itens:

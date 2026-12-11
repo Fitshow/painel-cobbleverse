@@ -43,6 +43,11 @@ export interface Backend {
   estadoServidor(): Promise<StatusServidor>
   /** `linhas_recentes`: últimas linhas do console já classificadas (1 a 5000). */
   linhasRecentes(limite: number): Promise<LinhaLog[]>
+  /**
+   * `enviar_comando`: console livre. O Rust normaliza e envia pela entrada do processo (servidor
+   * iniciado pelo painel) ou pelo RCON em 127.0.0.1; devolve a resposta em texto.
+   */
+  enviarComando(comando: string): Promise<string>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

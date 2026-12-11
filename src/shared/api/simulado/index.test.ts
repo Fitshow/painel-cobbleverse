@@ -1,3 +1,4 @@
+import { maliciosas } from '@/test/maliciosas'
 import { jogadoresExemplo } from '@/test/fixtures'
 
 import libRs from '../../../../src-tauri/src/lib.rs?raw'
@@ -229,5 +230,24 @@ describe('log ao vivo no modo simulado', () => {
     expect(await backend.linhasRecentes(Number.NaN)).toHaveLength(1)
     duas[0].texto = 'mudado'
     expect((await backend.linhasRecentes(2))[0].texto).not.toBe('mudado')
+  })
+})
+
+describe('console no modo simulado', () => {
+  it('responde list, save-all e say com o servidor ligado', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.enviarComando('list')).rejects.toThrow('não está ligado')
+    await backend.iniciarServidor()
+    await expect(backend.enviarComando('/list')).resolves.toContain('players online')
+    await expect(backend.enviarComando('save-all')).resolves.toBe('Saved the game')
+    await expect(backend.enviarComando('say oi')).resolves.toBe('Comando simulado: say oi')
+  })
+
+  it('recusa comandos maliciosos antes de enviar', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    for (const comando of maliciosas('comandos')) {
+      await expect(backend.enviarComando(comando)).rejects.toBeInstanceOf(ErroApi)
+    }
   })
 })

@@ -33,6 +33,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("forcar_parada", Nivel::A),
     ("estado_servidor", Nivel::V),
     ("linhas_recentes", Nivel::V),
+    ("enviar_comando", Nivel::A),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -62,6 +63,7 @@ mod testes {
     const COMANDOS_CONFIG: &str = include_str!("../comandos/config.rs");
     const COMANDOS_SERVIDOR: &str = include_str!("../comandos/servidor.rs");
     const COMANDOS_LOG: &str = include_str!("../comandos/log.rs");
+    const COMANDOS_CONSOLE: &str = include_str!("../comandos/console.rs");
 
     /// Nomes dos comandos registrados no `generate_handler!` do `lib.rs`.
     fn comandos_registrados() -> Vec<String> {
@@ -100,7 +102,8 @@ mod testes {
 
     #[test]
     fn todo_comando_confere_o_proprio_nivel() {
-        let fontes = format!("{LIB}{COMANDOS_CONFIG}{COMANDOS_SERVIDOR}{COMANDOS_LOG}");
+        let fontes =
+            format!("{LIB}{COMANDOS_CONFIG}{COMANDOS_SERVIDOR}{COMANDOS_LOG}{COMANDOS_CONSOLE}");
         for comando in comandos_registrados() {
             let chamada = format!("nivel::exigir(\"{comando}\")");
             assert!(fontes.contains(&chamada), "{comando} não chama {chamada}");

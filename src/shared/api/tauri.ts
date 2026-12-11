@@ -38,6 +38,7 @@ export function criarBackendTauri(): Backend {
     forcarParada: (confirmado) => chamar<void>('forcar_parada', { confirmado }),
     estadoServidor: () => chamar<StatusServidor>('estado_servidor', {}),
     linhasRecentes: (limite) => chamar<LinhaLog[]>('linhas_recentes', { limite }),
+    enviarComando: (comando) => chamar<string>('enviar_comando', { comando }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)
