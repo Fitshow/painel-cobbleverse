@@ -6,10 +6,12 @@ import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
 import type {
   Acao,
+  AcaoJogador,
   ConfigPainel,
   EnderecosRede,
   EventoLog,
   LinhaLog,
+  ListasJogadores,
   Nivel,
   Propriedades,
   ResultadoTesteConfig,
@@ -47,6 +49,10 @@ export function criarBackendTauri(): Backend {
     enderecosRede: () => chamar<EnderecosRede>('enderecos_rede', {}),
     resumoInicio: () => chamar<ResumoInicio>('resumo_inicio', {}),
     catalogo: (tipo: TipoCatalogo) => chamar<string[]>('catalogo', { tipo }),
+    listasJogadores: () => chamar<ListasJogadores>('listas_jogadores', {}),
+    acaoJogador: (acao: AcaoJogador, jogador: string, motivo?: string) =>
+      chamar<string>('acao_jogador', { acao, jogador, motivo: motivo ?? null }),
+    definirWhitelist: (ligada: boolean) => chamar<string>('definir_whitelist', { ligada }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

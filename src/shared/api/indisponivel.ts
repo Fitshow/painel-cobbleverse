@@ -25,6 +25,9 @@ export function criarBackendIndisponivel(): Backend {
     enderecosRede: falhar,
     resumoInicio: falhar,
     catalogo: falhar,
+    listasJogadores: falhar,
+    acaoJogador: falhar,
+    definirWhitelist: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

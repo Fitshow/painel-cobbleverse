@@ -122,6 +122,10 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 `catalogo(tipo)` (V) devolve os ids de `item`, `bioma` ou `estrutura`. Os do Minecraft vêm de `generated/reports/registries.json` (gerado uma vez, na pasta do servidor, com `java -DbundlerMainClass=net.minecraft.data.Main -jar <jar do servidor> --reports`) e dos `data/minecraft/worldgen/...` dentro do .jar em `versions/`; os dos mods e datapacks, dos nomes das entradas dos .jar e .zip em `mods/` e `<mundo>/datapacks/` (e das pastas de datapack): `data/<ns>/worldgen/biome|structure/<id>.json` e `assets/<ns>/models/item/<id>.json`. Nada é descompactado: só o diretório central do zip é lido, com limite de 1 GB por arquivo, 32 MB de diretório e 200 mil entradas; zip64 e zip quebrado são pulados. Entradas com `..`, barra invertida ou caminho absoluto são ignoradas e todo id passa por `IdJogo::novo`. O catálogo fica em cache e é refeito quando a pasta do servidor ou a pasta `mods` mudam.
 
+### Listas de jogadores (`servidor::listas` e `comandos::jogadores`)
+
+`listas_jogadores` (V) lê `whitelist.json`, `ops.json` e `banned-players.json` só para mostrar (arquivo ausente ou vazio dá lista vazia; corrompido dá erro; nomes fora da regra do Minecraft ficam de fora). Toda mudança vai por comando do servidor, para ele ficar em sincronia com os arquivos: `acao_jogador` (A: `whitelist_adicionar`, `whitelist_remover`, `op`, `deop`, `kick`, `ban`, `pardon`) e `definir_whitelist` (A: `whitelist on|off`), com nome validado por `NomeJogador` e motivo por `TextoLivre` (até 200 caracteres), montados pelos construtores de `servidor::comando` e enviados pelo mesmo caminho do console.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

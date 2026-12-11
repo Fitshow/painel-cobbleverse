@@ -1,10 +1,12 @@
 import type {
   Acao,
+  AcaoJogador,
   ConfigPainel,
   EnderecosRede,
   EventoLog,
   Eventos,
   LinhaLog,
+  ListasJogadores,
   Nivel,
   NomeEvento,
   Propriedades,
@@ -60,6 +62,12 @@ export interface Backend {
   resumoInicio(): Promise<ResumoInicio>
   /** `catalogo`: ids de itens, biomas ou estruturas (Minecraft, mods e datapacks), em ordem. */
   catalogo(tipo: TipoCatalogo): Promise<string[]>
+  /** `listas_jogadores`: whitelist, OPs e banidos lidos dos arquivos do servidor. */
+  listasJogadores(): Promise<ListasJogadores>
+  /** `acao_jogador` (A): muda por comando do servidor, com nome e motivo validados no Rust. */
+  acaoJogador(acao: AcaoJogador, jogador: string, motivo?: string): Promise<string>
+  /** `definir_whitelist` (A): liga ou desliga a whitelist. */
+  definirWhitelist(ligada: boolean): Promise<string>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

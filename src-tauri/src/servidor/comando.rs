@@ -136,6 +136,11 @@ pub fn lista(acao: Lista, jogador: &NomeJogador) -> Result<Comando, String> {
     Comando::montar(&partes)
 }
 
+/// `whitelist on|off`: liga ou desliga a whitelist.
+pub fn whitelist_ligada(ligada: bool) -> Result<Comando, String> {
+    Comando::montar(&["whitelist", if ligada { "on" } else { "off" }])
+}
+
 /// `say <mensagem>`.
 pub fn say(mensagem: &TextoLivre) -> Result<Comando, String> {
     let mensagem = limitar(mensagem)?;
@@ -313,6 +318,12 @@ mod testes {
         );
         assert_eq!(lista(Lista::DarOp, &j).unwrap().as_str(), "op Fitshow");
         assert_eq!(lista(Lista::TirarOp, &j).unwrap().as_str(), "deop Fitshow");
+    }
+
+    #[test]
+    fn liga_e_desliga_a_whitelist() {
+        assert_eq!(whitelist_ligada(true).unwrap().as_str(), "whitelist on");
+        assert_eq!(whitelist_ligada(false).unwrap().as_str(), "whitelist off");
     }
 
     #[test]

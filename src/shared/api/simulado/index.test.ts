@@ -301,3 +301,43 @@ describe('catálogo no modo simulado', () => {
     await expect(backend.catalogo('__proto__' as never)).rejects.toBeInstanceOf(ErroApi)
   })
 })
+
+describe('listas de jogadores no modo simulado', () => {
+  it('muda as listas pelas ações e devolve cópias', async () => {
+    const backend = criarBackendSimulado()
+    await backend.acaoJogador('whitelist_adicionar', 'Fitshow')
+    await backend.acaoJogador('op', 'Fitshow')
+    await backend.acaoJogador('ban', 'Intruso', 'griefing')
+    await backend.acaoJogador('kick', 'ViviEluxy')
+    const listas = await backend.listasJogadores()
+    expect(listas.whitelist.map((j) => j.nome)).toEqual(['Fitshow'])
+    expect(listas.ops.map((j) => j.nome)).toEqual(['Fitshow'])
+    expect(listas.banidos).toEqual([{ nome: 'Intruso', motivo: 'griefing', desde: null }])
+    listas.ops.length = 0
+    expect((await backend.listasJogadores()).ops).toHaveLength(1)
+    await backend.acaoJogador('deop', 'Fitshow')
+    await backend.acaoJogador('whitelist_remover', 'Fitshow')
+    await backend.acaoJogador('pardon', 'Intruso')
+    expect(await backend.listasJogadores()).toEqual({ whitelist: [], ops: [], banidos: [] })
+    await expect(backend.definirWhitelist(true)).resolves.toContain('ligada')
+  })
+
+  it('recusa nomes, motivos e ações inválidos', async () => {
+    const backend = criarBackendSimulado()
+    for (const nome of [
+      'Fitshow\nstop',
+      '@a',
+      '@e[type=player]',
+      'Fit show',
+      ...maliciosas('nomesJogador'),
+    ]) {
+      await expect(backend.acaoJogador('ban', nome)).rejects.toBeInstanceOf(ErroApi)
+    }
+    await expect(backend.acaoJogador('ban', 'Fitshow', 'a\nop X')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('ban', 'Fitshow', '§k')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('ban', 'Fitshow', 'a'.repeat(201))).rejects.toBeInstanceOf(
+      ErroApi,
+    )
+    await expect(backend.acaoJogador('stop' as never, 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
+  })
+})

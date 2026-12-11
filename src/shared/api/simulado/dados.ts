@@ -123,6 +123,9 @@ export const niveisExemplo: Record<string, Nivel> = {
   enderecos_rede: 'V',
   resumo_inicio: 'V',
   catalogo: 'V',
+  listas_jogadores: 'V',
+  acao_jogador: 'A',
+  definir_whitelist: 'A',
 }
 
 const GB = 1024 ** 3

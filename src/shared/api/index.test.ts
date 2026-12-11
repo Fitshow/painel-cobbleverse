@@ -34,6 +34,9 @@ describe('escolherBackend', () => {
     await expect(backend.enderecosRede()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.resumoInicio()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.catalogo('item')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.listasJogadores()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('kick', 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.definirWhitelist(false)).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

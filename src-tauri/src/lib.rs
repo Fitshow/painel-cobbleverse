@@ -80,7 +80,10 @@ pub fn run() {
             comandos::historico::listar_historico,
             comandos::rede::enderecos_rede,
             comandos::inicio::resumo_inicio,
-            comandos::catalogo::catalogo
+            comandos::catalogo::catalogo,
+            comandos::jogadores::listas_jogadores,
+            comandos::jogadores::acao_jogador,
+            comandos::jogadores::definir_whitelist
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

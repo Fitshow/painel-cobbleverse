@@ -6,6 +6,7 @@ import type {
   EventoLog,
   Eventos,
   NomeEvento,
+  ListasJogadores,
   ResultadoTesteConfig,
 } from '../tipos'
 import {
@@ -125,6 +126,7 @@ export function criarBackendSimulado(): BackendSimulado {
     'jogadores://mudou': new Set(),
   }
   let config: ConfigPainel = { ...configExemplo }
+  const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
   let estado: EstadoServidor = 'desligado'
   let onlineDesde: number | null = null
   const mudar = (novo: EstadoServidor) => {
@@ -184,6 +186,57 @@ export function criarBackendSimulado(): BackendSimulado {
       return `Comando simulado: ${limpo}`
     },
     enderecosRede: async () => ({ radmin: '26.12.34.56', local: '192.168.1.42' }),
+    listasJogadores: async () => structuredClone(listas),
+    acaoJogador: async (acao, jogador, motivo) => {
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(jogador)) {
+        throw new ErroApi(
+          'backend',
+          'Nome de jogador inválido: use de 3 a 16 letras sem acento, números ou _.',
+        )
+      }
+      const texto = motivo?.trim() ?? ''
+      if (
+        texto &&
+        (texto.length > 200 || [...texto].some((c) => (c.codePointAt(0) ?? 0) < 0x20 || c === '§'))
+      ) {
+        throw new ErroApi(
+          'backend',
+          'O motivo não pode ter quebras de linha, códigos de cor nem passar de 200 caracteres.',
+        )
+      }
+      const tirar = <T extends { nome: string }>(lista: T[]): T[] =>
+        lista.filter((j) => j.nome !== jogador)
+      const entrada = { nome: jogador, uuid: '' }
+      switch (acao) {
+        case 'whitelist_adicionar':
+          listas.whitelist = [...tirar(listas.whitelist), entrada]
+          break
+        case 'whitelist_remover':
+          listas.whitelist = tirar(listas.whitelist)
+          break
+        case 'op':
+          listas.ops = [...tirar(listas.ops), entrada]
+          break
+        case 'deop':
+          listas.ops = tirar(listas.ops)
+          break
+        case 'ban':
+          listas.banidos = [
+            ...tirar(listas.banidos),
+            { nome: jogador, motivo: texto || null, desde: null },
+          ]
+          break
+        case 'pardon':
+          listas.banidos = tirar(listas.banidos)
+          break
+        case 'kick':
+          break
+        default:
+          throw new ErroApi('backend', 'Ação de jogador inválida.')
+      }
+      return `Comando simulado: ${acao} ${jogador}`
+    },
+    definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,
     catalogo: async (tipo) => {
       if (!Object.hasOwn(catalogoExemplo, tipo)) {
         throw new ErroApi('backend', 'Tipo de catálogo inválido: use item, bioma ou estrutura.')
