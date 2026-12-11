@@ -26,6 +26,7 @@ import type {
   ListasJogadores,
   Nivel,
   OrigemLocalizar,
+  Pacote,
   PeriodoMetricas,
   PontoMetricas,
   ProgressoChunky,
@@ -43,6 +44,7 @@ import type {
   StatusServidor,
   TipoCatalogo,
   TipoLocalizar,
+  TipoPacote,
   ValorGameRule,
 } from './tipos'
 
@@ -106,6 +108,9 @@ export function criarBackendTauri(): Backend {
     chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
+    listarPacotes: () => chamar<Pacote[]>('listar_pacotes', {}),
+    alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
+      chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     buscarLedger: (filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]) =>
       chamar<ResultadoLedger>('buscar_ledger', { filtro, horas, acoes }),
     localizar: (tipo: TipoLocalizar, id: string, origem: OrigemLocalizar) =>

@@ -156,6 +156,16 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('lista e alterna mods e datapacks', async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined)
+    await backend.listarPacotes()
+    await backend.alternarPacote('mod', 'chunky.jar', false)
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ['listar_pacotes', {}],
+      ['alternar_pacote', { tipo: 'mod', arquivo: 'chunky.jar', ligar: false }],
+    ])
+  })
+
   it('busca no Ledger', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ comando: 'x', linhas: [] })
     await backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 24, ['quebrouBloco'])

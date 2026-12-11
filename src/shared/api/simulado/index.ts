@@ -13,6 +13,7 @@ import type {
   ConfigTextile,
   DestinoTeleporte,
   GameRule,
+  Pacote,
   EstadoBackup,
   EstadoRelatorioSpark,
   PreviaComando,
@@ -27,6 +28,7 @@ import type {
 import {
   backupsExemplo,
   gameRulesExemplo,
+  pacotesExemplo,
   catalogoExemplo,
   configExemplo,
   historicoExemplo,
@@ -279,6 +281,7 @@ export function criarBackendSimulado(): BackendSimulado {
   let sparkDesde: number | null = null
   let propriedades: Propriedades = { ...propriedadesExemplo }
   let gameRules: GameRule[] = gameRulesExemplo.map((r) => ({ ...r }))
+  let pacotes: Pacote[] = pacotesExemplo.map((p) => ({ ...p }))
   /** Pré-geração simulada: total de chunks, progresso guardado e desde quando está rodando. */
   let chunky: {
     total: number
@@ -414,6 +417,19 @@ export function criarBackendSimulado(): BackendSimulado {
       return progressoChunky()
     },
     estadoChunky: async () => progressoChunky(),
+    listarPacotes: async () => pacotes.map((p) => ({ ...p })),
+    alternarPacote: async (tipo, arquivo, ligar) => {
+      if (estado !== 'desligado' && estado !== 'travou') {
+        throw new ErroApi(
+          'backend',
+          'Desligue o servidor antes de ligar ou desligar mods e datapacks.',
+        )
+      }
+      const atual = pacotes.find((p) => p.tipo === tipo && p.arquivo === arquivo)
+      if (!atual) throw new ErroApi('backend', 'Escolha um arquivo da lista.')
+      if (atual.ligado === ligar) throw new ErroApi('backend', 'Esse arquivo não está mais lá.')
+      pacotes = pacotes.map((p) => (p === atual ? { ...p, ligado: ligar } : p))
+    },
     buscarLedger: async (filtro, horas, acoes) => {
       if (!Number.isInteger(horas) || horas < 1 || horas > 720) {
         throw new ErroApi('backend', 'O período precisa ficar entre 1 e 720 horas.')

@@ -168,6 +168,10 @@ As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, n
 
 `buscar_ledger` (O, registrado no histórico) monta `ledger search` com parâmetros validados: por jogador (`source:<nome>`, nome validado) ou por área (`execute in minecraft:overworld positioned x y z run ledger search range:<raio> …`, coordenadas dentro do mundo e raio de 1 a 100), período `after:<horas>h` de 1 a 720 horas e ações opcionais de uma lista fixa (`block-break`, `block-place`, `item-remove`, `item-insert`, `entity-kill`). A resposta volta como linhas de texto: sem o cabeçalho do log, sem códigos de cor `§`, sem caracteres de controle, no máximo 200 linhas de 300 caracteres. O formato das linhas do Ledger não é interpretado.
 
+### Mods e datapacks (`servidor::mods` e `comandos::mods`)
+
+`listar_pacotes` (V) lista os `.jar` de `mods` e `mods_removidos` e os `.zip` de `<mundo>/datapacks` e `<mundo>/datapacks_removidos` (sem subpastas nem links, no máximo 2.000). Dos `.jar` lê o `fabric.mod.json` (zip com limite de 512 MB, 200 mil entradas e 1 MB para o JSON): nome, versão e ambiente, sem caracteres de controle. A origem sai de uma lista base gravada na primeira listagem em `mods-base.json`, ao lado da configuração do painel: o que estava lá é COBBLEVERSE, o resto é do servidor. Mod do servidor com ambiente `*` ou `client` aparece como "cliente também". `alternar_pacote` (A) só roda com o servidor desligado (inclusive fora do painel) e move o arquivo entre as duas pastas, aceitando só nome simples com a extensão do tipo, pela guarda de caminhos, sem sobrescrever.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

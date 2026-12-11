@@ -234,6 +234,21 @@ export interface ResultadoLedger {
   linhas: string[]
 }
 
+export type TipoPacote = 'mod' | 'datapack'
+
+/** Um mod ou datapack (`servidor::mods::Pacote` no Rust). */
+export interface Pacote {
+  tipo: TipoPacote
+  arquivo: string
+  nome: string
+  versao: string | null
+  /** `cobbleverse`: estava no modpack; `servidor`: posto depois. */
+  origem: 'cobbleverse' | 'servidor'
+  ligado: boolean
+  /** Os jogadores também precisam ter este mod. */
+  clienteTambem: boolean
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

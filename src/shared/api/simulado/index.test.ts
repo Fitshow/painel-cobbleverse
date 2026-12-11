@@ -738,3 +738,26 @@ describe('Ledger no modo simulado', () => {
     }
   })
 })
+
+describe('mods e datapacks no modo simulado', () => {
+  it('lista e liga/desliga só com o servidor desligado', async () => {
+    const backend = criarBackendSimulado()
+    const lista = await backend.listarPacotes()
+    expect(lista.filter((p) => p.clienteTambem).map((p) => p.nome)).toEqual(['Chunk Loaders'])
+    await backend.alternarPacote('mod', 'Chunky-1.4.16.jar', false)
+    expect(
+      (await backend.listarPacotes()).find((p) => p.arquivo === 'Chunky-1.4.16.jar')?.ligado,
+    ).toBe(false)
+    await backend.alternarPacote('mod', 'Chunky-1.4.16.jar', true)
+    await expect(backend.alternarPacote('mod', 'Chunky-1.4.16.jar', true)).rejects.toBeInstanceOf(
+      ErroApi,
+    )
+    await expect(backend.alternarPacote('mod', '../server.jar', false)).rejects.toBeInstanceOf(
+      ErroApi,
+    )
+    await backend.iniciarServidor()
+    await expect(backend.alternarPacote('mod', 'Chunky-1.4.16.jar', false)).rejects.toThrow(
+      /Desligue/,
+    )
+  })
+})
