@@ -55,13 +55,13 @@ impl Comando {
     }
 }
 
-/// Quantidade máxima do `/give` no Minecraft.
-pub const QUANTIDADE_MAXIMA_GIVE: u32 = 6400;
+/// Quantidade máxima do `give`: o inventário inteiro (36 espaços de 64).
+pub const QUANTIDADE_MAXIMA_GIVE: u32 = 2304;
 /// Limite horizontal do mundo do Minecraft (borda do mundo).
-pub const LIMITE_HORIZONTAL: i32 = 29_999_984;
+pub const LIMITE_HORIZONTAL: i32 = 30_000_000;
 /// Altura mínima e máxima aceitas no teleporte.
-pub const ALTURA_MINIMA: i32 = -2048;
-pub const ALTURA_MAXIMA: i32 = 2048;
+pub const ALTURA_MINIMA: i32 = -64;
+pub const ALTURA_MAXIMA: i32 = 320;
 /// Tamanho máximo do motivo de kick/ban e da mensagem do `say`.
 pub const TAMANHO_MAXIMO_TEXTO: usize = 200;
 

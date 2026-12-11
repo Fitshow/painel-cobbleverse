@@ -41,6 +41,10 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("listas_jogadores", Nivel::V),
     ("acao_jogador", Nivel::A),
     ("definir_whitelist", Nivel::A),
+    ("previa_teleporte", Nivel::V),
+    ("teleportar", Nivel::A),
+    ("previa_dar_item", Nivel::V),
+    ("dar_item", Nivel::A),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -76,6 +80,7 @@ mod testes {
     const COMANDOS_INICIO: &str = include_str!("../comandos/inicio.rs");
     const COMANDOS_CATALOGO: &str = include_str!("../comandos/catalogo.rs");
     const COMANDOS_JOGADORES: &str = include_str!("../comandos/jogadores.rs");
+    const COMANDOS_TELEPORTE_ITENS: &str = include_str!("../comandos/teleporte_itens.rs");
 
     fn fontes() -> String {
         [
@@ -89,6 +94,7 @@ mod testes {
             COMANDOS_INICIO,
             COMANDOS_CATALOGO,
             COMANDOS_JOGADORES,
+            COMANDOS_TELEPORTE_ITENS,
         ]
         .concat()
     }

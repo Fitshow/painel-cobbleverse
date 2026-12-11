@@ -8,11 +8,13 @@ import type {
   Acao,
   AcaoJogador,
   ConfigPainel,
+  DestinoTeleporte,
   EnderecosRede,
   EventoLog,
   LinhaLog,
   ListasJogadores,
   Nivel,
+  PreviaComando,
   Propriedades,
   ResultadoTesteConfig,
   ResumoInicio,
@@ -53,6 +55,14 @@ export function criarBackendTauri(): Backend {
     acaoJogador: (acao: AcaoJogador, jogador: string, motivo?: string) =>
       chamar<string>('acao_jogador', { acao, jogador, motivo: motivo ?? null }),
     definirWhitelist: (ligada: boolean) => chamar<string>('definir_whitelist', { ligada }),
+    previaTeleporte: (jogador: string, destino: DestinoTeleporte) =>
+      chamar<PreviaComando>('previa_teleporte', { jogador, destino }),
+    teleportar: (jogador: string, destino: DestinoTeleporte) =>
+      chamar<string>('teleportar', { jogador, destino }),
+    previaDarItem: (jogador: string, item: string, quantidade: number) =>
+      chamar<PreviaComando>('previa_dar_item', { jogador, item, quantidade }),
+    darItem: (jogador: string, item: string, quantidade: number) =>
+      chamar<string>('dar_item', { jogador, item, quantidade }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

@@ -7,6 +7,8 @@ import type {
   Eventos,
   NomeEvento,
   ListasJogadores,
+  DestinoTeleporte,
+  PreviaComando,
   ResultadoTesteConfig,
 } from '../tipos'
 import {
@@ -115,6 +117,60 @@ function testarConfig(config: ConfigPainel): ResultadoTesteConfig {
     jarServidor: pastaOk ? 'fabric-server-launch.jar' : null,
     versaoJava: javaOk ? 21 : null,
     problemas,
+  }
+}
+
+const NOME_JOGADOR = /^[A-Za-z0-9_]{3,16}$/
+const LIMITE_HORIZONTAL = 30_000_000
+
+function nomeValido(nome: string) {
+  if (!NOME_JOGADOR.test(nome)) {
+    throw new ErroApi(
+      'backend',
+      'Nome de jogador inválido: use de 3 a 16 letras sem acento, números ou _.',
+    )
+  }
+}
+
+/** Mesmas regras de `comandos::teleporte_itens::montar_teleporte` no Rust. */
+function previaTeleporte(jogador: string, destino: DestinoTeleporte): PreviaComando {
+  nomeValido(jogador)
+  let alvo: string
+  if (destino.tipo === 'jogador') {
+    nomeValido(destino.nome)
+    alvo = destino.nome
+  } else {
+    const { x, y, z } = destino
+    const dentro = (n: number, min: number, max: number) =>
+      Number.isInteger(n) && n >= min && n <= max
+    if (
+      !dentro(x, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL) ||
+      !dentro(z, -LIMITE_HORIZONTAL, LIMITE_HORIZONTAL) ||
+      !dentro(y, -64, 320)
+    ) {
+      throw new ErroApi('backend', 'Coordenadas fora do mundo.')
+    }
+    alvo = `${x} ${y} ${z}`
+  }
+  return { comando: `tp ${jogador} ${alvo}`, pilha: null, espacos: null, passaDoInventario: false }
+}
+
+/** Mesmas regras de `montar_dar_item` (a pilha vem de um exemplo simples: tesoura 1, resto 64). */
+function previaDarItem(jogador: string, item: string, quantidade: number): PreviaComando {
+  nomeValido(jogador)
+  if (!catalogoExemplo.item.includes(item)) {
+    throw new ErroApi('backend', 'Esse item não está no catálogo do servidor.')
+  }
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 2304) {
+    throw new ErroApi('backend', 'O número precisa ficar entre 1 e 2304.')
+  }
+  const pilha = item.endsWith(':shears') ? 1 : 64
+  const espacos = Math.ceil(quantidade / pilha)
+  return {
+    comando: `give ${jogador} ${item} ${quantidade}`,
+    pilha,
+    espacos,
+    passaDoInventario: espacos > 36,
   }
 }
 
@@ -236,6 +292,12 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       return `Comando simulado: ${acao} ${jogador}`
     },
+    previaTeleporte: async (jogador, destino) => previaTeleporte(jogador, destino),
+    teleportar: async (jogador, destino) =>
+      `Comando simulado: ${previaTeleporte(jogador, destino).comando}`,
+    previaDarItem: async (jogador, item, quantidade) => previaDarItem(jogador, item, quantidade),
+    darItem: async (jogador, item, quantidade) =>
+      `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
     definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,
     catalogo: async (tipo) => {
       if (!Object.hasOwn(catalogoExemplo, tipo)) {

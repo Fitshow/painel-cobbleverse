@@ -341,3 +341,55 @@ describe('listas de jogadores no modo simulado', () => {
     await expect(backend.acaoJogador('stop' as never, 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
   })
 })
+
+describe('teleporte e dar item no modo simulado', () => {
+  it('prévia e envio dão o mesmo comando', async () => {
+    const backend = criarBackendSimulado()
+    const destino = { tipo: 'coordenadas', x: -120, y: 64, z: 3500 } as const
+    const previa = await backend.previaTeleporte('ViviEluxy', destino)
+    expect(previa.comando).toBe('tp ViviEluxy -120 64 3500')
+    await expect(backend.teleportar('ViviEluxy', destino)).resolves.toContain(previa.comando)
+    const item = await backend.previaDarItem('ViviEluxy', 'minecraft:shears', 37)
+    expect(item).toEqual({
+      comando: 'give ViviEluxy minecraft:shears 37',
+      pilha: 1,
+      espacos: 37,
+      passaDoInventario: true,
+    })
+    await expect(backend.darItem('ViviEluxy', 'minecraft:shears', 37)).resolves.toContain(
+      item.comando,
+    )
+    await expect(
+      backend.previaTeleporte('ViviEluxy', { tipo: 'jogador', nome: 'Fitshow' }),
+    ).resolves.toMatchObject({ comando: 'tp ViviEluxy Fitshow' })
+  })
+
+  it('recusa seletores, coordenadas fora do mundo, item fora do catálogo e quantidade inválida', async () => {
+    const backend = criarBackendSimulado()
+    for (const alvo of ['@a', '@e', '@e[type=player]', 'Fitshow\nstop']) {
+      await expect(backend.darItem(alvo, 'minecraft:diamond', 1)).rejects.toBeInstanceOf(ErroApi)
+      await expect(
+        backend.teleportar('Fitshow', { tipo: 'jogador', nome: alvo }),
+      ).rejects.toBeInstanceOf(ErroApi)
+    }
+    for (const [x, y, z] of [
+      [30_000_001, 64, 0],
+      [0, -65, 0],
+      [0, 321, 0],
+      [0.5, 64, 0],
+    ]) {
+      await expect(
+        backend.teleportar('Fitshow', { tipo: 'coordenadas', x, y, z }),
+      ).rejects.toBeInstanceOf(ErroApi)
+    }
+    await expect(backend.darItem('Fitshow', 'minecraft:command_block', 1)).rejects.toThrow(
+      'catálogo',
+    )
+    for (const n of [0, 2305, 1.5, Number.NaN]) {
+      await expect(backend.darItem('Fitshow', 'minecraft:diamond', n)).rejects.toBeInstanceOf(
+        ErroApi,
+      )
+    }
+    await expect(backend.darItem('Fitshow', 'minecraft:diamond', 2304)).resolves.toBeTruthy()
+  })
+})

@@ -37,6 +37,13 @@ describe('escolherBackend', () => {
     await expect(backend.listasJogadores()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.acaoJogador('kick', 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.definirWhitelist(false)).rejects.toBeInstanceOf(ErroApi)
+    const destino = { tipo: 'jogador', nome: 'Fitshow' } as const
+    await expect(backend.previaTeleporte('Vivi', destino)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.teleportar('Vivi', destino)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.previaDarItem('Vivi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(
+      ErroApi,
+    )
+    await expect(backend.darItem('Vivi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {
