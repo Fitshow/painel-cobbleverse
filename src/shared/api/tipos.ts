@@ -173,6 +173,28 @@ export interface ResultadoGameRules {
   recarregado: boolean
 }
 
+/** Centro da pré-geração do Chunky (`servidor::chunky::Centro` no Rust). */
+export type CentroChunky =
+  | { tipo: 'spawn' }
+  | { tipo: 'jogador'; nome: string }
+  | { tipo: 'coordenadas'; x: number; z: number }
+
+export type AcaoChunky = 'pausar' | 'continuar' | 'cancelar'
+
+export type SituacaoChunky = 'ocioso' | 'rodando' | 'pausado' | 'concluido' | 'cancelado'
+
+/** Progresso do Chunky lido do log. */
+export interface ProgressoChunky {
+  situacao: SituacaoChunky
+  dimensao: string | null
+  chunks: number
+  porcentagem: number
+  /** Chunks por segundo. */
+  velocidade: number | null
+  /** Tempo restante como o Chunky escreve (`1:23:45`). */
+  restante: string | null
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

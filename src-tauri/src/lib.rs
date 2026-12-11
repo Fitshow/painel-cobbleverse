@@ -64,6 +64,10 @@ pub fn run() {
             let ouvir_backup = Arc::clone(&backup);
             log.ao_receber(move |linha| ouvir_backup.ver_linha(linha));
             app.manage(backup);
+            let chunky = Arc::new(comandos::chunky::EstadoChunky::default());
+            let ouvir_chunky = Arc::clone(&chunky);
+            log.ao_receber(move |linha| ouvir_chunky.ver_linha(linha));
+            app.manage(chunky);
             app.manage(gerenciador);
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
@@ -117,7 +121,10 @@ pub fn run() {
             comandos::backups::restaurar_backup,
             comandos::propriedades::salvar_propriedades,
             comandos::regras::listar_game_rules,
-            comandos::regras::salvar_game_rules
+            comandos::regras::salvar_game_rules,
+            comandos::chunky::chunky_iniciar,
+            comandos::chunky::chunky_acao,
+            comandos::chunky::estado_chunky
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

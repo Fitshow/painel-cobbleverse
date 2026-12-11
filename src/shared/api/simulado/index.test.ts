@@ -4,7 +4,7 @@ import { jogadoresExemplo } from '@/test/fixtures'
 import libRs from '../../../../src-tauri/src/lib.rs?raw'
 
 import { ErroApi } from '../erros'
-import type { ValorGameRule } from '../tipos'
+import type { CentroChunky, ValorGameRule } from '../tipos'
 import { MARCA_SIMULADO } from './dados'
 import { criarBackendSimulado } from '.'
 
@@ -593,5 +593,55 @@ describe('game rules no modo simulado', () => {
       await expect(backend.salvarGameRules(mudancas)).rejects.toBeInstanceOf(ErroApi)
     }
     expect((await backend.listarGameRules())[0]).toEqual({ nome: 'keepInventory', valor: true })
+  })
+})
+
+describe('Chunky no modo simulado', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('inicia, pausa, continua, conclui e cancela', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
+    const backend = criarBackendSimulado()
+    expect((await backend.estadoChunky()).situacao).toBe('ocioso')
+    await expect(backend.chunkyIniciar({ tipo: 'spawn' }, 1000)).rejects.toBeInstanceOf(ErroApi)
+    await backend.iniciarServidor()
+    expect((await backend.chunkyIniciar({ tipo: 'spawn' }, 1000)).situacao).toBe('rodando')
+    vi.setSystemTime(new Date('2026-12-11T12:00:30Z'))
+    const meio = await backend.estadoChunky()
+    expect(meio.porcentagem).toBe(50)
+    expect(meio.chunks).toBe(Math.round(125 * 125 * 0.5))
+    expect(meio.restante).toBe('0:00:30')
+    expect((await backend.chunkyAcao('pausar')).situacao).toBe('pausado')
+    vi.setSystemTime(new Date('2026-12-11T12:05:00Z'))
+    expect((await backend.estadoChunky()).porcentagem).toBe(50)
+    await backend.chunkyAcao('continuar')
+    vi.setSystemTime(new Date('2026-12-11T12:06:00Z'))
+    expect(await backend.estadoChunky()).toMatchObject({ situacao: 'concluido', porcentagem: 100 })
+    await backend.chunkyIniciar({ tipo: 'jogador', nome: 'Fitshow' }, 30_000)
+    expect((await backend.chunkyAcao('cancelar')).situacao).toBe('cancelado')
+  })
+
+  it('segurança: raio de 1 a 30.000 e centro validado', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    const ruins: [CentroChunky, number][] = [
+      [{ tipo: 'spawn' }, 0],
+      [{ tipo: 'spawn' }, 30_001],
+      [{ tipo: 'spawn' }, 1.5],
+      [{ tipo: 'coordenadas', x: 30_000_001, z: 0 }, 100],
+      [{ tipo: 'coordenadas', x: 0, z: 1.5 }, 100],
+      [{ tipo: 'jogador', nome: 'Fitshow; stop' }, 100],
+      [{ tipo: 'mundo' } as unknown as CentroChunky, 100],
+    ]
+    for (const [centro, raio] of ruins) {
+      await expect(backend.chunkyIniciar(centro, raio)).rejects.toBeInstanceOf(ErroApi)
+    }
+    for (const nome of maliciosas('nomesJogador')) {
+      await expect(backend.chunkyIniciar({ tipo: 'jogador', nome }, 100)).rejects.toBeInstanceOf(
+        ErroApi,
+      )
+    }
+    expect((await backend.estadoChunky()).situacao).toBe('ocioso')
   })
 })

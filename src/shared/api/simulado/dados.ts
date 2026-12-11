@@ -151,6 +151,9 @@ export const niveisExemplo: Record<string, Nivel> = {
   restaurar_backup: 'A',
   salvar_propriedades: 'A',
   listar_game_rules: 'V',
+  chunky_iniciar: 'O',
+  chunky_acao: 'O',
+  estado_chunky: 'V',
   salvar_game_rules: 'A',
 }
 

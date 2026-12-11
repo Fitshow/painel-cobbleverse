@@ -59,6 +59,9 @@ describe('escolherBackend', () => {
     await expect(backend.restaurarBackup('b.zip')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.salvarPropriedades({ pvp: 'true' })).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.listarGameRules()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.chunkyIniciar({ tipo: 'spawn' }, 100)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.chunkyAcao('pausar')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.estadoChunky()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.salvarGameRules({ keepInventory: true })).rejects.toBeInstanceOf(ErroApi)
   })
 

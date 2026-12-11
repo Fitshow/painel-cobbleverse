@@ -1,7 +1,9 @@
 import type {
   Acao,
+  AcaoChunky,
   AcaoJogador,
   Backup,
+  CentroChunky,
   ConfigPainel,
   ConfigTextile,
   DestinoTeleporte,
@@ -17,6 +19,7 @@ import type {
   Nivel,
   PeriodoMetricas,
   PontoMetricas,
+  ProgressoChunky,
   PreviaComando,
   NomeEvento,
   Propriedades,
@@ -46,6 +49,12 @@ export interface Backend {
   salvarPropriedades(mudancas: Propriedades): Promise<ResultadoPropriedades>
   /** `listar_game_rules`: as regras do `regras.mcfunction` do datapack Servidor-Regras. */
   listarGameRules(): Promise<GameRule[]>
+  /** `chunky_iniciar` (O): centro e raio (1 a 30.000) e inicia a pré-geração do Overworld. */
+  chunkyIniciar(centro: CentroChunky, raio: number): Promise<ProgressoChunky>
+  /** `chunky_acao` (O): pausar, continuar ou cancelar. */
+  chunkyAcao(acao: AcaoChunky): Promise<ProgressoChunky>
+  /** `estado_chunky`: último progresso lido do log. */
+  estadoChunky(): Promise<ProgressoChunky>
   /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
   salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>
   /** `validar_comando`: normaliza um comando de console (sem barra, sem quebra de linha). */

@@ -9,6 +9,7 @@ import type {
   NomeEvento,
   ListasJogadores,
   Backup,
+  CentroChunky,
   ConfigTextile,
   DestinoTeleporte,
   GameRule,
@@ -17,8 +18,10 @@ import type {
   PreviaComando,
   PeriodoMetricas,
   PontoMetricas,
+  ProgressoChunky,
   Propriedades,
   ResultadoTesteConfig,
+  SituacaoChunky,
   SerieMetricas,
 } from '../tipos'
 import {
@@ -144,6 +147,30 @@ function nomeValido(nome: string) {
   }
 }
 
+/** Mesmas regras de `servidor::chunky::comandos_iniciar` no Rust. */
+function validarChunky(centro: CentroChunky, raio: number) {
+  if (!Number.isInteger(raio) || raio < 1 || raio > 30_000) {
+    throw new ErroApi('backend', 'O raio precisa ficar entre 1 e 30000 blocos.')
+  }
+  if (centro.tipo === 'jogador') nomeValido(centro.nome)
+  if (centro.tipo === 'coordenadas') {
+    const dentro = (n: number) =>
+      Number.isInteger(n) && n >= -LIMITE_HORIZONTAL && n <= LIMITE_HORIZONTAL
+    if (!dentro(centro.x) || !dentro(centro.z)) {
+      throw new ErroApi(
+        'backend',
+        `O centro precisa ficar entre -${LIMITE_HORIZONTAL} e ${LIMITE_HORIZONTAL}.`,
+      )
+    }
+  }
+  if (!['spawn', 'jogador', 'coordenadas'].includes(centro.tipo)) {
+    throw new ErroApi('backend', 'Centro inválido.')
+  }
+}
+
+/** A pré-geração simulada leva 60 s. */
+const DURACAO_CHUNKY_S = 60
+
 /** Mesmas regras de `comandos::teleporte_itens::montar_teleporte` no Rust. */
 function previaTeleporte(jogador: string, destino: DestinoTeleporte): PreviaComando {
   nomeValido(jogador)
@@ -252,6 +279,46 @@ export function criarBackendSimulado(): BackendSimulado {
   let sparkDesde: number | null = null
   let propriedades: Propriedades = { ...propriedadesExemplo }
   let gameRules: GameRule[] = gameRulesExemplo.map((r) => ({ ...r }))
+  /** Pré-geração simulada: total de chunks, progresso guardado e desde quando está rodando. */
+  let chunky: {
+    total: number
+    feito: number
+    rodandoDesde: number | null
+    situacao: SituacaoChunky
+  } | null = null
+  const progressoChunky = (): ProgressoChunky => {
+    if (!chunky) {
+      return {
+        situacao: 'ocioso',
+        dimensao: null,
+        chunks: 0,
+        porcentagem: 0,
+        velocidade: null,
+        restante: null,
+      }
+    }
+    const agora = Date.now() / 1000
+    const fracao = Math.min(
+      1,
+      chunky.feito +
+        (chunky.rodandoDesde === null ? 0 : (agora - chunky.rodandoDesde) / DURACAO_CHUNKY_S),
+    )
+    if (fracao >= 1 && chunky.situacao === 'rodando') {
+      chunky = { ...chunky, feito: 1, rodandoDesde: null, situacao: 'concluido' }
+    }
+    const rodando = chunky.situacao === 'rodando'
+    const faltam = Math.ceil((1 - fracao) * DURACAO_CHUNKY_S)
+    return {
+      situacao: chunky.situacao,
+      dimensao: 'minecraft:overworld',
+      chunks: Math.round(chunky.total * fracao),
+      porcentagem: Math.round(fracao * 10_000) / 100,
+      velocidade: rodando ? Math.round(chunky.total / DURACAO_CHUNKY_S) : null,
+      restante: rodando
+        ? `0:${String(Math.floor(faltam / 60)).padStart(2, '0')}:${String(faltam % 60).padStart(2, '0')}`
+        : null,
+    }
+  }
   let textile: ConfigTextile = {
     intervaloS: 3_600,
     manter: 10,
@@ -310,6 +377,43 @@ export function criarBackendSimulado(): BackendSimulado {
       if (!pasta.trim()) throw new ErroApi('backend', 'Informe a pasta do servidor.')
       return { ...propriedades }
     },
+    chunkyIniciar: async (centro, raio) => {
+      validarChunky(centro, raio)
+      if (!ligado())
+        throw new ErroApi(
+          'backend',
+          'O servidor não foi iniciado pelo painel e o RCON está desligado.',
+        )
+      const lado = Math.ceil((2 * raio) / 16)
+      chunky = {
+        total: lado * lado,
+        feito: 0,
+        rodandoDesde: Date.now() / 1000,
+        situacao: 'rodando',
+      }
+      return progressoChunky()
+    },
+    chunkyAcao: async (acao) => {
+      if (!ligado())
+        throw new ErroApi(
+          'backend',
+          'O servidor não foi iniciado pelo painel e o RCON está desligado.',
+        )
+      if (!['pausar', 'continuar', 'cancelar'].includes(acao))
+        throw new ErroApi('backend', 'Ação inválida.')
+      const atual = progressoChunky()
+      if (chunky && atual.situacao !== 'concluido') {
+        const feito = atual.porcentagem / 100
+        if (acao === 'pausar')
+          chunky = { ...chunky, feito, rodandoDesde: null, situacao: 'pausado' }
+        if (acao === 'continuar')
+          chunky = { ...chunky, feito, rodandoDesde: Date.now() / 1000, situacao: 'rodando' }
+        if (acao === 'cancelar')
+          chunky = { ...chunky, feito, rodandoDesde: null, situacao: 'cancelado' }
+      }
+      return progressoChunky()
+    },
+    estadoChunky: async () => progressoChunky(),
     listarGameRules: async () => gameRules.map((r) => ({ ...r })),
     salvarGameRules: async (mudancas) => {
       for (const [nome, valor] of Object.entries(mudancas)) {
