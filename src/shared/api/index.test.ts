@@ -57,6 +57,7 @@ describe('escolherBackend', () => {
     await expect(backend.abrirPastaBackups()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.obterConfigTextile()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.restaurarBackup('b.zip')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.salvarPropriedades({ pvp: 'true' })).rejects.toBeInstanceOf(ErroApi)
   })
 
   it('detecta o ambiente sozinho (testes rodam fora do Tauri, em desenvolvimento)', async () => {

@@ -24,6 +24,7 @@ import type {
   PontoMetricas,
   PreviaComando,
   Propriedades,
+  ResultadoPropriedades,
   ResultadoRestauracao,
   ResultadoTesteConfig,
   ResumoInicio,
@@ -85,6 +86,8 @@ export function criarBackendTauri(): Backend {
     apagarBackup: (arquivo: string) => chamar<void>('apagar_backup', { arquivo }),
     abrirPastaBackups: () => chamar<void>('abrir_pasta_backups', {}),
     obterConfigTextile: () => chamar<ConfigTextile>('obter_config_textile', {}),
+    salvarPropriedades: (mudancas: Propriedades) =>
+      chamar<ResultadoPropriedades>('salvar_propriedades', { mudancas }),
     restaurarBackup: (arquivo: string) =>
       chamar<ResultadoRestauracao>('restaurar_backup', { arquivo }),
     salvarConfigTextile: (config: ConfigTextile) =>

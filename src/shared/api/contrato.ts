@@ -19,6 +19,7 @@ import type {
   PreviaComando,
   NomeEvento,
   Propriedades,
+  ResultadoPropriedades,
   ResultadoRestauracao,
   ResultadoTesteConfig,
   ResumoInicio,
@@ -38,6 +39,8 @@ export interface Backend {
   readonly modo: 'tauri' | 'simulado' | 'indisponivel'
   /** `ler_propriedades`: lê o server.properties da pasta do servidor. */
   lerPropriedades(pasta: string): Promise<Propriedades>
+  /** `salvar_propriedades` (A): grava só as chaves permitidas, com cópia antes. */
+  salvarPropriedades(mudancas: Propriedades): Promise<ResultadoPropriedades>
   /** `validar_comando`: normaliza um comando de console (sem barra, sem quebra de linha). */
   validarComando(comando: string): Promise<string>
   /** `interpretar_linha_log`: reconhece entrada, saída, servidor pronto ou parando. */

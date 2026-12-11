@@ -526,3 +526,37 @@ describe('restauração no modo simulado', () => {
     await expect(backend.restaurarBackup(primeiro.arquivo)).rejects.toThrow(/Desligue o servidor/)
   })
 })
+
+describe('server.properties no modo simulado', () => {
+  it('grava só o que mudou e diz o que precisa reiniciar com o servidor ligado', async () => {
+    const backend = criarBackendSimulado()
+    expect(await backend.salvarPropriedades({ difficulty: 'hard', 'max-players': '20' })).toEqual({
+      alteradas: ['difficulty'],
+      precisaReiniciar: [],
+    })
+    expect((await backend.lerPropriedades('D:\\Server Mine')).difficulty).toBe('hard')
+    await backend.iniciarServidor()
+    expect(
+      await backend.salvarPropriedades({ difficulty: 'easy', pvp: 'false', motd: ' Oi ' }),
+    ).toEqual({
+      alteradas: ['difficulty', 'motd', 'pvp'],
+      precisaReiniciar: ['motd', 'pvp'],
+    })
+  })
+
+  it('segurança: só chaves permitidas e sem quebra de linha', async () => {
+    const backend = criarBackendSimulado()
+    for (const mudancas of [
+      { 'enable-rcon': 'true' },
+      { 'rcon.password': 'x' },
+      JSON.parse('{"__proto__": "x"}') as Record<string, string>,
+      { motd: 'oi\nenable-rcon=true' },
+      { 'max-players': '0' },
+      { 'view-distance': '33' },
+      { difficulty: 'Hard' },
+    ]) {
+      await expect(backend.salvarPropriedades(mudancas)).rejects.toBeInstanceOf(ErroApi)
+    }
+    expect((await backend.lerPropriedades('x'))['enable-rcon']).toBeUndefined()
+  })
+})

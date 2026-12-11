@@ -92,6 +92,10 @@ export const propriedadesExemplo: Propriedades = {
   difficulty: 'normal',
   'max-players': '20',
   'view-distance': '10',
+  'simulation-distance': '10',
+  gamemode: 'survival',
+  pvp: 'true',
+  'enable-command-block': 'false',
   'server-port': '25565',
 }
 
@@ -144,6 +148,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   obter_config_textile: 'V',
   salvar_config_textile: 'A',
   restaurar_backup: 'A',
+  salvar_propriedades: 'A',
 }
 
 const GB = 1024 ** 3

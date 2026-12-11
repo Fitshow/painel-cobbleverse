@@ -9,6 +9,7 @@ pub mod inicio;
 pub mod jogadores;
 pub mod log;
 pub mod metricas;
+pub mod propriedades;
 pub mod rede;
 pub mod servidor;
 pub mod sistema;

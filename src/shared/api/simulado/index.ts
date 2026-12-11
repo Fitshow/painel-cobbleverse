@@ -16,6 +16,7 @@ import type {
   PreviaComando,
   PeriodoMetricas,
   PontoMetricas,
+  Propriedades,
   ResultadoTesteConfig,
   SerieMetricas,
 } from '../tipos'
@@ -211,6 +212,19 @@ function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
 /** Mesmas listas e limites de `servidor::textile` no Rust. */
 const INTERVALOS_TEXTILE_S = [3_600, 7_200, 10_800, 14_400, 18_000, 21_600, 43_200, 86_400]
 
+/** Mesmas regras de `servidor::propriedades::EDITAVEIS` no Rust. */
+const PROPRIEDADES_EDITAVEIS: Record<string, (v: string) => boolean> = {
+  difficulty: (v) => ['peaceful', 'easy', 'normal', 'hard'].includes(v),
+  gamemode: (v) => ['survival', 'creative', 'adventure', 'spectator'].includes(v),
+  pvp: (v) => v === 'true' || v === 'false',
+  'enable-command-block': (v) => v === 'true' || v === 'false',
+  'max-players': (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 100,
+  'view-distance': (v) => /^\d+$/.test(v) && Number(v) >= 2 && Number(v) <= 32,
+  'simulation-distance': (v) => /^\d+$/.test(v) && Number(v) >= 2 && Number(v) <= 32,
+  motd: (v) => [...v].length <= 150,
+}
+const PROPRIEDADES_AO_VIVO = new Set(['difficulty', 'gamemode'])
+
 /** O backup simulado leva 5 s. */
 const DURACAO_BACKUP_S = 5
 /** Mesma regra de `servidor::backups::validar_comentario` no Rust. */
@@ -234,6 +248,7 @@ export function criarBackendSimulado(): BackendSimulado {
   const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
   let estado: EstadoServidor = 'desligado'
   let sparkDesde: number | null = null
+  let propriedades: Propriedades = { ...propriedadesExemplo }
   let textile: ConfigTextile = {
     intervaloS: 3_600,
     manter: 10,
@@ -290,7 +305,31 @@ export function criarBackendSimulado(): BackendSimulado {
     marca: MARCA_SIMULADO,
     lerPropriedades: async (pasta) => {
       if (!pasta.trim()) throw new ErroApi('backend', 'Informe a pasta do servidor.')
-      return { ...propriedadesExemplo }
+      return { ...propriedades }
+    },
+    salvarPropriedades: async (mudancas) => {
+      const validadas: Propriedades = {}
+      for (const [chave, valor] of Object.entries(mudancas)) {
+        const regra = Object.hasOwn(PROPRIEDADES_EDITAVEIS, chave)
+          ? PROPRIEDADES_EDITAVEIS[chave]
+          : undefined
+        if (!regra)
+          throw new ErroApi('backend', `A chave ${chave} não pode ser editada pelo painel.`)
+        // eslint-disable-next-line no-control-regex
+        if (/[\u0000-\u001f\u007f]/.test(valor)) {
+          throw new ErroApi('backend', `O valor de ${chave} não pode ter quebra de linha.`)
+        }
+        if (!regra(valor.trim())) throw new ErroApi('backend', `Valor inválido para ${chave}.`)
+        validadas[chave] = valor.trim()
+      }
+      const alteradas = Object.keys(validadas)
+        .filter((chave) => propriedades[chave] !== validadas[chave])
+        .sort()
+      propriedades = { ...propriedades, ...validadas }
+      return {
+        alteradas,
+        precisaReiniciar: ligado() ? alteradas.filter((c) => !PROPRIEDADES_AO_VIVO.has(c)) : [],
+      }
     },
     validarComando: async (comando) => normalizar(comando),
     interpretarLinhaLog: async (linha) => interpretar(linha),
