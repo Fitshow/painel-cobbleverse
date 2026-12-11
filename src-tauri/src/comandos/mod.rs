@@ -1,5 +1,6 @@
 //! Comandos Tauri por tela: recebem, validam, chamam a regra em `servidor/` e respondem.
 
+pub mod catalogo;
 pub mod config;
 pub mod console;
 pub mod historico;

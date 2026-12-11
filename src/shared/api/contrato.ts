@@ -11,6 +11,7 @@ import type {
   ResultadoTesteConfig,
   ResumoInicio,
   StatusServidor,
+  TipoCatalogo,
 } from './tipos'
 
 /** Função que cancela a assinatura de um evento. */
@@ -57,6 +58,8 @@ export interface Backend {
   enderecosRede(): Promise<EnderecosRede>
   /** `resumo_inicio`: versões, memória, disco e backups para a tela Início. */
   resumoInicio(): Promise<ResumoInicio>
+  /** `catalogo`: ids de itens, biomas ou estruturas (Minecraft, mods e datapacks), em ordem. */
+  catalogo(tipo: TipoCatalogo): Promise<string[]>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

@@ -118,6 +118,10 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 `resumo_inicio` (V) lê as versões dos arquivos do servidor, sem valor fixo no código: Minecraft pela maior pasta de versão em `versions/` (ou `libraries/net/minecraft/server/`), Fabric em `libraries/net/fabricmc/fabric-loader/` e COBBLEVERSE pelo `modpackVersion` do `config/bcc-common.toml` (ou `versionId` do `modrinth.index.json`); Java pelo `java -version` do Java configurado. Soma a pasta `backups` sem seguir links e acha o último backup pela data de modificação, tudo pela guarda de caminhos. A memória do processo é o conjunto de trabalho (`K32GetProcessMemoryInfo` no Windows, `VmRSS` nos outros) e o disco vem do `GetDiskFreeSpaceExW` (só no Windows). Os tamanhos vão em bytes para o front formatar.
 
+### Catálogo do autocompletar (`servidor::catalogo` e `comandos::catalogo`)
+
+`catalogo(tipo)` (V) devolve os ids de `item`, `bioma` ou `estrutura`. Os do Minecraft vêm de `generated/reports/registries.json` (gerado uma vez, na pasta do servidor, com `java -DbundlerMainClass=net.minecraft.data.Main -jar <jar do servidor> --reports`) e dos `data/minecraft/worldgen/...` dentro do .jar em `versions/`; os dos mods e datapacks, dos nomes das entradas dos .jar e .zip em `mods/` e `<mundo>/datapacks/` (e das pastas de datapack): `data/<ns>/worldgen/biome|structure/<id>.json` e `assets/<ns>/models/item/<id>.json`. Nada é descompactado: só o diretório central do zip é lido, com limite de 1 GB por arquivo, 32 MB de diretório e 200 mil entradas; zip64 e zip quebrado são pulados. Entradas com `..`, barra invertida ou caminho absoluto são ignoradas e todo id passa por `IdJogo::novo`. O catálogo fica em cache e é refeito quando a pasta do servidor ou a pasta `mods` mudam.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

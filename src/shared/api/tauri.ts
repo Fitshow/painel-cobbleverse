@@ -15,6 +15,7 @@ import type {
   ResultadoTesteConfig,
   ResumoInicio,
   StatusServidor,
+  TipoCatalogo,
 } from './tipos'
 
 async function chamar<T>(comando: string, argumentos: Record<string, unknown>): Promise<T> {
@@ -45,6 +46,7 @@ export function criarBackendTauri(): Backend {
     listarHistorico: (limite) => chamar<Acao[]>('listar_historico', { limite }),
     enderecosRede: () => chamar<EnderecosRede>('enderecos_rede', {}),
     resumoInicio: () => chamar<ResumoInicio>('resumo_inicio', {}),
+    catalogo: (tipo: TipoCatalogo) => chamar<string[]>('catalogo', { tipo }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

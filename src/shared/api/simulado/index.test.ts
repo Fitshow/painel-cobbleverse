@@ -288,3 +288,16 @@ describe('resumo do Início no modo simulado', () => {
     expect(ligado.versoes.minecraft).toBe('1.21.1')
   })
 })
+
+describe('catálogo no modo simulado', () => {
+  it('devolve cópias dos ids e recusa tipo inválido', async () => {
+    const backend = criarBackendSimulado()
+    const itens = await backend.catalogo('item')
+    expect(itens).toContain('cobblemon:poke_ball')
+    itens.push('mudado')
+    expect(await backend.catalogo('item')).not.toContain('mudado')
+    expect(await backend.catalogo('bioma')).toContain('terralith:moonlight_grove')
+    expect(await backend.catalogo('estrutura')).toContain('cobbleverse:gym')
+    await expect(backend.catalogo('__proto__' as never)).rejects.toBeInstanceOf(ErroApi)
+  })
+})
