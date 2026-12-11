@@ -249,6 +249,20 @@ export interface Pacote {
   clienteTambem: boolean
 }
 
+/** Uma porta testada pelo IP da Radmin. */
+export interface TestePorta {
+  ip: string
+  porta: number
+  aberta: boolean
+}
+
+/** IPs, portas testadas e a mensagem para os amigos (`comandos::amigos::AcessoAmigos`). */
+export interface AcessoAmigos {
+  enderecos: EnderecosRede
+  portas: TestePorta[]
+  mensagem: string
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

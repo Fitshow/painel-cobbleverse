@@ -6,6 +6,7 @@ import type { Backend } from './contrato'
 import { normalizarErro } from './erros'
 import { conferirRelatorio } from './spark'
 import type {
+  AcessoAmigos,
   Acao,
   AcaoChunky,
   AcaoJogador,
@@ -109,6 +110,7 @@ export function criarBackendTauri(): Backend {
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
     listarPacotes: () => chamar<Pacote[]>('listar_pacotes', {}),
+    acessoAmigos: () => chamar<AcessoAmigos>('acesso_amigos', {}),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     buscarLedger: (filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]) =>

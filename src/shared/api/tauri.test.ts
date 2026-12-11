@@ -156,6 +156,12 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('pede o acesso dos amigos sem passar IP nem porta', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ portas: [] })
+    await backend.acessoAmigos()
+    expect(invoke).toHaveBeenCalledWith('acesso_amigos', {})
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()

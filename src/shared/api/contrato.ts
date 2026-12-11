@@ -1,4 +1,5 @@
 import type {
+  AcessoAmigos,
   Acao,
   AcaoChunky,
   AcaoJogador,
@@ -71,6 +72,8 @@ export interface Backend {
   /** `buscar_ledger` (O): por área (raio até 100) ou jogador, nas últimas 1 a 720 horas. */
   /** `listar_pacotes`: mods e datapacks, ligados e desligados, com origem. */
   listarPacotes(): Promise<Pacote[]>
+  /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
+  acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
   alternarPacote(tipo: TipoPacote, arquivo: string, ligar: boolean): Promise<void>
   buscarLedger(filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]): Promise<ResultadoLedger>
