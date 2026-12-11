@@ -83,7 +83,8 @@ export const ROTAS: readonly Rota[] = [
     chave: 'mods',
     caminho: '/mods',
     titulo: 'Mods e Datapacks',
-    descricao: 'Mods e datapacks do servidor: ligar, desligar e adicionar.',
+    descricao:
+      'Ligar ou desligar move o arquivo entre mods e mods_removidos. Só com o servidor desligado.',
     grupo: 'manutencao',
     icone: 'M12 3 3 7.5l9 4.5 9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5',
     carregar: () => import('@/features/mods'),
