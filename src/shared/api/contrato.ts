@@ -90,6 +90,8 @@ export interface Backend {
   gerarRelatorioSpark(): Promise<EstadoRelatorioSpark>
   /** `estado_relatorio_spark`: em andamento, pronto (com o link do spark.lucko.me) ou erro. */
   estadoRelatorioSpark(): Promise<EstadoRelatorioSpark>
+  /** `abrir_relatorio_spark`: abre no navegador o link do relatório pronto (o link fica no Rust). */
+  abrirRelatorioSpark(): Promise<void>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

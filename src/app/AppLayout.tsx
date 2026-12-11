@@ -34,6 +34,7 @@ export function AppLayout() {
           estado={servidor.estado}
           tempoLigado={servidor.tempoLigado}
           jogadores={servidor.jogadores}
+          tps={servidor.tps}
           aoIniciar={servidor.iniciar}
           aoReiniciar={servidor.reiniciar}
           aoParar={servidor.parar}

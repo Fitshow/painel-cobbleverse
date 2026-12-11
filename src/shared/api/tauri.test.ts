@@ -125,6 +125,9 @@ describe('criarBackendTauri', () => {
     await expect(backend.estadoRelatorioSpark()).resolves.toEqual(pronto)
     expect(invoke).toHaveBeenNthCalledWith(1, 'gerar_relatorio_spark', {})
     expect(invoke).toHaveBeenNthCalledWith(2, 'estado_relatorio_spark', {})
+    vi.mocked(invoke).mockResolvedValueOnce(undefined)
+    await backend.abrirRelatorioSpark()
+    expect(invoke).toHaveBeenLastCalledWith('abrir_relatorio_spark', {})
 
     vi.mocked(invoke).mockResolvedValueOnce({ ...pronto, link: 'https://evil.com/AbC123' })
     await expect(backend.estadoRelatorioSpark()).resolves.toEqual({

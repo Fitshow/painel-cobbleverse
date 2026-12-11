@@ -1,0 +1,45 @@
+.desempenho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.desempenho-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.desempenho-periodos {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.desempenho-relatorio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.desempenho-relatorio-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.desempenho-relatorio-estado:empty {
+  display: none;
+}
+
+.desempenho-relatorio-erro {
+  color: var(--danger);
+}
+
+.desempenho-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.625rem, 1fr));
+  gap: var(--space-4);
+}

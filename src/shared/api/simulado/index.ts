@@ -1,5 +1,6 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
+import { linkSparkValido } from '../spark'
 import type {
   ConfigPainel,
   EstadoServidor,
@@ -363,6 +364,13 @@ export function criarBackendSimulado(): BackendSimulado {
       return relatorioSpark()
     },
     estadoRelatorioSpark: async () => relatorioSpark(),
+    abrirRelatorioSpark: async () => {
+      const relatorio = relatorioSpark()
+      if (relatorio.estado !== 'pronto' || !linkSparkValido(relatorio.link)) {
+        throw new ErroApi('backend', 'Nenhum relatório pronto para abrir.')
+      }
+      window.open(relatorio.link, '_blank', 'noopener,noreferrer')
+    },
     darItem: async (jogador, item, quantidade) =>
       `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
     definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,

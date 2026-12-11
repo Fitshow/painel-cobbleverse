@@ -10,7 +10,7 @@ import { jogadoresExemplo } from '@/test/fixtures'
 
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
-import { useServidor } from './useServidor'
+import { INTERVALO_TPS, useServidor } from './useServidor'
 
 vi.mock('@/shared/api', async (original) => ({
   ...(await original<typeof import('@/shared/api')>()),
@@ -35,6 +35,7 @@ function Tela() {
         estado={s.estado}
         tempoLigado={s.tempoLigado}
         jogadores={s.jogadores}
+        tps={s.tps}
         aoIniciar={s.iniciar}
         aoReiniciar={s.reiniciar}
         aoParar={s.parar}
@@ -87,6 +88,29 @@ describe('Topbar e Sidebar ligadas ao backend', () => {
     act(() => backend.emitir('servidor://estado', 'travou'))
     expect(topbar.getByText('Travou')).toBeInTheDocument()
     expect(topbar.queryByText('2/20')).toBeNull()
+  })
+
+  it('mostra o TPS real na Topbar enquanto o servidor está online', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const ponto = { instante: 1, tps: 18.4, mspt: 40, memoriaBytes: null, cpu: null }
+    const metricas = vi.spyOn(backend, 'metricasAtuais').mockResolvedValue(ponto)
+    const topbar = await montar()
+    expect(metricas).not.toHaveBeenCalled()
+    act(() => backend.emitir('servidor://estado', 'online'))
+    expect(await topbar.findByText('18,4')).toHaveClass('kpi-warning')
+    metricas.mockResolvedValue({ ...ponto, tps: 19.9 })
+    await act(async () => {
+      vi.advanceTimersByTime(INTERVALO_TPS)
+    })
+    expect(await topbar.findByText('19,9')).toHaveClass('kpi-success')
+    act(() => backend.emitir('servidor://estado', 'desligado'))
+    expect(topbar.queryByText('19,9')).toBeNull()
+    const chamadas = metricas.mock.calls.length
+    await act(async () => {
+      vi.advanceTimersByTime(INTERVALO_TPS * 2)
+    })
+    expect(metricas).toHaveBeenCalledTimes(chamadas)
+    vi.useRealTimers()
   })
 
   it('mostra o tempo ligado que o backend informa e o atualiza', async () => {

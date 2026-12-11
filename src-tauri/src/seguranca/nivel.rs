@@ -49,6 +49,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("serie_metricas", Nivel::V),
     ("gerar_relatorio_spark", Nivel::O),
     ("estado_relatorio_spark", Nivel::V),
+    ("abrir_relatorio_spark", Nivel::V),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.

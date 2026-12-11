@@ -9,7 +9,7 @@ use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
 use crate::servidor::comando::Comando;
 use crate::servidor::processo::{Estado, Gerenciador};
-use crate::servidor::spark::{EstadoRelatorio, Relatorio, comando_iniciar};
+use crate::servidor::spark::{EstadoRelatorio, Relatorio, comando_iniciar, link_valido};
 
 /// Quanto esperar a primeira resposta do Spark (ex.: "já há um perfil em andamento").
 const ESPERA_INICIO: Duration = Duration::from_secs(2);
@@ -83,6 +83,39 @@ pub fn estado_relatorio_spark(
     Ok(relatorio.estado())
 }
 
+/// Link do relatório pronto, conferido de novo. Nunca vem do front.
+pub fn link_para_abrir(estado: &EstadoRelatorio) -> Result<String, String> {
+    match estado {
+        EstadoRelatorio::Pronto { link, .. } => {
+            link_valido(link).ok_or_else(|| "O link do relatório não é do spark.lucko.me.".into())
+        }
+        _ => Err("Nenhum relatório pronto para abrir.".into()),
+    }
+}
+
+/// Programa que abre um endereço no navegador padrão (sem passar por um shell).
+fn programa_navegador() -> &'static str {
+    if cfg!(windows) {
+        "explorer.exe"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    }
+}
+
+/// Abre o relatório pronto no navegador padrão.
+#[tauri::command]
+pub fn abrir_relatorio_spark(relatorio: State<'_, Arc<RelatorioSpark>>) -> Result<(), String> {
+    nivel::exigir("abrir_relatorio_spark")?;
+    let link = link_para_abrir(&relatorio.estado())?;
+    std::process::Command::new(programa_navegador())
+        .arg(&link)
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Não foi possível abrir o navegador.".into())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -112,6 +145,34 @@ mod testes {
             r.estado(),
             EstadoRelatorio::Pronto { link, .. } if link == "https://spark.lucko.me/Xyz"
         ));
+    }
+
+    #[test]
+    fn so_abre_o_link_do_relatorio_pronto() {
+        assert!(link_para_abrir(&EstadoRelatorio::Ocioso).is_err());
+        assert!(
+            link_para_abrir(&EstadoRelatorio::EmAndamento {
+                desde: 1,
+                segundos: 30
+            })
+            .is_err()
+        );
+        let pronto = |link: &str| EstadoRelatorio::Pronto {
+            link: link.into(),
+            em: 1,
+        };
+        assert_eq!(
+            link_para_abrir(&pronto("https://spark.lucko.me/AbC1")).as_deref(),
+            Ok("https://spark.lucko.me/AbC1")
+        );
+        for link in [
+            "https://evil.com/x",
+            "https://spark.lucko.me/a b",
+            "file:///etc/passwd",
+        ] {
+            assert!(link_para_abrir(&pronto(link)).is_err(), "{link}");
+        }
+        assert!(!programa_navegador().is_empty());
     }
 
     #[cfg(unix)]
