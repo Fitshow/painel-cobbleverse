@@ -133,7 +133,7 @@ pub fn pastas(tipo: TipoPacote, mundo: &str) -> (String, String) {
 }
 
 /// Arquivos de um tipo numa pasta (sem seguir links, sem subpastas).
-fn arquivos_em(
+pub(crate) fn arquivos_em(
     base: &Path,
     relativa: &str,
     tipo: TipoPacote,

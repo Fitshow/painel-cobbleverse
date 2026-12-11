@@ -130,6 +130,7 @@ pub fn run() {
             comandos::ledger::buscar_ledger,
             comandos::mods::listar_pacotes,
             comandos::mods::alternar_pacote,
+            comandos::mods::adicionar_mod,
             comandos::amigos::acesso_amigos
         ])
         .run(tauri::generate_context!())

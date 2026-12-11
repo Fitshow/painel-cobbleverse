@@ -166,9 +166,11 @@ describe('criarBackendTauri', () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()
     await backend.alternarPacote('mod', 'chunky.jar', false)
+    await backend.adicionarMod('C:\\Downloads\\meu.jar', true)
     expect(vi.mocked(invoke).mock.calls).toEqual([
       ['listar_pacotes', {}],
       ['alternar_pacote', { tipo: 'mod', arquivo: 'chunky.jar', ligar: false }],
+      ['adicionar_mod', { caminho: 'C:\\Downloads\\meu.jar', substituir: true }],
     ])
   })
 
