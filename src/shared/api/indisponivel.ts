@@ -57,6 +57,7 @@ export function criarBackendIndisponivel(): Backend {
     listarPacotes: falhar,
     acessoAmigos: falhar,
     alternarPacote: falhar,
+    adicionarMod: falhar,
     salvarGameRules: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,

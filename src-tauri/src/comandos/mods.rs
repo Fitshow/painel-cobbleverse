@@ -1,9 +1,12 @@
-//! Comandos `listar_pacotes` (V) e `alternar_pacote` (A) de mods e datapacks.
+//! Comandos `listar_pacotes` (V), `alternar_pacote` (A) e `adicionar_mod` (A) de mods e datapacks.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::SystemTime;
+
+use serde::Serialize;
 
 use tauri::{AppHandle, State};
 
@@ -12,6 +15,9 @@ use crate::comandos::historico::registrar;
 use crate::comandos::servidor::mundo_e_porta;
 use crate::seguranca::nivel;
 use crate::servidor::mods::{Pacote, TipoPacote, listar, mover, nomes_atuais};
+use crate::servidor::novo_mod::{
+    Conflito, ModNovo, conferir, conflitos, gravar, instalados, ler_jar,
+};
 use crate::servidor::processo::{Gerenciador, ja_rodando};
 
 /// Arquivo da lista base, ao lado da configuração do painel.
@@ -92,6 +98,78 @@ pub fn alternar_pacote(
     resultado
 }
 
+/// Resultado de `adicionar_mod`: o que o `.jar` é, os conflitos e se foi gravado.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResultadoNovoMod {
+    pub novo: ModNovo,
+    pub conflitos: Vec<Conflito>,
+    /// `false` quando há conflito e a substituição não foi confirmada.
+    pub gravado: bool,
+}
+
+/// Confere o `.jar` arrastado e copia para `mods`. Com conflito e sem `substituir`, não grava e
+/// devolve os conflitos para o painel pedir confirmação. Só com o servidor desligado.
+pub fn adicionar_em(
+    servidor: &Path,
+    gerenciador: &Gerenciador,
+    caminho: &Path,
+    substituir: bool,
+    agora: SystemTime,
+) -> Result<ResultadoNovoMod, String> {
+    let (mundo, porta) = mundo_e_porta(servidor);
+    if gerenciador.tem_processo() || ja_rodando(servidor, &mundo, porta) {
+        return Err("Desligue o servidor antes de adicionar mods.".into());
+    }
+    let (nome, bytes) = ler_jar(caminho)?;
+    let novo = conferir(&nome, &bytes)?;
+    let (com_id, nomes) = instalados(servidor)?;
+    let conflitos = conflitos(&novo, &com_id, &nomes);
+    if !conflitos.is_empty() && !substituir {
+        return Ok(ResultadoNovoMod {
+            novo,
+            conflitos,
+            gravado: false,
+        });
+    }
+    gravar(servidor, &novo, &bytes, &conflitos, substituir, agora)?;
+    Ok(ResultadoNovoMod {
+        novo,
+        conflitos,
+        gravado: true,
+    })
+}
+
+/// Adiciona um mod arrastando o `.jar` (nível A). `caminho` é o arquivo solto na janela.
+#[tauri::command]
+pub fn adicionar_mod(
+    app: AppHandle,
+    gerenciador: State<'_, Arc<Gerenciador>>,
+    caminho: String,
+    substituir: bool,
+) -> Result<ResultadoNovoMod, String> {
+    nivel::exigir("adicionar_mod")?;
+    let resultado = base(&app).and_then(|s| {
+        adicionar_em(
+            &s,
+            &gerenciador,
+            Path::new(&caminho),
+            substituir,
+            SystemTime::now(),
+        )
+    });
+    let detalhe = match &resultado {
+        Ok(r) => format!(
+            "{} {}",
+            r.novo.arquivo,
+            if r.gravado { "gravado" } else { "com conflito" }
+        ),
+        Err(_) => String::from("recusado"),
+    };
+    registrar("adicionar_mod", &resultado, &detalhe);
+    resultado
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -154,6 +232,59 @@ mod testes {
         let erro = alternar_em(&s, &g, TipoPacote::Mod, "chunky.jar", false).unwrap_err();
         assert!(erro.contains("Desligue o servidor"));
         assert!(s.join("mods/chunky.jar").exists());
+        drop(ouvindo);
+        fs::remove_dir_all(s).unwrap();
+    }
+
+    fn jar_fabric(id: &str, versao: &str) -> Vec<u8> {
+        crate::servidor::mods::testes::jar(&format!(
+            r#"{{"id":"{id}","version":"{versao}","depends":{{"minecraft":"1.21.1"}}}}"#
+        ))
+    }
+
+    #[test]
+    fn adicionar_pede_confirmacao_no_conflito() {
+        let s = pasta("adicionar");
+        fs::write(s.join("server.properties"), "server-port=0\n").unwrap();
+        fs::write(s.join("mods/meu-0.9.jar"), jar_fabric("meu", "0.9")).unwrap();
+        let fora = s.join("Downloads");
+        fs::create_dir_all(&fora).unwrap();
+        fs::write(fora.join("meu 1.0.jar"), jar_fabric("meu", "1.0")).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let caminho = fora.join("meu 1.0.jar");
+        let agora = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_765_000_000);
+        let primeiro = adicionar_em(&s, &g, &caminho, false, agora).unwrap();
+        assert!(!primeiro.gravado);
+        assert_eq!(primeiro.conflitos.len(), 1);
+        assert!(!s.join("mods/meu_1.0.jar").exists());
+        let segundo = adicionar_em(&s, &g, &caminho, true, agora).unwrap();
+        assert!(segundo.gravado);
+        assert!(s.join("mods/meu_1.0.jar").exists());
+        assert!(!s.join("mods/meu-0.9.jar").exists());
+        let json = serde_json::to_value(&segundo).unwrap();
+        assert_eq!(json["novo"]["arquivo"], "meu_1.0.jar");
+        assert_eq!(json["conflitos"][0]["tipo"], "mesmoId");
+        fs::write(fora.join("outro.jar"), jar_fabric("outro", "1")).unwrap();
+        let sem_conflito = adicionar_em(&s, &g, &fora.join("outro.jar"), false, agora).unwrap();
+        assert!(sem_conflito.gravado && sem_conflito.conflitos.is_empty());
+        fs::remove_dir_all(s).unwrap();
+    }
+
+    #[test]
+    fn seguranca_adicionar_com_servidor_ligado_bloqueia() {
+        let s = pasta("adicionar-ligado");
+        let ouvindo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let porta = ouvindo.local_addr().unwrap().port();
+        fs::write(
+            s.join("server.properties"),
+            format!("server-port={porta}\n"),
+        )
+        .unwrap();
+        fs::write(s.join("novo.jar"), jar_fabric("novo", "1")).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let erro = adicionar_em(&s, &g, &s.join("novo.jar"), true, SystemTime::now()).unwrap_err();
+        assert!(erro.contains("Desligue o servidor"));
+        assert!(!s.join("mods/novo.jar").exists());
         drop(ouvindo);
         fs::remove_dir_all(s).unwrap();
     }

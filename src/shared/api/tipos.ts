@@ -249,6 +249,27 @@ export interface Pacote {
   clienteTambem: boolean
 }
 
+/** O que o `.jar` arrastado diz de si (`servidor::novo_mod::ModNovo`). */
+export interface ModNovo {
+  id: string
+  nome: string
+  versao: string
+  /** Nome saneado com que o arquivo vai para `mods`. */
+  arquivo: string
+}
+
+/** Conflito com um mod já instalado (`servidor::novo_mod::Conflito`). */
+export type ConflitoMod =
+  | { tipo: 'mesmoId'; arquivo: string; versao: string | null }
+  | { tipo: 'mesmoNome'; arquivo: string }
+
+/** Resultado de `adicionar_mod`: com conflito e sem confirmação, `gravado` é `false`. */
+export interface ResultadoNovoMod {
+  novo: ModNovo
+  conflitos: ConflitoMod[]
+  gravado: boolean
+}
+
 /** Uma porta testada pelo IP da Radmin. */
 export interface TestePorta {
   ip: string

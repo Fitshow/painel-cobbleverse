@@ -776,3 +776,40 @@ describe('acesso dos amigos no modo simulado', () => {
     ])
   })
 })
+
+describe('adicionar mod no modo simulado', () => {
+  it('pede confirmação no conflito e grava ao substituir', async () => {
+    const backend = criarBackendSimulado()
+    const primeiro = await backend.adicionarMod('/home/eu/Downloads/Chunky-1.5.0.jar', false)
+    expect(primeiro.gravado).toBe(false)
+    expect(primeiro.conflitos).toEqual([
+      { tipo: 'mesmoId', arquivo: 'Chunky-1.4.16.jar', versao: expect.any(String) },
+    ])
+    const segundo = await backend.adicionarMod('/home/eu/Downloads/Chunky-1.5.0.jar', true)
+    expect(segundo.gravado).toBe(true)
+    const nomes = (await backend.listarPacotes()).map((p) => p.arquivo)
+    expect(nomes).toContain('Chunky-1.5.0.jar')
+    expect(nomes).not.toContain('Chunky-1.4.16.jar')
+    const repetido = await backend.adicionarMod('C:\\Mods\\Chunky-1.5.0.jar', false)
+    expect(repetido.conflitos.map((c) => c.tipo)).toEqual(['mesmoId'])
+  })
+
+  it('segurança: nome saneado, só .jar e só com o servidor desligado', async () => {
+    const backend = criarBackendSimulado()
+    const r = await backend.adicionarMod('/tmp/../../meu mod;rm.jar', false)
+    expect(r.novo.arquivo).toBe('meu_mod_rm.jar')
+    for (const caminho of ['/tmp/x.zip', '/tmp/...jar', '/tmp/.jar', '']) {
+      await expect(backend.adicionarMod(caminho, true)).rejects.toBeInstanceOf(ErroApi)
+    }
+    for (const caminho of maliciosas('caminhos')) {
+      try {
+        const res = await backend.adicionarMod(caminho, true)
+        expect(res.novo.arquivo).toMatch(/^[A-Za-z0-9_+-][A-Za-z0-9._+-]*\.jar$/)
+      } catch (erro) {
+        expect(erro).toBeInstanceOf(ErroApi)
+      }
+    }
+    await backend.iniciarServidor()
+    await expect(backend.adicionarMod('/tmp/novo.jar', false)).rejects.toThrow('Desligue')
+  })
+})

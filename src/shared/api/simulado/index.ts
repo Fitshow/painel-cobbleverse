@@ -13,6 +13,7 @@ import type {
   ConfigTextile,
   DestinoTeleporte,
   GameRule,
+  ConflitoMod,
   Pacote,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -453,6 +454,47 @@ export function criarBackendSimulado(): BackendSimulado {
       if (!atual) throw new ErroApi('backend', 'Escolha um arquivo da lista.')
       if (atual.ligado === ligar) throw new ErroApi('backend', 'Esse arquivo não está mais lá.')
       pacotes = pacotes.map((p) => (p === atual ? { ...p, ligado: ligar } : p))
+    },
+    adicionarMod: async (caminho, substituir) => {
+      if (estado !== 'desligado' && estado !== 'travou') {
+        throw new ErroApi('backend', 'Desligue o servidor antes de adicionar mods.')
+      }
+      const original = caminho.split(/[\\/]/).pop() ?? ''
+      if (!/\.jar$/i.test(original)) throw new ErroApi('backend', 'Arraste um arquivo .jar.')
+      const semExtensao = original
+        .slice(0, -4)
+        .replace(/[^A-Za-z0-9._+-]/g, '_')
+        .replace(/^\.+/, '')
+      if (!semExtensao) throw new ErroApi('backend', 'Arraste um arquivo .jar.')
+      const arquivo = `${semExtensao}.jar`
+      const [prefixo = '', versao = '1.0.0'] = semExtensao.split('-')
+      const id = prefixo.toLowerCase()
+      const novo = { id, nome: prefixo, versao, arquivo }
+      const mods = pacotes.filter((p) => p.tipo === 'mod')
+      const conflitos: ConflitoMod[] = mods
+        .filter((p) => p.arquivo.toLowerCase().startsWith(`${id}-`))
+        .map((p) => ({ tipo: 'mesmoId' as const, arquivo: p.arquivo, versao: p.versao }))
+      if (
+        mods.some((p) => p.ligado && p.arquivo === arquivo) &&
+        !conflitos.some((c) => c.arquivo === arquivo)
+      ) {
+        conflitos.push({ tipo: 'mesmoNome', arquivo })
+      }
+      if (conflitos.length > 0 && !substituir) return { novo, conflitos, gravado: false }
+      const substituidos = new Set(conflitos.map((c) => c.arquivo))
+      pacotes = [
+        ...pacotes.filter((p) => p.tipo !== 'mod' || !substituidos.has(p.arquivo)),
+        {
+          tipo: 'mod',
+          arquivo,
+          nome: prefixo,
+          versao,
+          origem: 'servidor',
+          ligado: true,
+          clienteTambem: true,
+        },
+      ]
+      return { novo, conflitos, gravado: true }
     },
     buscarLedger: async (filtro, horas, acoes) => {
       if (!Number.isInteger(horas) || horas < 1 || horas > 720) {

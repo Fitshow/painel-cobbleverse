@@ -70,6 +70,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("buscar_ledger", Nivel::O),
     ("listar_pacotes", Nivel::V),
     ("alternar_pacote", Nivel::A),
+    ("adicionar_mod", Nivel::A),
     ("acesso_amigos", Nivel::V),
 ];
 

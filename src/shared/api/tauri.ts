@@ -28,6 +28,7 @@ import type {
   Nivel,
   OrigemLocalizar,
   Pacote,
+  ResultadoNovoMod,
   PeriodoMetricas,
   PontoMetricas,
   ProgressoChunky,
@@ -113,6 +114,8 @@ export function criarBackendTauri(): Backend {
     acessoAmigos: () => chamar<AcessoAmigos>('acesso_amigos', {}),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
+    adicionarMod: (caminho: string, substituir: boolean) =>
+      chamar<ResultadoNovoMod>('adicionar_mod', { caminho, substituir }),
     buscarLedger: (filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]) =>
       chamar<ResultadoLedger>('buscar_ledger', { filtro, horas, acoes }),
     localizar: (tipo: TipoLocalizar, id: string, origem: OrigemLocalizar) =>
