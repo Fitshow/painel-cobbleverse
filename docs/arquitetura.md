@@ -13,7 +13,7 @@ Interface (React)  ──invoke/listen──▶  Comandos Tauri (Rust)  ──�
 
 | Pasta              | O que fica                                                                                  | Pode importar                 |
 | ------------------ | ------------------------------------------------------------------------------------------- | ----------------------------- |
-| `app/`             | Shell do app: rotas, layout, provedores                                                     | Tudo                          |
+| `app/`             | Shell do app: rotas, layout, provedores; `useServidor` liga a Topbar e a Sidebar ao backend | Tudo                          |
 | `features/<tela>/` | Uma pasta por tela (`inicio`, `console`, `jogadores`…): página, componentes e hooks só dela | `shared/` e a própria feature |
 | `shared/ui/`       | Componentes compartilhados (Button, Card, DataTable, Modal…)                                | Só `shared/`                  |
 | `shared/api/`      | Cliente tipado do backend e modo simulado                                                   | Só `shared/`                  |
@@ -109,6 +109,10 @@ Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão
 ### Histórico de ações (`servidor::historico` e `comandos::historico`)
 
 Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` depois de agir; o teste dos níveis quebra se algum não chamar. A linha vai para `historico.jsonl` na pasta de dados do app (uma linha JSON por ação: `quando`, `acao`, `nivel`, `resultado` `sucesso`/`erro` e `detalhe`), e acima de 5 MB o arquivo vira `historico.1.jsonl`. O detalhe passa por `mascarar` antes de gravar: senhas e tokens (`senha=…`, `rcon.password=…`, `token: …`, `Bearer …`, textos longos com cara de token) e URLs de webhook somem. Comandos de nível V só leem e não entram no histórico. `listar_historico(limite)` devolve as últimas ações, da mais nova para a mais antiga.
+
+### Rede (`servidor::rede` e `comandos::rede`)
+
+`enderecos_rede` (V) devolve o IP da Radmin (faixa 26.0.0.0/8) e o IP da rede local, sem dependência nova: para alguns destinos de teste, um socket UDP "conectado" mostra o endereço de origem que o sistema usaria (nenhum pacote é enviado). A escolha (`rede::escolher`) é testada com listas de adaptadores. A Sidebar mostra `IP:25565` da Radmin.
 
 ## Padrão de um comando Tauri
 

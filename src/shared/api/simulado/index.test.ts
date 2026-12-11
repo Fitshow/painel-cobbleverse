@@ -265,3 +265,12 @@ describe('histórico no modo simulado', () => {
     expect((await backend.listarHistorico(1))[0].acao).not.toBe('mudado')
   })
 })
+
+describe('rede no modo simulado', () => {
+  it('devolve IPs de exemplo da Radmin e da rede local', async () => {
+    await expect(criarBackendSimulado().enderecosRede()).resolves.toEqual({
+      radmin: '26.12.34.56',
+      local: '192.168.1.42',
+    })
+  })
+})

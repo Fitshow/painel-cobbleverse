@@ -1,6 +1,7 @@
 import type {
   Acao,
   ConfigPainel,
+  EnderecosRede,
   EventoLog,
   Eventos,
   LinhaLog,
@@ -51,6 +52,8 @@ export interface Backend {
   enviarComando(comando: string): Promise<string>
   /** `listar_historico`: últimas ações do painel (O e A), da mais nova para a mais antiga (1 a 1000). */
   listarHistorico(limite: number): Promise<Acao[]>
+  /** `enderecos_rede`: IP da Radmin e IP local do PC. */
+  enderecosRede(): Promise<EnderecosRede>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

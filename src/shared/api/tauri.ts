@@ -7,6 +7,7 @@ import { normalizarErro } from './erros'
 import type {
   Acao,
   ConfigPainel,
+  EnderecosRede,
   EventoLog,
   LinhaLog,
   Nivel,
@@ -41,6 +42,7 @@ export function criarBackendTauri(): Backend {
     linhasRecentes: (limite) => chamar<LinhaLog[]>('linhas_recentes', { limite }),
     enviarComando: (comando) => chamar<string>('enviar_comando', { comando }),
     listarHistorico: (limite) => chamar<Acao[]>('listar_historico', { limite }),
+    enderecosRede: () => chamar<EnderecosRede>('enderecos_rede', {}),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

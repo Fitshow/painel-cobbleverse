@@ -118,4 +118,5 @@ export const niveisExemplo: Record<string, Nivel> = {
   linhas_recentes: 'V',
   enviar_comando: 'A',
   listar_historico: 'V',
+  enderecos_rede: 'V',
 }

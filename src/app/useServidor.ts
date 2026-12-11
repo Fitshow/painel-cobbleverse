@@ -1,0 +1,144 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { ErroApi, obterBackend, type Backend, type EstadoServidor } from '@/shared/api'
+import { useToasts } from '@/shared/ui'
+
+/** De quanto em quanto tempo o tempo ligado é redesenhado. */
+export const INTERVALO_TEMPO_LIGADO = 30_000
+
+/** Máximo de jogadores do Minecraft quando o `server.properties` não diz outro. */
+const MAXIMO_PADRAO = 20
+
+export interface ServidorNaTela {
+  estado: EstadoServidor
+  /** Segundos ligado agora (estimado a partir da última resposta do backend). */
+  tempoLigado?: number
+  jogadores?: { online: number; maximo: number }
+  /** `IP:porta` da Radmin, se o adaptador estiver ligado. */
+  enderecoRadmin?: string
+  iniciar: () => Promise<void>
+  parar: () => Promise<void>
+  reiniciar: () => Promise<void>
+}
+
+function mensagem(erro: unknown): string {
+  return erro instanceof ErroApi ? erro.message : 'Algo deu errado ao falar com o servidor.'
+}
+
+/** Estado do servidor, jogadores e IP da Radmin vindos do backend, e as ações da Topbar. */
+export function useServidor(): ServidorNaTela {
+  const { mostrar } = useToasts()
+  const [estado, setEstado] = useState<EstadoServidor>('desligado')
+  const [ligadoDesde, setLigadoDesde] = useState<number | null>(null)
+  const [online, setOnline] = useState(0)
+  const [maximo, setMaximo] = useState(MAXIMO_PADRAO)
+  const [enderecoRadmin, setEnderecoRadmin] = useState<string>()
+  const [agora, setAgora] = useState(() => Date.now())
+  const backend = useRef<Backend | null>(null)
+
+  const atualizarStatus = useCallback(async (b: Backend) => {
+    const status = await b.estadoServidor()
+    const momento = Date.now()
+    setEstado(status.estado)
+    setAgora(momento)
+    setLigadoDesde(
+      typeof status.segundosLigado === 'number' ? momento - status.segundosLigado * 1000 : null,
+    )
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    const cancelar: (() => void)[] = []
+    void (async () => {
+      let b: Backend
+      try {
+        b = await obterBackend()
+      } catch {
+        return
+      }
+      if (!ativo) return
+      backend.current = b
+      const ouvir = await Promise.all([
+        b.ouvir('servidor://estado', (novo) => {
+          setEstado(novo)
+          if (novo === 'online') {
+            const momento = Date.now()
+            setAgora(momento)
+            setLigadoDesde(momento)
+          }
+          if (novo === 'desligado' || novo === 'travou') {
+            setLigadoDesde(null)
+            setOnline(0)
+          }
+        }),
+        b.ouvir('jogadores://mudou', (lista) => setOnline(lista.length)),
+      ]).catch(() => [])
+      if (!ativo) {
+        ouvir.forEach((c) => c())
+        return
+      }
+      cancelar.push(...ouvir)
+      await atualizarStatus(b).catch(() => {})
+      b.enderecosRede()
+        .then((e) => ativo && setEnderecoRadmin(e.radmin ? `${e.radmin}:25565` : undefined))
+        .catch(() => {})
+      b.obterConfig()
+        .then((config) => b.lerPropriedades(config.pastaServidor))
+        .then((props) => {
+          const n = Number(props['max-players'])
+          if (ativo && Number.isInteger(n) && n > 0) setMaximo(n)
+        })
+        .catch(() => {})
+    })()
+    const relogio = setInterval(() => setAgora(Date.now()), INTERVALO_TEMPO_LIGADO)
+    return () => {
+      ativo = false
+      clearInterval(relogio)
+      cancelar.forEach((c) => c())
+    }
+  }, [atualizarStatus])
+
+  const iniciar = useCallback(async () => {
+    if (!backend.current) return
+    try {
+      await backend.current.iniciarServidor()
+    } catch (erro) {
+      mostrar('erro', mensagem(erro))
+    }
+  }, [mostrar])
+
+  /** Devolve `true` se o servidor parou. */
+  const pararEsperando = useCallback(async () => {
+    if (!backend.current) return false
+    try {
+      const parou = await backend.current.pararServidor()
+      if (!parou) {
+        mostrar('aviso', 'O servidor não parou em 60 s. Tente de novo ou force a parada.')
+      }
+      return parou
+    } catch (erro) {
+      mostrar('erro', mensagem(erro))
+      return false
+    }
+  }, [mostrar])
+
+  const parar = useCallback(async () => {
+    await pararEsperando()
+  }, [pararEsperando])
+
+  const reiniciar = useCallback(async () => {
+    if (await pararEsperando()) await iniciar()
+  }, [pararEsperando, iniciar])
+
+  const rodando = estado === 'online' || estado === 'iniciando' || estado === 'parando'
+  return {
+    estado,
+    tempoLigado:
+      ligadoDesde === null ? undefined : Math.max(0, Math.floor((agora - ligadoDesde) / 1000)),
+    jogadores: rodando ? { online, maximo } : undefined,
+    enderecoRadmin,
+    iniciar,
+    parar,
+    reiniciar,
+  }
+}

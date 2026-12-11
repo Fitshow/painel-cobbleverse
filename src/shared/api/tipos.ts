@@ -2,6 +2,14 @@
 
 export type EstadoServidor = 'desligado' | 'iniciando' | 'online' | 'parando' | 'travou'
 
+/** Endereços do PC (`servidor::rede::EnderecosRede` no Rust). */
+export interface EnderecosRede {
+  /** IP da Radmin (26.x.x.x), se o adaptador estiver ligado. */
+  radmin: string | null
+  /** IP do PC na rede local. */
+  local: string | null
+}
+
 /** Estado e tempo ligado (`comandos::servidor::StatusServidor` no Rust). */
 export interface StatusServidor {
   estado: EstadoServidor
