@@ -9,6 +9,7 @@ pub mod console;
 pub mod historico;
 pub mod inicio;
 pub mod jogadores;
+pub mod localizar;
 pub mod log;
 pub mod metricas;
 pub mod propriedades;

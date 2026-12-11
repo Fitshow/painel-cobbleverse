@@ -662,3 +662,37 @@ describe('BlueMap no modo simulado', () => {
     })
   })
 })
+
+describe('localizar no modo simulado', () => {
+  it('achou e não achou, do spawn ou de um jogador', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    const [bioma] = (await backend.catalogo('bioma')) as string[]
+    const achou = await backend.localizar('bioma', bioma, { tipo: 'spawn' })
+    expect(achou).toMatchObject({ achou: true, y: 64, comando: `locate biome ${bioma}` })
+    const nao = await backend.localizar('estrutura', 'minecraft:end_city', {
+      tipo: 'jogador',
+      nome: 'Fitshow',
+    })
+    expect(nao).toMatchObject({
+      achou: false,
+      x: null,
+      comando: 'execute at Fitshow run locate structure minecraft:end_city',
+    })
+  })
+
+  it('segurança: id do catálogo e jogador validado', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    for (const id of ['minecraft:nao_existe', ...maliciosas('idsJogo')]) {
+      await expect(backend.localizar('bioma', id, { tipo: 'spawn' })).rejects.toBeInstanceOf(
+        ErroApi,
+      )
+    }
+    for (const nome of maliciosas('nomesJogador')) {
+      await expect(
+        backend.localizar('estrutura', 'minecraft:village_plains', { tipo: 'jogador', nome }),
+      ).rejects.toBeInstanceOf(ErroApi)
+    }
+  })
+})

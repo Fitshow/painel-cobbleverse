@@ -414,6 +414,32 @@ export function criarBackendSimulado(): BackendSimulado {
       return progressoChunky()
     },
     estadoChunky: async () => progressoChunky(),
+    localizar: async (tipo, id, origem) => {
+      const catalogo = tipo === 'bioma' ? catalogoExemplo.bioma : catalogoExemplo.estrutura
+      if (!catalogo.includes(id)) {
+        throw new ErroApi('backend', `Esse ${tipo} não está no catálogo do servidor.`)
+      }
+      if (origem.tipo === 'jogador') nomeValido(origem.nome)
+      else if (origem.tipo !== 'spawn') throw new ErroApi('backend', 'Origem inválida.')
+      if (!ligado()) {
+        throw new ErroApi(
+          'backend',
+          'O servidor não foi iniciado pelo painel e o RCON está desligado.',
+        )
+      }
+      const palavra = tipo === 'bioma' ? 'biome' : 'structure'
+      const locate = `locate ${palavra} ${id}`
+      const comando = origem.tipo === 'jogador' ? `execute at ${origem.nome} run ${locate}` : locate
+      const achou = !id.includes('end_city')
+      return {
+        achou,
+        x: achou ? -1248 : null,
+        y: achou && tipo === 'bioma' ? 64 : null,
+        z: achou ? 832 : null,
+        distancia: achou ? 1475 : null,
+        comando,
+      }
+    },
     statusBlueMap: async () => ({
       respondendo: ligado(),
       mapas: ligado() ? ['world', 'world_the_nether', 'world_the_end'] : [],
