@@ -1,0 +1,72 @@
+.backups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.backups-barra {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.backups-conteudo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.backups-lista {
+  flex: 2 1 35rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.backups-lateral {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.backups-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.backups-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.backups-campos > .field {
+  flex: 1 1 8.75rem;
+}
+
+.backups-interruptor {
+  align-items: center;
+}
+
+.backups-acoes {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.backups-alerta {
+  color: var(--danger);
+}
+
+.backups-aviso-restaurar {
+  border-color: var(--warning);
+  flex: 1 1 auto;
+}
