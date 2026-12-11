@@ -15,6 +15,17 @@ export interface ResumoInicio {
   ultimoBackup: { nome: string; quando: string; bytes: number } | null
 }
 
+/** Whitelist, OPs e banidos (`servidor::listas::Listas` no Rust), só leitura. */
+export interface ListasJogadores {
+  whitelist: { nome: string; uuid: string }[]
+  ops: { nome: string; uuid: string }[]
+  banidos: { nome: string; motivo: string | null; desde: string | null }[]
+}
+
+/** Ações sobre um jogador (`acao_jogador` no Rust). */
+export type AcaoJogador =
+  'whitelist_adicionar' | 'whitelist_remover' | 'op' | 'deop' | 'kick' | 'ban' | 'pardon'
+
 /** Tipos de id do catálogo do autocompletar (`servidor::catalogo::TipoCatalogo` no Rust). */
 export type TipoCatalogo = 'item' | 'bioma' | 'estrutura'
 

@@ -71,6 +71,26 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenCalledWith('enviar_comando', { comando: '/save-all' })
   })
 
+  it('chama os comandos das listas de jogadores', async () => {
+    vi.mocked(invoke).mockResolvedValue('ok')
+    await backend.listasJogadores()
+    await backend.acaoJogador('ban', 'Intruso', 'griefing')
+    await backend.acaoJogador('pardon', 'Intruso')
+    await backend.definirWhitelist(true)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'listas_jogadores', {})
+    expect(invoke).toHaveBeenNthCalledWith(2, 'acao_jogador', {
+      acao: 'ban',
+      jogador: 'Intruso',
+      motivo: 'griefing',
+    })
+    expect(invoke).toHaveBeenNthCalledWith(3, 'acao_jogador', {
+      acao: 'pardon',
+      jogador: 'Intruso',
+      motivo: null,
+    })
+    expect(invoke).toHaveBeenNthCalledWith(4, 'definir_whitelist', { ligada: true })
+  })
+
   it('pede o catálogo do autocompletar', async () => {
     vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
     await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])

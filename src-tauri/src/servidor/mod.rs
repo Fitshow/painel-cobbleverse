@@ -5,6 +5,7 @@ pub mod comando;
 pub mod config;
 pub mod copia;
 pub mod historico;
+pub mod listas;
 pub mod log;
 pub mod log_vivo;
 pub mod processo;
