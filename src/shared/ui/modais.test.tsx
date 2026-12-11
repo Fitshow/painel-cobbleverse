@@ -210,6 +210,25 @@ function ComTexto({ aoConfirmar }: { aoConfirmar: () => void }) {
 }
 
 describe('TypedConfirmModal', () => {
+  it('mostra os campos extras antes da confirmação', () => {
+    render(
+      <TypedConfirmModal
+        aberto
+        titulo="Banir Fitshow?"
+        descricao="Não poderá mais entrar."
+        rotuloConfirmar="Banir Fitshow"
+        textoEsperado="CONFIRMAR"
+        aoConfirmar={vi.fn()}
+        aoFechar={vi.fn()}
+      >
+        <input aria-label="Motivo" />
+      </TypedConfirmModal>,
+    )
+    const campos = screen.getAllByRole('textbox')
+    expect(campos[0]).toHaveAccessibleName('Motivo')
+    expect(campos[1]).toHaveAccessibleName(/Digite CONFIRMAR para confirmar/)
+  })
+
   it.each([
     ['vazio', ''],
     ['minúsculas/maiúsculas', 'World_Lumymon'],

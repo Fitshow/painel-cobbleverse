@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { ProvedorToasts } from '@/shared/ui'
@@ -92,6 +92,37 @@ describe('tela Jogadores', () => {
       expect(within(modal).getByRole('heading', { name: titulo })).toBeInTheDocument()
       await usuario.click(within(modal).getByRole('button', { name: 'Fechar' }))
     }
+  })
+
+  it('na página, Kick tira da lista online e Ban leva para Banidos com o motivo', async () => {
+    const usuario = userEvent.setup()
+    render(
+      <ProvedorToasts>
+        <Pagina />
+      </ProvedorToasts>,
+    )
+    await usuario.click(
+      within(screen.getByRole('group', { name: 'Ações para Jhanos_' })).getByRole('button', {
+        name: 'Kick',
+      }),
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Jhanos_' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Ações para Jhanos_' })).toBeNull(),
+    )
+
+    await usuario.click(
+      within(screen.getByRole('group', { name: 'Ações para ViviEluxy' })).getByRole('button', {
+        name: 'Ban',
+      }),
+    )
+    await usuario.type(screen.getByLabelText('Motivo'), 'grief')
+    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
+    await usuario.click(screen.getByRole('button', { name: 'Banir ViviEluxy' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await usuario.click(screen.getByRole('tab', { name: 'Banidos' }))
+    expect(screen.getByText('ViviEluxy')).toBeInTheDocument()
+    expect(screen.getByText('grief')).toBeInTheDocument()
   })
 
   it('interruptor da whitelist avisa a mudança', async () => {

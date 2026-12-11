@@ -18,6 +18,8 @@ const acoes: AcoesJogador = {
   darItem: async (jogador, item, quantidade) =>
     (await obterBackend()).darItem(jogador, item, quantidade),
   itens: async () => (await obterBackend()).catalogo('item'),
+  acaoJogador: async (acao, jogador, motivo) =>
+    (await obterBackend()).acaoJogador(acao, jogador, motivo),
 }
 
 /** Até a #46, a lista de jogadores vem de exemplo e as listas mudam só na memória. */
@@ -33,6 +35,18 @@ export function Pagina() {
           ? { ...d.listas, banidos: nomes.map((nome) => ({ nome, motivo: null, desde: null })) }
           : { ...d.listas, [lista]: nomes.map((nome) => ({ nome, uuid: '' })) }
       return { ...d, listas }
+    })
+  }
+
+  /** Até a #46, o resultado do Kick e do Ban também muda só na memória. */
+  function concluir(acao: 'kick' | 'ban', jogador: string, motivo: string | null) {
+    setDados((d) => {
+      const online = d.online.filter((j) => j.nome !== jogador)
+      if (acao === 'kick' || d.listas.banidos.some((b) => b.nome === jogador)) {
+        return { ...d, online }
+      }
+      const banidos = [...d.listas.banidos, { nome: jogador, motivo, desde: null }]
+      return { ...d, online, listas: { ...d.listas, banidos } }
     })
   }
 
@@ -52,6 +66,7 @@ export function Pagina() {
         online={dados.online.map((j) => j.nome)}
         acoes={acoes}
         aoFechar={() => setAberto(null)}
+        aoConcluir={concluir}
       />
     </>
   )
