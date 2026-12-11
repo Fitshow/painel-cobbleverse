@@ -13,6 +13,7 @@ import type {
   Nivel,
   Propriedades,
   ResultadoTesteConfig,
+  ResumoInicio,
   StatusServidor,
 } from './tipos'
 
@@ -43,6 +44,7 @@ export function criarBackendTauri(): Backend {
     enviarComando: (comando) => chamar<string>('enviar_comando', { comando }),
     listarHistorico: (limite) => chamar<Acao[]>('listar_historico', { limite }),
     enderecosRede: () => chamar<EnderecosRede>('enderecos_rede', {}),
+    resumoInicio: () => chamar<ResumoInicio>('resumo_inicio', {}),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

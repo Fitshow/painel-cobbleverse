@@ -172,6 +172,11 @@ impl Gerenciador {
         )
     }
 
+    /// PID do processo do servidor iniciado pelo painel.
+    pub fn pid(&self) -> Option<u32> {
+        self.travar().filho.as_ref().map(Child::id)
+    }
+
     /// Tempo desde que o servidor ficou Online.
     pub fn tempo_ligado(&self) -> Option<Duration> {
         self.travar().online_desde.map(|t| t.elapsed())
@@ -493,6 +498,7 @@ mod testes {
         assert!(gravador.estados.lock().unwrap().is_empty());
         assert_eq!(g.estado(), Estado::Desligado);
         assert!(!g.tem_processo());
+        assert_eq!(g.pid(), None);
         assert_eq!(g.tempo_ligado(), None);
     }
 
@@ -562,6 +568,7 @@ done
             assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
             assert_eq!(g.estado(), Estado::Online);
             assert!(g.tem_processo());
+            assert!(g.pid().is_some());
             assert!(g.tempo_ligado().is_some());
 
             assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));

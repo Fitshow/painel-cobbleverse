@@ -7,6 +7,7 @@ import type {
   LinhaLog,
   Nivel,
   Propriedades,
+  ResumoInicio,
 } from '../tipos'
 
 /**
@@ -119,4 +120,22 @@ export const niveisExemplo: Record<string, Nivel> = {
   enviar_comando: 'A',
   listar_historico: 'V',
   enderecos_rede: 'V',
+  resumo_inicio: 'V',
+}
+
+const GB = 1024 ** 3
+
+export const resumoExemplo: ResumoInicio = {
+  versoes: { cobbleverse: '1.6.2', minecraft: '1.21.1', fabric: '0.16.10' },
+  java: 21,
+  memoriaUsadaBytes: 6.4 * GB,
+  memoriaMaximaBytes: 8 * GB,
+  discoLivreBytes: 412 * GB,
+  discoTotalBytes: 931 * GB,
+  backupsBytes: 38.5 * GB,
+  ultimoBackup: {
+    nome: 'cobbleverse-2026-12-07_23-05.zip',
+    quando: '2026-12-07T23:05:00Z',
+    bytes: 3.2 * GB,
+  },
 }

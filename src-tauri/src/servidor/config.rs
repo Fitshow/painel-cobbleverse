@@ -248,7 +248,7 @@ pub fn procurar_jar(pasta: &Path) -> Option<String> {
 }
 
 /// Roda `java -version` direto, sem shell, e lê a versão principal.
-fn executar_java_version(java: &Path) -> Option<u32> {
+pub fn executar_java_version(java: &Path) -> Option<u32> {
     let saida = Command::new(java).arg("-version").output().ok()?;
     let texto = String::from_utf8_lossy(&saida.stderr) + String::from_utf8_lossy(&saida.stdout);
     versao_java(&texto)

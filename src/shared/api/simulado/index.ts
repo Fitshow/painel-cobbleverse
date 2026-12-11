@@ -16,6 +16,7 @@ import {
   MARCA_SIMULADO,
   niveisExemplo,
   propriedadesExemplo,
+  resumoExemplo,
 } from './dados'
 
 const TAMANHO_MAXIMO_COMANDO = 256
@@ -182,6 +183,12 @@ export function criarBackendSimulado(): BackendSimulado {
       return `Comando simulado: ${limpo}`
     },
     enderecosRede: async () => ({ radmin: '26.12.34.56', local: '192.168.1.42' }),
+    resumoInicio: async () => ({
+      ...resumoExemplo,
+      versoes: { ...resumoExemplo.versoes },
+      memoriaUsadaBytes: estado === 'online' ? resumoExemplo.memoriaUsadaBytes : null,
+      ultimoBackup: resumoExemplo.ultimoBackup && { ...resumoExemplo.ultimoBackup },
+    }),
     listarHistorico: async (limite) => {
       const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 1000) : 1
       return historicoExemplo.slice(0, n).map((acao) => ({ ...acao }))

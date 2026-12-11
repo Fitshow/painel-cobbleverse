@@ -2,6 +2,19 @@
 
 export type EstadoServidor = 'desligado' | 'iniciando' | 'online' | 'parando' | 'travou'
 
+/** Resumo da tela Início (`comandos::inicio::ResumoInicio` no Rust). Tamanhos em bytes. */
+export interface ResumoInicio {
+  versoes: { cobbleverse: string | null; minecraft: string | null; fabric: string | null }
+  /** Versão principal do Java configurado (ex.: 21). */
+  java: number | null
+  memoriaUsadaBytes: number | null
+  memoriaMaximaBytes: number
+  discoLivreBytes: number | null
+  discoTotalBytes: number | null
+  backupsBytes: number
+  ultimoBackup: { nome: string; quando: string; bytes: number } | null
+}
+
 /** Endereços do PC (`servidor::rede::EnderecosRede` no Rust). */
 export interface EnderecosRede {
   /** IP da Radmin (26.x.x.x), se o adaptador estiver ligado. */
