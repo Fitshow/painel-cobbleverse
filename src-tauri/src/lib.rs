@@ -56,6 +56,10 @@ pub fn run() {
             log.ao_receber(move |linha| marcar.ver_linha(linha));
             comandos::metricas::iniciar_coleta(Arc::clone(&metricas), Arc::clone(&gerenciador));
             app.manage(metricas);
+            let relatorio = Arc::new(comandos::spark::RelatorioSpark::default());
+            let ouvir = Arc::clone(&relatorio);
+            log.ao_receber(move |linha| ouvir.ver_linha(linha));
+            app.manage(relatorio);
             app.manage(gerenciador);
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
@@ -94,7 +98,9 @@ pub fn run() {
             comandos::teleporte_itens::previa_dar_item,
             comandos::teleporte_itens::dar_item,
             comandos::metricas::metricas_atuais,
-            comandos::metricas::serie_metricas
+            comandos::metricas::serie_metricas,
+            comandos::spark::gerar_relatorio_spark,
+            comandos::spark::estado_relatorio_spark
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

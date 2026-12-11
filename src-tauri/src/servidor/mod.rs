@@ -15,6 +15,7 @@ pub mod propriedades;
 pub mod rcon;
 pub mod rede;
 pub mod resumo;
+pub mod spark;
 pub mod validacao;
 
 #[cfg(test)]

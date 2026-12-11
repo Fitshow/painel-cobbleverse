@@ -8,6 +8,7 @@ import type {
   NomeEvento,
   ListasJogadores,
   DestinoTeleporte,
+  EstadoRelatorioSpark,
   PreviaComando,
   PeriodoMetricas,
   PontoMetricas,
@@ -202,6 +203,9 @@ function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
   return { pontos, marcadores: marcadores.map((m) => ({ ...m })) }
 }
 
+/** Duração do perfil simulado, como o `--timeout 30` do Rust. */
+const DURACAO_SPARK_S = 30
+
 /** Adaptador simulado: responde com os dados de exemplo, sem tocar em arquivos. Só existe em desenvolvimento. */
 export function criarBackendSimulado(): BackendSimulado {
   const ouvintes: Ouvintes = {
@@ -212,6 +216,19 @@ export function criarBackendSimulado(): BackendSimulado {
   let config: ConfigPainel = { ...configExemplo }
   const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
   let estado: EstadoServidor = 'desligado'
+  let sparkDesde: number | null = null
+  const relatorioSpark = (): EstadoRelatorioSpark => {
+    if (sparkDesde === null) return { estado: 'ocioso' }
+    const agora = Math.floor(Date.now() / 1000)
+    if (agora - sparkDesde < DURACAO_SPARK_S) {
+      return { estado: 'emAndamento', desde: sparkDesde, segundos: DURACAO_SPARK_S }
+    }
+    return {
+      estado: 'pronto',
+      link: 'https://spark.lucko.me/simulado',
+      em: sparkDesde + DURACAO_SPARK_S,
+    }
+  }
   let onlineDesde: number | null = null
   const mudar = (novo: EstadoServidor) => {
     estado = novo
@@ -335,6 +352,17 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       return serieSimulada(periodo, Math.floor(Date.now() / 1000))
     },
+    gerarRelatorioSpark: async () => {
+      if (estado !== 'online') {
+        throw new ErroApi('backend', 'Ligue o servidor pelo painel para gerar o relatório.')
+      }
+      if (relatorioSpark().estado === 'emAndamento') {
+        throw new ErroApi('backend', 'Já há um relatório em andamento. Espere ele terminar.')
+      }
+      sparkDesde = Math.floor(Date.now() / 1000)
+      return relatorioSpark()
+    },
+    estadoRelatorioSpark: async () => relatorioSpark(),
     darItem: async (jogador, item, quantidade) =>
       `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
     definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,

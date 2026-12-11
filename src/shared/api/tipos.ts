@@ -64,6 +64,14 @@ export interface SerieMetricas {
   marcadores: MarcadorMetricas[]
 }
 
+/** Relatório do Spark (`servidor::spark::EstadoRelatorio` no Rust). */
+export type EstadoRelatorioSpark =
+  | { estado: 'ocioso' }
+  /** `desde`: instante (s) em que o perfil começou; `segundos`: duração do perfil. */
+  | { estado: 'emAndamento'; desde: number; segundos: number }
+  | { estado: 'pronto'; link: string; em: number }
+  | { estado: 'erro'; mensagem: string }
+
 /** Tipos de id do catálogo do autocompletar (`servidor::catalogo::TipoCatalogo` no Rust). */
 export type TipoCatalogo = 'item' | 'bioma' | 'estrutura'
 

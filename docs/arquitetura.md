@@ -134,6 +134,10 @@ Cada ação tem uma prévia (V) e o envio (A), que montam o comando pelos mesmos
 
 Uma thread coleta a cada 5 s, só com o servidor Online e iniciado pelo painel: TPS (últimos 5 s) e MSPT (mediana dos últimos 10 s) pelo `spark tps`, e memória e CPU do processo Java pelo crate `sysinfo`. O `spark tps` vai em modo silencioso (`Gerenciador::enviar(…, silencioso = true)`): as linhas da resposta do Spark não vão para o console, mas as outras linhas que chegam no meio (chat, por exemplo) continuam aparecendo. Saída do Spark em formato inesperado só deixa o valor sem dado. Ficam 24 h em memória (17.280 pontos); `serie_metricas(periodo)` devolve no máximo 720 pontos (1 h a cada 5 s, 6 h com média de 30 s, 24 h com média de 2 min) e os marcadores do período: reinício (o log mostra `Done (…)`), backup concluído e entrada de jogador, vindos do log ao vivo. `metricas_atuais` devolve a última coleta.
 
+### Relatório do Spark (`servidor::spark` e `comandos::spark`)
+
+`gerar_relatorio_spark` (O) só roda com o servidor Online pelo painel e sem outro relatório em andamento: envia `spark profiler start --timeout 30` e deixa o estado em andamento. O link chega pelo log ao vivo (o `LogVivo` aceita vários ouvintes: métricas e Spark). Só conta a linha cuja mensagem é exatamente `https://spark.lucko.me/<código>` (código de 1 a 64 letras e números), com no máximo o prefixo `[⚡]` (ou `[?]`, quando o console perde o acento); linhas de chat (`<Fulano> …`, `[Fulano] …`) nunca contam. Os erros do Spark (sem internet no envio, perfil já em andamento, Spark ausente) viram mensagens em português, e sem resposta em 120 s o relatório vira erro. `estado_relatorio_spark` (V) devolve `ocioso`, `emAndamento`, `pronto` (com o link) ou `erro`; o adaptador do front confere o link de novo antes de a tela usá-lo.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

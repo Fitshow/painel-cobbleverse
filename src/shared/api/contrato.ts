@@ -4,6 +4,7 @@ import type {
   ConfigPainel,
   DestinoTeleporte,
   EnderecosRede,
+  EstadoRelatorioSpark,
   EventoLog,
   Eventos,
   LinhaLog,
@@ -85,6 +86,10 @@ export interface Backend {
   metricasAtuais(): Promise<PontoMetricas | null>
   /** `serie_metricas`: pontos do período (até 720) e os marcadores de eventos. */
   serieMetricas(periodo: PeriodoMetricas): Promise<SerieMetricas>
+  /** `gerar_relatorio_spark` (O): inicia um perfil de 30 s; o link chega depois. */
+  gerarRelatorioSpark(): Promise<EstadoRelatorioSpark>
+  /** `estado_relatorio_spark`: em andamento, pronto (com o link do spark.lucko.me) ou erro. */
+  estadoRelatorioSpark(): Promise<EstadoRelatorioSpark>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

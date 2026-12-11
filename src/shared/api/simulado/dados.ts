@@ -132,6 +132,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   dar_item: 'A',
   metricas_atuais: 'V',
   serie_metricas: 'V',
+  gerar_relatorio_spark: 'O',
+  estado_relatorio_spark: 'V',
 }
 
 const GB = 1024 ** 3

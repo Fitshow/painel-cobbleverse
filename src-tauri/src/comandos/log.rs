@@ -27,8 +27,8 @@ type OuvinteLinha = Box<dyn Fn(&str) + Send>;
 pub struct LogVivo {
     buffer: Mutex<Buffer>,
     saida: Mutex<Sender<LinhaLog>>,
-    /// Quem mais quer ver cada linha crua (os marcadores das métricas).
-    ouvinte: Mutex<Option<OuvinteLinha>>,
+    /// Quem mais quer ver cada linha crua (marcadores das métricas, relatório do Spark).
+    ouvintes: Mutex<Vec<OuvinteLinha>>,
 }
 
 impl LogVivo {
@@ -39,22 +39,25 @@ impl LogVivo {
         Arc::new(Self {
             buffer: Mutex::new(Buffer::default()),
             saida: Mutex::new(saida),
-            ouvinte: Mutex::new(None),
+            ouvintes: Mutex::new(Vec::new()),
         })
     }
 
-    /// Registra quem mais recebe cada linha crua (uma vez, no `setup`).
+    /// Registra mais alguém que recebe cada linha crua (no `setup`).
     pub fn ao_receber(&self, ouvinte: impl Fn(&str) + Send + 'static) {
-        *self.ouvinte.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(ouvinte));
+        self.ouvintes
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(Box::new(ouvinte));
     }
 
     /// Limpa, classifica, guarda e manda para o próximo lote.
     pub fn receber(&self, linha: &str) {
-        if let Some(ouvinte) = self
-            .ouvinte
+        for ouvinte in self
+            .ouvintes
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
+            .iter()
         {
             ouvinte(linha);
         }
@@ -221,14 +224,18 @@ mod testes {
     }
 
     #[test]
-    fn ouvinte_extra_recebe_a_linha_crua() {
+    fn ouvintes_extras_recebem_a_linha_crua() {
         let log = LogVivo::novo(|_| {});
         let (tx, rx) = mpsc::channel();
-        log.ao_receber(move |l| {
-            let _ = tx.send(l.to_string());
-        });
+        for nome in ["métricas", "spark"] {
+            let tx = tx.clone();
+            log.ao_receber(move |l| {
+                let _ = tx.send(format!("{nome}: {l}"));
+            });
+        }
         log.receber("§aFitshow joined the game");
-        assert_eq!(rx.recv().unwrap(), "§aFitshow joined the game");
+        assert_eq!(rx.recv().unwrap(), "métricas: §aFitshow joined the game");
+        assert_eq!(rx.recv().unwrap(), "spark: §aFitshow joined the game");
     }
 
     #[test]

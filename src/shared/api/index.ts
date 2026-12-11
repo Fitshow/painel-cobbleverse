@@ -5,6 +5,7 @@ import { criarBackendIndisponivel } from './indisponivel'
 import { criarBackendTauri } from './tauri'
 
 export type { Backend, Cancelar } from './contrato'
+export { conferirRelatorio, linkSparkValido } from './spark'
 export { ErroApi, limitarMensagem, normalizarErro, TAMANHO_MAXIMO_MENSAGEM } from './erros'
 export type * from './tipos'
 
