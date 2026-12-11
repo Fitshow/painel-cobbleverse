@@ -479,3 +479,34 @@ describe('backups no modo simulado', () => {
     expect((await backend.fazerBackup()).estado).toBe('emAndamento')
   })
 })
+
+describe('configuração do Textile no modo simulado', () => {
+  it('lê, grava e recusa valores fora das listas', async () => {
+    const backend = criarBackendSimulado()
+    const atual = await backend.obterConfigTextile()
+    expect(atual).toEqual({
+      intervaloS: 3600,
+      manter: 10,
+      backupAoDesligar: true,
+      pularSemJogadores: true,
+    })
+    const nova = {
+      intervaloS: 86_400,
+      manter: 30,
+      backupAoDesligar: false,
+      pularSemJogadores: false,
+    }
+    await expect(backend.salvarConfigTextile(nova)).resolves.toMatch(/próximo início/)
+    expect(await backend.obterConfigTextile()).toEqual(nova)
+    for (const ruim of [
+      { ...nova, intervaloS: 1800 },
+      { ...nova, intervaloS: 25_200 },
+      { ...nova, manter: 0 },
+      { ...nova, manter: 101 },
+      { ...nova, manter: 2.5 },
+    ]) {
+      await expect(backend.salvarConfigTextile(ruim)).rejects.toBeInstanceOf(ErroApi)
+    }
+    expect(await backend.obterConfigTextile()).toEqual(nova)
+  })
+})

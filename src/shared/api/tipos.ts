@@ -132,6 +132,15 @@ export type EstadoBackup =
   | { estado: 'concluido'; em: number }
   | { estado: 'erro'; mensagem: string }
 
+/** Configuração do Textile Backup (`servidor::textile::ConfigTextile` no Rust). */
+export interface ConfigTextile {
+  /** Segundos entre backups: 1, 2, 3, 4, 5, 6 ou 12 horas, ou um dia. */
+  intervaloS: number
+  manter: number
+  backupAoDesligar: boolean
+  pularSemJogadores: boolean
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {

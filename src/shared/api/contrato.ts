@@ -3,6 +3,7 @@ import type {
   AcaoJogador,
   Backup,
   ConfigPainel,
+  ConfigTextile,
   DestinoTeleporte,
   EnderecosRede,
   EspacoBackups,
@@ -107,6 +108,10 @@ export interface Backend {
   apagarBackup(arquivo: string): Promise<void>
   /** `abrir_pasta_backups`: abre a pasta de backups no Explorador. */
   abrirPastaBackups(): Promise<void>
+  /** `obter_config_textile`: intervalo, quantos manter, backup ao desligar e pular sem jogadores. */
+  obterConfigTextile(): Promise<ConfigTextile>
+  /** `salvar_config_textile` (A): grava com cópia antes; devolve o aviso de que vale no próximo início. */
+  salvarConfigTextile(config: ConfigTextile): Promise<string>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */
