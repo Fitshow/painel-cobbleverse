@@ -15,6 +15,7 @@ pub mod processo;
 pub mod propriedades;
 pub mod rcon;
 pub mod rede;
+pub mod restaurar;
 pub mod resumo;
 pub mod spark;
 pub mod textile;

@@ -510,3 +510,19 @@ describe('configuração do Textile no modo simulado', () => {
     expect(await backend.obterConfigTextile()).toEqual(nova)
   })
 })
+
+describe('restauração no modo simulado', () => {
+  it('só restaura zip da lista com o servidor desligado, emitindo o progresso', async () => {
+    const backend = criarBackendSimulado()
+    const [primeiro] = await backend.listarBackups()
+    const progresso: number[] = []
+    await backend.ouvir('backup://restauracao', (p) => progresso.push(p.feitoBytes / p.totalBytes))
+    await expect(backend.restaurarBackup(primeiro.arquivo)).resolves.toEqual({
+      mundoAnterior: 'world_antes_restaurar_simulado',
+    })
+    expect(progresso).toEqual([0, 0.25, 0.5, 0.75, 1])
+    await expect(backend.restaurarBackup('../server.properties')).rejects.toBeInstanceOf(ErroApi)
+    await backend.iniciarServidor()
+    await expect(backend.restaurarBackup(primeiro.arquivo)).rejects.toThrow(/Desligue o servidor/)
+  })
+})

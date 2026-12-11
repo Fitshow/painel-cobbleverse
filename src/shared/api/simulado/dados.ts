@@ -143,6 +143,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   abrir_pasta_backups: 'V',
   obter_config_textile: 'V',
   salvar_config_textile: 'A',
+  restaurar_backup: 'A',
 }
 
 const GB = 1024 ** 3

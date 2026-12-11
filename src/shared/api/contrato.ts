@@ -19,6 +19,7 @@ import type {
   PreviaComando,
   NomeEvento,
   Propriedades,
+  ResultadoRestauracao,
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
@@ -112,6 +113,8 @@ export interface Backend {
   obterConfigTextile(): Promise<ConfigTextile>
   /** `salvar_config_textile` (A): grava com cópia antes; devolve o aviso de que vale no próximo início. */
   salvarConfigTextile(config: ConfigTextile): Promise<string>
+  /** `restaurar_backup` (A): só com o servidor desligado; progresso em `backup://restauracao`. */
+  restaurarBackup(arquivo: string): Promise<ResultadoRestauracao>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

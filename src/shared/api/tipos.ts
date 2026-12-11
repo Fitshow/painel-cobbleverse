@@ -141,6 +141,17 @@ export interface ConfigTextile {
   pularSemJogadores: boolean
 }
 
+/** Progresso da restauração (`servidor::restaurar::Progresso` no Rust), evento `backup://restauracao`. */
+export interface ProgressoRestauracao {
+  feitoBytes: number
+  totalBytes: number
+}
+
+/** Resultado da restauração: pasta onde ficou o mundo anterior. */
+export interface ResultadoRestauracao {
+  mundoAnterior: string | null
+}
+
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
 
 export interface LinhaLog {
@@ -192,6 +203,7 @@ export interface Eventos {
   'servidor://estado': EstadoServidor
   'log://linhas': LinhaLog[]
   'jogadores://mudou': Jogador[]
+  'backup://restauracao': ProgressoRestauracao
 }
 
 export type NomeEvento = keyof Eventos

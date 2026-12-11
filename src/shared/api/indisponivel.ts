@@ -45,6 +45,7 @@ export function criarBackendIndisponivel(): Backend {
     abrirPastaBackups: falhar,
     obterConfigTextile: falhar,
     salvarConfigTextile: falhar,
+    restaurarBackup: falhar,
     definirTituloJanela: falhar,
     ouvir: falhar,
   }

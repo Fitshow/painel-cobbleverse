@@ -225,6 +225,10 @@ export function criarBackendSimulado(): BackendSimulado {
     'servidor://estado': new Set(),
     'log://linhas': new Set(),
     'jogadores://mudou': new Set(),
+    'backup://restauracao': new Set(),
+  }
+  const emitir = <N extends NomeEvento>(evento: N, dados: Eventos[N]) => {
+    for (const ouvinte of ouvintes[evento] as Set<(d: Eventos[N]) => void>) ouvinte(dados)
   }
   let config: ConfigPainel = { ...configExemplo }
   const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
@@ -447,6 +451,20 @@ export function criarBackendSimulado(): BackendSimulado {
       backups = backups.filter((b) => b.arquivo !== arquivo)
     },
     abrirPastaBackups: async () => {},
+    restaurarBackup: async (arquivo) => {
+      const backup = backups.find((b) => b.arquivo === arquivo)
+      if (!backup || !arquivo.endsWith('.zip')) {
+        throw new ErroApi('backend', 'Só backups .zip da lista podem ser restaurados.')
+      }
+      if (estado !== 'desligado' && estado !== 'travou') {
+        throw new ErroApi('backend', 'Desligue o servidor antes de restaurar um backup.')
+      }
+      const total = backup.tamanhoBytes
+      for (const parte of [0, 0.25, 0.5, 0.75, 1]) {
+        emitir('backup://restauracao', { feitoBytes: Math.round(total * parte), totalBytes: total })
+      }
+      return { mundoAnterior: 'world_antes_restaurar_simulado' }
+    },
     obterConfigTextile: async () => ({ ...textile }),
     salvarConfigTextile: async (config) => {
       if (!INTERVALOS_TEXTILE_S.includes(config.intervaloS)) {
@@ -508,8 +526,6 @@ export function criarBackendSimulado(): BackendSimulado {
       lista.add(aoReceber)
       return () => lista.delete(aoReceber)
     },
-    emitir(evento, dados) {
-      for (const ouvinte of ouvintes[evento] as Set<(d: typeof dados) => void>) ouvinte(dados)
-    },
+    emitir,
   }
 }

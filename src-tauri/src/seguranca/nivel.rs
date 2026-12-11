@@ -58,6 +58,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("abrir_pasta_backups", Nivel::V),
     ("obter_config_textile", Nivel::V),
     ("salvar_config_textile", Nivel::A),
+    ("restaurar_backup", Nivel::A),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
