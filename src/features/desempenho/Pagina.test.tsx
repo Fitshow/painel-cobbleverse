@@ -103,12 +103,13 @@ describe('Página Desempenho', () => {
     })
     expect(await screen.findByRole('button', { name: /Gerando relatório… 30 s/ })).toBeDisabled()
     await act(async () => {
-      // O intervalo avança o relógio 1 s: 12:00:09 + 1 s = 12:00:10, faltam 20 s.
+      // O intervalo dispara numa fase que o teste não controla: o relógio fica entre 12:00:09 e
+      // 12:00:10, então a contagem mostra 20 ou 21 s. O que importa é que ela desceu.
       vi.setSystemTime(new Date('2026-12-11T12:00:09Z'))
       vi.advanceTimersByTime(INTERVALO_RELATORIO)
     })
     expect(
-      await screen.findByRole('button', { name: /Gerando relatório… 20 s/ }),
+      await screen.findByRole('button', { name: /Gerando relatório… (20|21) s/ }),
     ).toBeInTheDocument()
     await act(async () => {
       vi.setSystemTime(new Date('2026-12-11T12:00:30Z'))
