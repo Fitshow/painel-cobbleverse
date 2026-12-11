@@ -1,5 +1,7 @@
-import { EmConstrucao } from '@/shared/ui/EmConstrucao'
+import { useLogAoVivo } from './useLogAoVivo'
+import { VisualizadorLog } from './VisualizadorLog'
 
 export function Pagina() {
-  return <EmConstrucao />
+  const linhas = useLogAoVivo()
+  return <VisualizadorLog linhas={linhas} />
 }
