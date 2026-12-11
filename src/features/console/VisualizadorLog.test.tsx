@@ -179,6 +179,11 @@ describe('página do Console', () => {
     expect(campo).toHaveValue('give ViviEluxy cobblemon:poke_ball ')
   })
 
+  it('mostra a tabela Comandos úteis embaixo do campo', async () => {
+    render(<Pagina />)
+    expect(await screen.findByRole('heading', { name: 'Comandos úteis' })).toBeInTheDocument()
+  })
+
   it('backend fora do ar deixa o console vazio', async () => {
     vi.mocked(obterBackend).mockRejectedValue(new Error('sem backend'))
     render(<Pagina />)

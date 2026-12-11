@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { obterBackend } from '@/shared/api'
 
 import { CampoComando } from './CampoComando'
+import { ComandosUteis } from './ComandosUteis'
 import { useLogAoVivo } from './useLogAoVivo'
 import { VisualizadorLog } from './VisualizadorLog'
 
@@ -56,6 +57,7 @@ export function Pagina() {
           adicionar({ hora: horaAgora(), tipo: 'info', texto: `> ${comando}` })
         }
       />
+      <ComandosUteis />
     </>
   )
 }
