@@ -15,6 +15,7 @@ pub mod localizar;
 pub mod log;
 pub mod log_vivo;
 pub mod metricas;
+pub mod mods;
 pub mod processo;
 pub mod propriedades;
 pub mod rcon;

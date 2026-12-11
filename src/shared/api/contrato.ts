@@ -20,6 +20,7 @@ import type {
   ListasJogadores,
   Nivel,
   OrigemLocalizar,
+  Pacote,
   PeriodoMetricas,
   PontoMetricas,
   ProgressoChunky,
@@ -38,6 +39,7 @@ import type {
   StatusServidor,
   TipoCatalogo,
   TipoLocalizar,
+  TipoPacote,
   ValorGameRule,
 } from './tipos'
 
@@ -67,6 +69,10 @@ export interface Backend {
   /** `localizar` (O): `locate biome|structure` de um id do catálogo, do spawn ou de um jogador. */
   localizar(tipo: TipoLocalizar, id: string, origem: OrigemLocalizar): Promise<ResultadoLocalizar>
   /** `buscar_ledger` (O): por área (raio até 100) ou jogador, nas últimas 1 a 720 horas. */
+  /** `listar_pacotes`: mods e datapacks, ligados e desligados, com origem. */
+  listarPacotes(): Promise<Pacote[]>
+  /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
+  alternarPacote(tipo: TipoPacote, arquivo: string, ligar: boolean): Promise<void>
   buscarLedger(filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]): Promise<ResultadoLedger>
   /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
   salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>

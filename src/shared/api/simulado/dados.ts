@@ -7,6 +7,7 @@ import type {
   Jogador,
   LinhaLog,
   Nivel,
+  Pacote,
   Propriedades,
   ResumoInicio,
   TipoCatalogo,
@@ -157,6 +158,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   status_bluemap: 'V',
   localizar: 'O',
   buscar_ledger: 'O',
+  listar_pacotes: 'V',
+  alternar_pacote: 'A',
   salvar_game_rules: 'A',
 }
 
@@ -194,4 +197,62 @@ export const gameRulesExemplo: GameRule[] = [
   { nome: 'doTraderSpawning', valor: true },
   { nome: 'mobTargetInBattle', valor: true },
   { nome: 'playersSleepingPercentage', valor: 50 },
+]
+
+/** Mods e datapacks de exemplo, como no artboard Mods e Datapacks. */
+export const pacotesExemplo: Pacote[] = [
+  {
+    tipo: 'mod',
+    arquivo: 'cobblemon-fabric-1.6.1.jar',
+    nome: 'Cobblemon',
+    versao: '1.6.1',
+    origem: 'cobbleverse',
+    ligado: true,
+    clienteTambem: false,
+  },
+  {
+    tipo: 'mod',
+    arquivo: 'Chunky-1.4.16.jar',
+    nome: 'Chunky',
+    versao: '1.4.16',
+    origem: 'servidor',
+    ligado: true,
+    clienteTambem: false,
+  },
+  {
+    tipo: 'mod',
+    arquivo: 'chunkloaders-1.2.9.jar',
+    nome: 'Chunk Loaders',
+    versao: '1.2.9',
+    origem: 'servidor',
+    ligado: true,
+    clienteTambem: true,
+  },
+  {
+    tipo: 'mod',
+    arquivo: 'ledger-1.3.5.jar',
+    nome: 'Ledger',
+    versao: '1.3.5',
+    origem: 'servidor',
+    ligado: false,
+    clienteTambem: false,
+  },
+  {
+    tipo: 'datapack',
+    arquivo: 'Servidor-Regras.zip',
+    nome: 'Servidor-Regras',
+    versao: null,
+    origem: 'servidor',
+    ligado: true,
+    clienteTambem: false,
+  },
+  {
+    tipo: 'datapack',
+    arquivo: 'COBBLEVERSE-DP.zip',
+    nome: 'COBBLEVERSE-DP',
+    versao: null,
+    origem: 'cobbleverse',
+    ligado: true,
+    clienteTambem: false,
+  },
 ]

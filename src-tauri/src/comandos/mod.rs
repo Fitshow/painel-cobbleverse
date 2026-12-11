@@ -13,6 +13,7 @@ pub mod ledger;
 pub mod localizar;
 pub mod log;
 pub mod metricas;
+pub mod mods;
 pub mod propriedades;
 pub mod rede;
 pub mod regras;
