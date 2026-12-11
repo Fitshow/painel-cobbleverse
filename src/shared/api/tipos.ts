@@ -15,6 +15,9 @@ export interface ResumoInicio {
   ultimoBackup: { nome: string; quando: string; bytes: number } | null
 }
 
+/** Tipos de id do catálogo do autocompletar (`servidor::catalogo::TipoCatalogo` no Rust). */
+export type TipoCatalogo = 'item' | 'bioma' | 'estrutura'
+
 /** Endereços do PC (`servidor::rede::EnderecosRede` no Rust). */
 export interface EnderecosRede {
   /** IP da Radmin (26.x.x.x), se o adaptador estiver ligado. */

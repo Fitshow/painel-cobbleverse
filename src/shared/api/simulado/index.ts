@@ -9,6 +9,7 @@ import type {
   ResultadoTesteConfig,
 } from '../tipos'
 import {
+  catalogoExemplo,
   configExemplo,
   historicoExemplo,
   jogadoresExemplo,
@@ -183,6 +184,12 @@ export function criarBackendSimulado(): BackendSimulado {
       return `Comando simulado: ${limpo}`
     },
     enderecosRede: async () => ({ radmin: '26.12.34.56', local: '192.168.1.42' }),
+    catalogo: async (tipo) => {
+      if (!Object.hasOwn(catalogoExemplo, tipo)) {
+        throw new ErroApi('backend', 'Tipo de catálogo inválido: use item, bioma ou estrutura.')
+      }
+      return [...catalogoExemplo[tipo]]
+    },
     resumoInicio: async () => ({
       ...resumoExemplo,
       versoes: { ...resumoExemplo.versoes },

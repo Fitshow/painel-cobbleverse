@@ -71,6 +71,12 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenCalledWith('enviar_comando', { comando: '/save-all' })
   })
 
+  it('pede o catálogo do autocompletar', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(['minecraft:plains'])
+    await expect(backend.catalogo('bioma')).resolves.toEqual(['minecraft:plains'])
+    expect(invoke).toHaveBeenCalledWith('catalogo', { tipo: 'bioma' })
+  })
+
   it('pede o resumo do Início', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ backupsBytes: 0 })
     await expect(backend.resumoInicio()).resolves.toEqual({ backupsBytes: 0 })

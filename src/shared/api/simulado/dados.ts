@@ -8,6 +8,7 @@ import type {
   Nivel,
   Propriedades,
   ResumoInicio,
+  TipoCatalogo,
 } from '../tipos'
 
 /**
@@ -121,6 +122,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   listar_historico: 'V',
   enderecos_rede: 'V',
   resumo_inicio: 'V',
+  catalogo: 'V',
 }
 
 const GB = 1024 ** 3
@@ -138,4 +140,10 @@ export const resumoExemplo: ResumoInicio = {
     quando: '2026-12-07T23:05:00Z',
     bytes: 3.2 * GB,
   },
+}
+
+export const catalogoExemplo: Record<TipoCatalogo, string[]> = {
+  item: ['cobblemon:great_ball', 'cobblemon:poke_ball', 'minecraft:diamond', 'minecraft:shears'],
+  bioma: ['minecraft:cherry_grove', 'minecraft:plains', 'terralith:moonlight_grove'],
+  estrutura: ['cobbleverse:gym', 'minecraft:village_plains'],
 }
