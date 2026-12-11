@@ -7,8 +7,10 @@ import { normalizarErro } from './erros'
 import { conferirRelatorio } from './spark'
 import type {
   Acao,
+  AcaoChunky,
   AcaoJogador,
   Backup,
+  CentroChunky,
   ConfigPainel,
   ConfigTextile,
   DestinoTeleporte,
@@ -23,6 +25,7 @@ import type {
   Nivel,
   PeriodoMetricas,
   PontoMetricas,
+  ProgressoChunky,
   PreviaComando,
   Propriedades,
   ResultadoGameRules,
@@ -91,6 +94,10 @@ export function criarBackendTauri(): Backend {
     obterConfigTextile: () => chamar<ConfigTextile>('obter_config_textile', {}),
     salvarPropriedades: (mudancas: Propriedades) =>
       chamar<ResultadoPropriedades>('salvar_propriedades', { mudancas }),
+    chunkyIniciar: (centro: CentroChunky, raio: number) =>
+      chamar<ProgressoChunky>('chunky_iniciar', { centro, raio }),
+    chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
+    estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     listarGameRules: () => chamar<GameRule[]>('listar_game_rules', {}),
     salvarGameRules: (mudancas: Record<string, ValorGameRule>) =>
       chamar<ResultadoGameRules>('salvar_game_rules', { mudancas }),

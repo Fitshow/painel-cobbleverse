@@ -152,6 +152,10 @@ A pasta de backups é a do Textile Backup: `backupDirectoryPath` de `config/text
 
 As game rules ficam no datapack `Servidor-Regras.zip` em `<mundo>/datapacks/`, num `data/<namespace>/function/regras.mcfunction` com uma linha `gamerule <nome> <valor>` por regra. `listar_game_rules` (V) lê essas linhas. `salvar_game_rules` (A) só aceita regras que já estão no arquivo, com valor do mesmo tipo (`true`/`false` ou número de 0 a 1.000.000); troca só os valores, mantém o resto do arquivo e refaz o zip copiando as outras entradas sem recompactar. Grava com `gravar_com_copia` e, com o servidor ligado, roda `reload`. Zip acima de 16 MB, com mais de 10 mil entradas, sem ou com dois `regras.mcfunction` é recusado.
 
+### Chunky (`servidor::chunky` e `comandos::chunky`)
+
+`chunky_iniciar` (O) valida o raio (1 a 30.000 blocos) e o centro (spawn, jogador online com nome validado ou coordenadas dentro de ±30.000.000) e envia, pelo processo ou pelo RCON, `chunky world minecraft:overworld`, o centro (`chunky spawn`, `execute as <jogador> at <jogador> run chunky center` ou `chunky center <x> <z>`), `chunky radius <raio>` e `chunky start`. `chunky_acao` (O) pausa, continua ou cancela (`chunky cancel` seguido de `chunky confirm`). O progresso vem do log: só linhas cuja mensagem começa com `[Chunky] Task running|finished|paused|cancelled for …` contam (chat nunca), com chunks, porcentagem (0 a 100), velocidade e tempo restante; `estado_chunky` (V) devolve o último.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

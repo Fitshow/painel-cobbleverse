@@ -156,6 +156,18 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('controla o Chunky', async () => {
+    vi.mocked(invoke).mockResolvedValue({ situacao: 'rodando' })
+    await backend.chunkyIniciar({ tipo: 'coordenadas', x: 1, z: 2 }, 5000)
+    await backend.chunkyAcao('pausar')
+    await backend.estadoChunky()
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ['chunky_iniciar', { centro: { tipo: 'coordenadas', x: 1, z: 2 }, raio: 5000 }],
+      ['chunky_acao', { acao: 'pausar' }],
+      ['estado_chunky', {}],
+    ])
+  })
+
   it('lista e salva as game rules', async () => {
     vi.mocked(invoke)
       .mockResolvedValueOnce([{ nome: 'keepInventory', valor: true }])

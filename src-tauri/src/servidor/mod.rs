@@ -2,6 +2,7 @@
 
 pub mod backups;
 pub mod catalogo;
+pub mod chunky;
 pub mod comando;
 pub mod config;
 pub mod copia;
