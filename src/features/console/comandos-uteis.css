@@ -1,0 +1,36 @@
+.comandos-uteis {
+  display: flex;
+  flex-direction: column;
+  min-height: 22.5rem;
+  flex: 1 1 0;
+}
+
+.comandos-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.comandos-rolagem {
+  margin-top: var(--space-3);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 25rem;
+  overflow-y: auto;
+}
+
+.comandos-rolagem thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.comandos-copiar {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.comandos-descricao {
+  white-space: normal;
+}
