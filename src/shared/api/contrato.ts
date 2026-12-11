@@ -9,6 +9,7 @@ import type {
   NomeEvento,
   Propriedades,
   ResultadoTesteConfig,
+  ResumoInicio,
   StatusServidor,
 } from './tipos'
 
@@ -54,6 +55,8 @@ export interface Backend {
   listarHistorico(limite: number): Promise<Acao[]>
   /** `enderecos_rede`: IP da Radmin e IP local do PC. */
   enderecosRede(): Promise<EnderecosRede>
+  /** `resumo_inicio`: versões, memória, disco e backups para a tela Início. */
+  resumoInicio(): Promise<ResumoInicio>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

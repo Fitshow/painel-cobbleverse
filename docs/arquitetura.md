@@ -114,6 +114,10 @@ Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` d
 
 `enderecos_rede` (V) devolve o IP da Radmin (faixa 26.0.0.0/8) e o IP da rede local, sem dependência nova: para alguns destinos de teste, um socket UDP "conectado" mostra o endereço de origem que o sistema usaria (nenhum pacote é enviado). A escolha (`rede::escolher`) é testada com listas de adaptadores. A Sidebar mostra `IP:25565` da Radmin.
 
+### Resumo do Início (`servidor::resumo` e `comandos::inicio`)
+
+`resumo_inicio` (V) lê as versões dos arquivos do servidor, sem valor fixo no código: Minecraft pela maior pasta de versão em `versions/` (ou `libraries/net/minecraft/server/`), Fabric em `libraries/net/fabricmc/fabric-loader/` e COBBLEVERSE pelo `modpackVersion` do `config/bcc-common.toml` (ou `versionId` do `modrinth.index.json`); Java pelo `java -version` do Java configurado. Soma a pasta `backups` sem seguir links e acha o último backup pela data de modificação, tudo pela guarda de caminhos. A memória do processo é o conjunto de trabalho (`K32GetProcessMemoryInfo` no Windows, `VmRSS` nos outros) e o disco vem do `GetDiskFreeSpaceExW` (só no Windows). Os tamanhos vão em bytes para o front formatar.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

@@ -274,3 +274,17 @@ describe('rede no modo simulado', () => {
     })
   })
 })
+
+describe('resumo do Início no modo simulado', () => {
+  it('mostra memória usada só com o servidor ligado e devolve cópias', async () => {
+    const backend = criarBackendSimulado()
+    const desligado = await backend.resumoInicio()
+    expect(desligado.memoriaUsadaBytes).toBeNull()
+    expect(desligado.versoes.minecraft).toBe('1.21.1')
+    desligado.versoes.minecraft = 'mudado'
+    await backend.iniciarServidor()
+    const ligado = await backend.resumoInicio()
+    expect(ligado.memoriaUsadaBytes).toBeGreaterThan(0)
+    expect(ligado.versoes.minecraft).toBe('1.21.1')
+  })
+})
