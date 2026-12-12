@@ -1,4 +1,5 @@
 dist
+dist-portatil
 node_modules
 coverage
 src-tauri/target
