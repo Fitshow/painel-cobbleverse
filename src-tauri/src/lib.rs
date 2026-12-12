@@ -41,8 +41,9 @@ fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            if let Ok(pasta) = app.path().app_data_dir() {
-                servidor::historico::iniciar(&pasta);
+            if let Some(pastas) = comandos::config::localizar_pastas() {
+                servidor::historico::iniciar(&pastas.dados());
+                app.manage(pastas);
             }
             let log = comandos::log::criar(app.handle());
             let gerenciador = comandos::servidor::criar_gerenciador(app.handle(), Arc::clone(&log));

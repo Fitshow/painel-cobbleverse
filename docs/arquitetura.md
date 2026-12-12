@@ -86,9 +86,15 @@ Todo acesso a arquivo do servidor passa por `resolver_dentro(pasta_do_servidor, 
 
 Nenhum arquivo do servidor é gravado com `fs::write` direto: use `gravar_com_copia(pasta, relativo, conteudo, agora)`. Ela copia o arquivo atual para `backups/painel/<data-hora UTC>/<caminho relativo>` (`backup_antes_de_alterar`) e grava o novo conteúdo num temporário na mesma pasta, renomeado por cima só no fim (`gravar_atomico`); se algo falhar no meio, o original fica. `limpar_copias_antigas` apaga as cópias com mais de 30 dias (`DIAS_PADRAO`, configurável) e só mexe em pastas com nome de data-hora do painel.
 
+### Pasta portátil (`servidor::pastas`)
+
+Tudo fica ao lado do executável: `servidor/` (arquivos do servidor) e `painel/` (`config.json`, histórico e lista base dos mods). A base é calculada a cada abertura, então a pasta inteira pode mudar de lugar e cada cópia dela é um ambiente separado. O `config.json` guarda relativo à base o que fica dentro dela, e o backend sempre devolve caminhos absolutos. Nenhum caminho do PC fica fixo no código: sem a pasta `servidor`, a configuração vem vazia e os comandos pedem a pasta.
+
+No build de desenvolvimento, `PAINEL_PASTA_BASE` (do ambiente ou do `.env.local`) troca a base. O build de produção ignora essa variável.
+
 ### Configuração do painel (`servidor::config` e `comandos::config`)
 
-A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `versao`) fica em `config.json` na pasta de dados do app, fora do repositório e da pasta do servidor. `obter_config` lê o arquivo; se ele não existir, detecta `D:\Server Mine` e um Java 21 baixado pelo app do Modrinth; se estiver corrompido, guarda o estragado como `config.json.corrompido` e usa o padrão; versão antiga é migrada. `salvar_config` valida no Rust (pasta absoluta que existe e não é a raiz do disco, `java.exe` existente, Xms ≤ Xmx ≤ RAM do PC − 2 GB, porta do RCON entre 1024 e 65535) e grava de forma atômica. `testar_config` confere o `.jar` do servidor e roda `java -version` direto, sem shell.
+A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `versao`) fica em `painel/config.json`, fora do repositório e da pasta do servidor. `obter_config` lê o arquivo; se ele não existir, usa a pasta `servidor` ao lado do executável e um Java 21 baixado pelo app do Modrinth; se estiver corrompido, guarda o estragado como `config.json.corrompido` e usa o padrão; versão antiga é migrada. `salvar_config` valida no Rust (pasta absoluta que existe e não é a raiz do disco, `java.exe` existente, Xms ≤ Xmx ≤ RAM do PC − 2 GB, porta do RCON entre 1024 e 65535) e grava de forma atômica. `testar_config` confere o `.jar` do servidor e roda `java -version` direto, sem shell.
 
 ### Níveis de ação (`seguranca::nivel`)
 
@@ -108,7 +114,7 @@ Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão
 
 ### Histórico de ações (`servidor::historico` e `comandos::historico`)
 
-Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` depois de agir; o teste dos níveis quebra se algum não chamar. A linha vai para `historico.jsonl` na pasta de dados do app (uma linha JSON por ação: `quando`, `acao`, `nivel`, `resultado` `sucesso`/`erro` e `detalhe`), e acima de 5 MB o arquivo vira `historico.1.jsonl`. O detalhe passa por `mascarar` antes de gravar: senhas e tokens (`senha=…`, `rcon.password=…`, `token: …`, `Bearer …`, textos longos com cara de token) e URLs de webhook somem. Comandos de nível V só leem e não entram no histórico. `listar_historico(limite)` devolve as últimas ações, da mais nova para a mais antiga.
+Todo comando de nível O ou A chama `registrar("<nome>", &resultado, detalhe)` depois de agir; o teste dos níveis quebra se algum não chamar. A linha vai para `painel/historico.jsonl` (uma linha JSON por ação: `quando`, `acao`, `nivel`, `resultado` `sucesso`/`erro` e `detalhe`), e acima de 5 MB o arquivo vira `historico.1.jsonl`. O detalhe passa por `mascarar` antes de gravar: senhas e tokens (`senha=…`, `rcon.password=…`, `token: …`, `Bearer …`, textos longos com cara de token) e URLs de webhook somem. Comandos de nível V só leem e não entram no histórico. `listar_historico(limite)` devolve as últimas ações, da mais nova para a mais antiga.
 
 ### Rede (`servidor::rede` e `comandos::rede`)
 
@@ -212,7 +218,7 @@ Comandos do Minecraft são sempre montados por construtores que só aceitam part
 - Cada entrega traz **testes unitários** (renderização, estados vazio/carregando/erro/desligado, interação, papéis e rótulos acessíveis) e **testes de segurança** (entradas maliciosas, nada interpretado como HTML, nenhuma ação sem confirmação).
 - Cobertura mínima de 80% no front e no Rust. No Rust, o CI mede com `cargo-llvm-cov` e falha abaixo de 80% das linhas (`npm run rust:cobertura` localmente, com o componente `llvm-tools-preview`).
 - Regras que recebem texto de fora ganham testes por propriedade com `proptest` (dentro do `mod testes`, num `mod propriedades`), como os de `servidor::comando`.
-- Testes do Rust usam pastas temporárias; nenhum teste toca `D:\Server Mine`.
+- Testes do Rust usam pastas temporárias; nenhum teste toca um servidor de verdade.
 - Dados falsos do front ficam em `src/test/fixtures` e são os mesmos do modo simulado.
 - No fim do projeto, testes de mutação (Stryker e cargo-mutants) medem a força dos testes.
 

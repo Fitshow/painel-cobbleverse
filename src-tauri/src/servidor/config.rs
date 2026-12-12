@@ -1,4 +1,4 @@
-//! Configuração do painel (`config.json` na pasta de dados do app, fora do repositório):
+//! Configuração do painel (`painel/config.json`, ao lado do executável; ver `servidor::pastas`):
 //! pasta do servidor, caminho do Java, memória e porta do RCON (T8-09, RNF-08).
 
 use std::fs;
@@ -9,8 +9,6 @@ use serde::{Deserialize, Serialize};
 
 /// Versão atual do arquivo; sobe quando o formato mudar, para migrar arquivos antigos.
 pub const VERSAO_ATUAL: u32 = 1;
-/// Pasta do servidor atual, usada como padrão na primeira abertura se existir.
-pub const PASTA_PADRAO: &str = r"D:\Server Mine";
 /// Memória que fica para o Windows e o painel, fora do Xmx.
 pub const RESERVA_SISTEMA_MB: u32 = 2048;
 pub const MEMORIA_MINIMA_MB: u32 = 1024;
@@ -292,7 +290,7 @@ mod testes {
 
     /// Monta uma pasta de servidor com .jar e um `java.exe` falso.
     fn ambiente(t: &Temp) -> Config {
-        let servidor = t.0.join("Server Mine");
+        let servidor = t.0.join("servidor");
         fs::create_dir_all(&servidor).unwrap();
         fs::write(servidor.join("fabric-server-launch.jar"), "").unwrap();
         let bin = t.0.join("zulu21.38.21-ca-jre21.0.5-win_x64/bin");

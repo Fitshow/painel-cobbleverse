@@ -20,6 +20,7 @@
     "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "rust:cobertura": "cd src-tauri && cargo llvm-cov --fail-under-lines 80 --html --output-dir target/cobertura",
     "verificar:build": "node scripts/verificar-build.mjs",
+    "portatil": "node scripts/montar-portatil.mjs",
     "tokens": "node scripts/gerar-tokens.mjs",
     "tokens:verificar": "node scripts/gerar-tokens.mjs --verificar"
   },

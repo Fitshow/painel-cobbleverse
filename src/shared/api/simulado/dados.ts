@@ -103,7 +103,7 @@ export const propriedadesExemplo: Propriedades = {
 
 export const configExemplo: ConfigPainel = {
   versao: 1,
-  pastaServidor: 'D:\\Server Mine',
+  pastaServidor: 'D:\\Server Cobbleverse\\servidor',
   java: 'C:\\Users\\Jogador\\AppData\\Roaming\\ModrinthApp\\meta\\java_versions\\zulu21\\bin\\java.exe',
   xmsMb: 4096,
   xmxMb: 8192,
