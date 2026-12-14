@@ -13,6 +13,10 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ['**/src-tauri/**'] },
   },
+  build: {
+    // Fonte pequena viraria `data:` no CSS, e a CSP do app só aceita fontes do próprio app.
+    assetsInlineLimit: (arquivo) => (/\.woff2?$/.test(arquivo) ? false : undefined),
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

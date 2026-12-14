@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-/// Nome do datapack dentro de `<mundo>/datapacks/`.
+/// Nome do datapack dentro da pasta de datapacks do servidor.
 pub const DATAPACK: &str = "Servidor-Regras.zip";
 /// Arquivo das regras dentro do zip (em `data/<namespace>/function/`).
 pub const ARQUIVO_REGRAS: &str = "regras.mcfunction";

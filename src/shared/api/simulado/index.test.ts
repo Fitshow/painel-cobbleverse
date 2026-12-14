@@ -51,11 +51,11 @@ describe('criarBackendSimulado', () => {
 
   it('reconhece eventos no log como o backend', async () => {
     await expect(
-      backend.interpretarLinhaLog('[20:15:01] [Server thread/INFO]: Fitshow joined the game'),
-    ).resolves.toEqual({ tipo: 'entrou', jogador: 'Fitshow' })
-    await expect(backend.interpretarLinhaLog('ViviEluxy left the game')).resolves.toEqual({
+      backend.interpretarLinhaLog('[20:15:01] [Server thread/INFO]: Fulano1 joined the game'),
+    ).resolves.toEqual({ tipo: 'entrou', jogador: 'Fulano1' })
+    await expect(backend.interpretarLinhaLog('Visitante left the game')).resolves.toEqual({
       tipo: 'saiu',
-      jogador: 'ViviEluxy',
+      jogador: 'Visitante',
     })
     await expect(
       backend.interpretarLinhaLog('[x]: Done (41.5s)! For help, type "help"'),
@@ -306,18 +306,18 @@ describe('catálogo no modo simulado', () => {
 describe('listas de jogadores no modo simulado', () => {
   it('muda as listas pelas ações e devolve cópias', async () => {
     const backend = criarBackendSimulado()
-    await backend.acaoJogador('whitelist_adicionar', 'Fitshow')
-    await backend.acaoJogador('op', 'Fitshow')
+    await backend.acaoJogador('whitelist_adicionar', 'Fulano1')
+    await backend.acaoJogador('op', 'Fulano1')
     await backend.acaoJogador('ban', 'Intruso', 'griefing')
-    await backend.acaoJogador('kick', 'ViviEluxy')
+    await backend.acaoJogador('kick', 'Visitante')
     const listas = await backend.listasJogadores()
-    expect(listas.whitelist.map((j) => j.nome)).toEqual(['Fitshow'])
-    expect(listas.ops.map((j) => j.nome)).toEqual(['Fitshow'])
+    expect(listas.whitelist.map((j) => j.nome)).toEqual(['Fulano1'])
+    expect(listas.ops.map((j) => j.nome)).toEqual(['Fulano1'])
     expect(listas.banidos).toEqual([{ nome: 'Intruso', motivo: 'griefing', desde: null }])
     listas.ops.length = 0
     expect((await backend.listasJogadores()).ops).toHaveLength(1)
-    await backend.acaoJogador('deop', 'Fitshow')
-    await backend.acaoJogador('whitelist_remover', 'Fitshow')
+    await backend.acaoJogador('deop', 'Fulano1')
+    await backend.acaoJogador('whitelist_remover', 'Fulano1')
     await backend.acaoJogador('pardon', 'Intruso')
     expect(await backend.listasJogadores()).toEqual({ whitelist: [], ops: [], banidos: [] })
     await expect(backend.definirWhitelist(true)).resolves.toContain('ligada')
@@ -326,7 +326,7 @@ describe('listas de jogadores no modo simulado', () => {
   it('recusa nomes, motivos e ações inválidos', async () => {
     const backend = criarBackendSimulado()
     for (const nome of [
-      'Fitshow\nstop',
+      'Fulano1\nstop',
       '@a',
       '@e[type=player]',
       'Fit show',
@@ -334,12 +334,12 @@ describe('listas de jogadores no modo simulado', () => {
     ]) {
       await expect(backend.acaoJogador('ban', nome)).rejects.toBeInstanceOf(ErroApi)
     }
-    await expect(backend.acaoJogador('ban', 'Fitshow', 'a\nop X')).rejects.toBeInstanceOf(ErroApi)
-    await expect(backend.acaoJogador('ban', 'Fitshow', '§k')).rejects.toBeInstanceOf(ErroApi)
-    await expect(backend.acaoJogador('ban', 'Fitshow', 'a'.repeat(201))).rejects.toBeInstanceOf(
+    await expect(backend.acaoJogador('ban', 'Fulano1', 'a\nop X')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('ban', 'Fulano1', '§k')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('ban', 'Fulano1', 'a'.repeat(201))).rejects.toBeInstanceOf(
       ErroApi,
     )
-    await expect(backend.acaoJogador('stop' as never, 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('stop' as never, 'Fulano1')).rejects.toBeInstanceOf(ErroApi)
   })
 })
 
@@ -347,30 +347,30 @@ describe('teleporte e dar item no modo simulado', () => {
   it('prévia e envio dão o mesmo comando', async () => {
     const backend = criarBackendSimulado()
     const destino = { tipo: 'coordenadas', x: -120, y: 64, z: 3500 } as const
-    const previa = await backend.previaTeleporte('ViviEluxy', destino)
-    expect(previa.comando).toBe('tp ViviEluxy -120 64 3500')
-    await expect(backend.teleportar('ViviEluxy', destino)).resolves.toContain(previa.comando)
-    const item = await backend.previaDarItem('ViviEluxy', 'minecraft:shears', 37)
+    const previa = await backend.previaTeleporte('Visitante', destino)
+    expect(previa.comando).toBe('tp Visitante -120 64 3500')
+    await expect(backend.teleportar('Visitante', destino)).resolves.toContain(previa.comando)
+    const item = await backend.previaDarItem('Visitante', 'minecraft:shears', 37)
     expect(item).toEqual({
-      comando: 'give ViviEluxy minecraft:shears 37',
+      comando: 'give Visitante minecraft:shears 37',
       pilha: 1,
       espacos: 37,
       passaDoInventario: true,
     })
-    await expect(backend.darItem('ViviEluxy', 'minecraft:shears', 37)).resolves.toContain(
+    await expect(backend.darItem('Visitante', 'minecraft:shears', 37)).resolves.toContain(
       item.comando,
     )
     await expect(
-      backend.previaTeleporte('ViviEluxy', { tipo: 'jogador', nome: 'Fitshow' }),
-    ).resolves.toMatchObject({ comando: 'tp ViviEluxy Fitshow' })
+      backend.previaTeleporte('Visitante', { tipo: 'jogador', nome: 'Fulano1' }),
+    ).resolves.toMatchObject({ comando: 'tp Visitante Fulano1' })
   })
 
   it('recusa seletores, coordenadas fora do mundo, item fora do catálogo e quantidade inválida', async () => {
     const backend = criarBackendSimulado()
-    for (const alvo of ['@a', '@e', '@e[type=player]', 'Fitshow\nstop']) {
+    for (const alvo of ['@a', '@e', '@e[type=player]', 'Fulano1\nstop']) {
       await expect(backend.darItem(alvo, 'minecraft:diamond', 1)).rejects.toBeInstanceOf(ErroApi)
       await expect(
-        backend.teleportar('Fitshow', { tipo: 'jogador', nome: alvo }),
+        backend.teleportar('Fulano1', { tipo: 'jogador', nome: alvo }),
       ).rejects.toBeInstanceOf(ErroApi)
     }
     for (const [x, y, z] of [
@@ -380,18 +380,18 @@ describe('teleporte e dar item no modo simulado', () => {
       [0.5, 64, 0],
     ]) {
       await expect(
-        backend.teleportar('Fitshow', { tipo: 'coordenadas', x, y, z }),
+        backend.teleportar('Fulano1', { tipo: 'coordenadas', x, y, z }),
       ).rejects.toBeInstanceOf(ErroApi)
     }
-    await expect(backend.darItem('Fitshow', 'minecraft:command_block', 1)).rejects.toThrow(
+    await expect(backend.darItem('Fulano1', 'minecraft:command_block', 1)).rejects.toThrow(
       'catálogo',
     )
     for (const n of [0, 2305, 1.5, Number.NaN]) {
-      await expect(backend.darItem('Fitshow', 'minecraft:diamond', n)).rejects.toBeInstanceOf(
+      await expect(backend.darItem('Fulano1', 'minecraft:diamond', n)).rejects.toBeInstanceOf(
         ErroApi,
       )
     }
-    await expect(backend.darItem('Fitshow', 'minecraft:diamond', 2304)).resolves.toBeTruthy()
+    await expect(backend.darItem('Fulano1', 'minecraft:diamond', 2304)).resolves.toBeTruthy()
   })
 })
 
@@ -618,7 +618,7 @@ describe('Chunky no modo simulado', () => {
     await backend.chunkyAcao('continuar')
     vi.setSystemTime(new Date('2026-12-11T12:06:00Z'))
     expect(await backend.estadoChunky()).toMatchObject({ situacao: 'concluido', porcentagem: 100 })
-    await backend.chunkyIniciar({ tipo: 'jogador', nome: 'Fitshow' }, 30_000)
+    await backend.chunkyIniciar({ tipo: 'jogador', nome: 'Fulano1' }, 30_000)
     expect((await backend.chunkyAcao('cancelar')).situacao).toBe('cancelado')
   })
 
@@ -631,7 +631,7 @@ describe('Chunky no modo simulado', () => {
       [{ tipo: 'spawn' }, 1.5],
       [{ tipo: 'coordenadas', x: 30_000_001, z: 0 }, 100],
       [{ tipo: 'coordenadas', x: 0, z: 1.5 }, 100],
-      [{ tipo: 'jogador', nome: 'Fitshow; stop' }, 100],
+      [{ tipo: 'jogador', nome: 'Fulano1; stop' }, 100],
       [{ tipo: 'mundo' } as unknown as CentroChunky, 100],
     ]
     for (const [centro, raio] of ruins) {
@@ -672,12 +672,12 @@ describe('localizar no modo simulado', () => {
     expect(achou).toMatchObject({ achou: true, y: 64, comando: `locate biome ${bioma}` })
     const nao = await backend.localizar('estrutura', 'minecraft:end_city', {
       tipo: 'jogador',
-      nome: 'Fitshow',
+      nome: 'Fulano1',
     })
     expect(nao).toMatchObject({
       achou: false,
       x: null,
-      comando: 'execute at Fitshow run locate structure minecraft:end_city',
+      comando: 'execute at Fulano1 run locate structure minecraft:end_city',
     })
   })
 
@@ -701,11 +701,11 @@ describe('Ledger no modo simulado', () => {
   it('monta a busca por jogador e por área', async () => {
     const backend = criarBackendSimulado()
     await backend.iniciarServidor()
-    const jogador = await backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 24, [
+    const jogador = await backend.buscarLedger({ tipo: 'jogador', nome: 'Fulano1' }, 24, [
       'quebrouBloco',
       'quebrouBloco',
     ])
-    expect(jogador.comando).toBe('ledger search source:Fitshow action:block-break after:24h')
+    expect(jogador.comando).toBe('ledger search source:Fulano1 action:block-break after:24h')
     expect(jogador.linhas.length).toBeGreaterThan(0)
     const area = await backend.buscarLedger(
       { tipo: 'area', x: -100, y: 64, z: 200, raio: 10 },
@@ -721,11 +721,11 @@ describe('Ledger no modo simulado', () => {
     const backend = criarBackendSimulado()
     await backend.iniciarServidor()
     const ruins: [FiltroLedger, number, AcaoLedger[]][] = [
-      [{ tipo: 'jogador', nome: 'Fitshow' }, 0, []],
-      [{ tipo: 'jogador', nome: 'Fitshow' }, 721, []],
+      [{ tipo: 'jogador', nome: 'Fulano1' }, 0, []],
+      [{ tipo: 'jogador', nome: 'Fulano1' }, 721, []],
       [{ tipo: 'area', x: 0, y: 321, z: 0, raio: 10 }, 1, []],
       [{ tipo: 'area', x: 0, y: 64, z: 0, raio: 101 }, 1, []],
-      [{ tipo: 'jogador', nome: 'Fitshow' }, 1, ['rollback' as AcaoLedger]],
+      [{ tipo: 'jogador', nome: 'Fulano1' }, 1, ['rollback' as AcaoLedger]],
       [{ tipo: 'mundo' } as unknown as FiltroLedger, 1, []],
     ]
     for (const [filtro, horas, acoes] of ruins) {

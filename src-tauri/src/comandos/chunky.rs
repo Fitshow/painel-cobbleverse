@@ -130,7 +130,7 @@ mod testes {
         let e = EstadoChunky::default();
         assert_eq!(e.atual().situacao, SituacaoChunky::Ocioso);
         e.ver_linha("[1] [Chunky/INFO]: [Chunky] Task running for minecraft:overworld. Processed: 500 chunks (5.00%), ETA: 0:10:00, Rate: 50.0 cps, Current: 1, 2");
-        e.ver_linha("[1] [Server thread/INFO]: <Fitshow> oi");
+        e.ver_linha("[1] [Server thread/INFO]: <Fulano1> oi");
         assert_eq!(e.atual().chunks, 500);
         e.ver_linha("[1] [Server thread/INFO]: [Chunky] Task paused for minecraft:overworld.");
         let pausado = e.atual();

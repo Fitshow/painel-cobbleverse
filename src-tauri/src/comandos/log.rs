@@ -168,16 +168,16 @@ mod testes {
             let _ = tx.send(lote);
         });
         let inicio = Instant::now();
-        log.receber("[20:15:01] [Server thread/INFO]: §aFitshow joined the game");
-        log.receber("[20:15:02] [Server thread/INFO]: <Fitshow> <b>oi</b>");
+        log.receber("[20:15:01] [Server thread/INFO]: §aFulano1 joined the game");
+        log.receber("[20:15:02] [Server thread/INFO]: <Fulano1> <b>oi</b>");
         let mut recebidas = Vec::new();
         while recebidas.len() < 2 {
             recebidas.extend(rx.recv_timeout(Duration::from_secs(1)).unwrap());
         }
         assert!(inicio.elapsed() < Duration::from_secs(1));
         assert_eq!(recebidas[0].tipo, TipoLinha::Entrada);
-        assert_eq!(recebidas[0].texto, "Fitshow joined the game");
-        assert_eq!(recebidas[1].texto, "<Fitshow> <b>oi</b>");
+        assert_eq!(recebidas[0].texto, "Fulano1 joined the game");
+        assert_eq!(recebidas[1].texto, "<Fulano1> <b>oi</b>");
         assert_eq!(log.recentes(10), recebidas);
         assert_eq!(log.recentes(1).len(), 1);
     }
@@ -233,9 +233,9 @@ mod testes {
                 let _ = tx.send(format!("{nome}: {l}"));
             });
         }
-        log.receber("§aFitshow joined the game");
-        assert_eq!(rx.recv().unwrap(), "métricas: §aFitshow joined the game");
-        assert_eq!(rx.recv().unwrap(), "spark: §aFitshow joined the game");
+        log.receber("§aFulano1 joined the game");
+        assert_eq!(rx.recv().unwrap(), "métricas: §aFulano1 joined the game");
+        assert_eq!(rx.recv().unwrap(), "spark: §aFulano1 joined the game");
     }
 
     #[test]

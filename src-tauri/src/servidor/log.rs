@@ -175,34 +175,34 @@ mod testes {
     fn classifica_linhas_reais_do_servidor() {
         let casos = [
             (
-                "[20:15:01] [Server thread/INFO]: Fitshow joined the game",
+                "[20:15:01] [Server thread/INFO]: Fulano1 joined the game",
                 "20:15:01",
                 TipoLinha::Entrada,
-                "Fitshow joined the game",
+                "Fulano1 joined the game",
             ),
             (
-                "[20:16:40] [Server thread/INFO]: ViviEluxy left the game",
+                "[20:16:40] [Server thread/INFO]: Visitante left the game",
                 "20:16:40",
                 TipoLinha::Saida,
-                "ViviEluxy left the game",
+                "Visitante left the game",
             ),
             (
-                "[20:17:02] [Server thread/INFO]: <Fitshow> alguém viu um shiny?",
+                "[20:17:02] [Server thread/INFO]: <Fulano1> alguém viu um shiny?",
                 "20:17:02",
                 TipoLinha::Chat,
-                "<Fitshow> alguém viu um shiny?",
+                "<Fulano1> alguém viu um shiny?",
             ),
             (
-                "[20:17:03] [Server thread/INFO]: [Not Secure] <ViviEluxy> eu!",
+                "[20:17:03] [Server thread/INFO]: [Not Secure] <Visitante> eu!",
                 "20:17:03",
                 TipoLinha::Chat,
-                "[Not Secure] <ViviEluxy> eu!",
+                "[Not Secure] <Visitante> eu!",
             ),
             (
-                "[20:18:10] [Server thread/INFO]: [Spawn Notification] A shiny Gible has spawned near Fitshow!",
+                "[20:18:10] [Server thread/INFO]: [Spawn Notification] A shiny Gible has spawned near Fulano1!",
                 "20:18:10",
                 TipoLinha::Spawn,
-                "[Spawn Notification] A shiny Gible has spawned near Fitshow!",
+                "[Spawn Notification] A shiny Gible has spawned near Fulano1!",
             ),
             (
                 "[20:19:00] [Server thread/WARN]: Can't keep up! Is the server overloaded?",
@@ -299,7 +299,7 @@ mod testes {
     #[test]
     fn linha_serializa_para_o_front() {
         let json = serde_json::to_value(classificar(
-            "[20:15:01] [Server thread/INFO]: Fitshow joined the game",
+            "[20:15:01] [Server thread/INFO]: Fulano1 joined the game",
         ))
         .unwrap();
         assert_eq!(json["hora"], "20:15:01");
@@ -309,12 +309,12 @@ mod testes {
     #[test]
     fn reconhece_entrada_e_saida() {
         assert_eq!(
-            interpretar("[20:15:01] [Server thread/INFO]: Fitshow joined the game"),
-            Some(Evento::Entrou("Fitshow".into()))
+            interpretar("[20:15:01] [Server thread/INFO]: Fulano1 joined the game"),
+            Some(Evento::Entrou("Fulano1".into()))
         );
         assert_eq!(
-            interpretar("[20:16:40] [Server thread/INFO]: ViviEluxy left the game"),
-            Some(Evento::Saiu("ViviEluxy".into()))
+            interpretar("[20:16:40] [Server thread/INFO]: Visitante left the game"),
+            Some(Evento::Saiu("Visitante".into()))
         );
     }
 
@@ -343,7 +343,7 @@ mod testes {
 
     #[test]
     fn serializa_para_o_frontend() {
-        let json = serde_json::to_string(&Evento::Entrou("Fitshow".into())).unwrap();
-        assert_eq!(json, r#"{"tipo":"entrou","jogador":"Fitshow"}"#);
+        let json = serde_json::to_string(&Evento::Entrou("Fulano1".into())).unwrap();
+        assert_eq!(json, r#"{"tipo":"entrou","jogador":"Fulano1"}"#);
     }
 }

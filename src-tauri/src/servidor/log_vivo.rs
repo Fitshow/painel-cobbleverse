@@ -207,11 +207,11 @@ mod testes {
         assert!(a.ler_novas().is_empty());
         acrescentar(
             &log,
-            b"[20:15:01] [Server thread/INFO]: Fitshow joined the game\r\nmeia ",
+            b"[20:15:01] [Server thread/INFO]: Fulano1 joined the game\r\nmeia ",
         );
         assert_eq!(
             a.ler_novas(),
-            ["[20:15:01] [Server thread/INFO]: Fitshow joined the game"]
+            ["[20:15:01] [Server thread/INFO]: Fulano1 joined the game"]
         );
         acrescentar(&log, b"linha\n");
         assert_eq!(a.ler_novas(), ["meia linha"]);

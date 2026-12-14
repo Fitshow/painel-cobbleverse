@@ -76,6 +76,8 @@ body {
   min-height: 0;
   padding: var(--space-6);
   overflow: auto;
+  /* Prende aqui o que é absoluto (ex.: .visually-hidden); sem isso, a página ganha outra rolagem. */
+  position: relative;
 }
 
 /* Sidebar */

@@ -26,6 +26,11 @@
 }
 
 .jogadores-online {
+  --jogadores-nome: 12rem;
+  --jogadores-sessao: auto;
+  --jogadores-dimensao: auto;
+  --jogadores-ping: auto;
+  --jogadores-acoes: 24rem;
   padding: 0;
 }
 
@@ -38,6 +43,21 @@
 .jogadores-acoes {
   display: inline-flex;
   gap: var(--space-1);
+}
+
+/* Janela estreita: os botões encolhem para a sessão e a dimensão aparecerem inteiras. */
+@media (max-width: 75rem) {
+  .jogadores-online {
+    --jogadores-nome: auto;
+    --jogadores-sessao: 6.75rem;
+    --jogadores-dimensao: 6.75rem;
+    --jogadores-ping: 4.75rem;
+    --jogadores-acoes: 20rem;
+  }
+
+  .jogadores-acoes > .btn {
+    min-width: 0;
+  }
 }
 
 .jogadores-adicionar {

@@ -1,4 +1,10 @@
-import { formatarQuando, formatarTamanho, nomeDoBackup, opcoesManter } from './formato'
+import {
+  formatarQuando,
+  formatarTamanho,
+  nomeDoBackup,
+  opcoesManter,
+  ROTULO_ORIGEM,
+} from './formato'
 
 describe('formato da tela Backups', () => {
   it('tamanho como o Explorador', () => {
@@ -29,6 +35,10 @@ describe('formato da tela Backups', () => {
     )
     expect(nomeDoBackup({ ...base, arquivo: 'a.tar.gz', nome: null })).toBe('a')
     expect(nomeDoBackup({ ...base, arquivo: 'a.zip', nome: 'antes da raid' })).toBe('antes da raid')
+  })
+
+  it('o backup feito ao desligar não aparece como manual', () => {
+    expect(ROTULO_ORIGEM.ao_desligar).toBe('Ao desligar')
   })
 
   it('quantos manter inclui o valor atual', () => {

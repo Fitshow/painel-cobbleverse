@@ -24,7 +24,7 @@ export const estadoExemplo: EstadoServidor = 'online'
 
 export const jogadoresExemplo: Jogador[] = [
   {
-    nome: 'Fitshow',
+    nome: 'Fulano1',
     sessaoMin: 134,
     dimensao: 'Overworld',
     bioma: 'Picos Congelados',
@@ -32,7 +32,7 @@ export const jogadoresExemplo: Jogador[] = [
     pingMs: 18,
   },
   {
-    nome: 'ViviEluxy',
+    nome: 'Visitante',
     sessaoMin: 112,
     dimensao: 'Overworld',
     bioma: 'Floresta',
@@ -40,7 +40,7 @@ export const jogadoresExemplo: Jogador[] = [
     pingMs: 24,
   },
   {
-    nome: 'Jhanos_',
+    nome: 'Jacare_',
     sessaoMin: 38,
     dimensao: 'Nether',
     bioma: 'Vale das Almas',
@@ -62,12 +62,12 @@ export const backupsExemplo: Backup[] = Array.from({ length: 12 }, (_, i) => {
 
 export const logExemplo: LinhaLog[] = [
   { hora: '20:10:00', tipo: 'info', texto: 'Done (41.512s)! For help, type "help"' },
-  { hora: '20:15:01', tipo: 'entrada', texto: 'Fitshow joined the game' },
-  { hora: '20:16:12', tipo: 'chat', texto: '<Fitshow> bora pra raid?' },
+  { hora: '20:15:01', tipo: 'entrada', texto: 'Fulano1 joined the game' },
+  { hora: '20:16:12', tipo: 'chat', texto: '<Fulano1> bora pra raid?' },
   {
     hora: '20:21:40',
     tipo: 'spawn',
-    texto: 'Um Shiny Dratini apareceu em Rio perto de ViviEluxy!',
+    texto: 'Um Shiny Dratini apareceu em Rio perto de Visitante!',
   },
   { hora: '20:22:03', tipo: 'warn', texto: "Can't keep up! Is the server overloaded?" },
 ]

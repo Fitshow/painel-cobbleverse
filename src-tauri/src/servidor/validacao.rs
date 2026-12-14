@@ -158,8 +158,8 @@ mod testes {
     #[test]
     fn nome_de_jogador_valido_e_limites() {
         for nome in [
-            "Fitshow",
-            "ViviEluxy",
+            "Fulano1",
+            "Visitante",
             "abc",
             "a_b",
             "Nome_com_16_char",
@@ -167,7 +167,7 @@ mod testes {
         ] {
             assert_eq!(NomeJogador::novo(nome).unwrap().as_str(), nome);
         }
-        assert_eq!(NomeJogador::novo("Fitshow").unwrap().to_string(), "Fitshow");
+        assert_eq!(NomeJogador::novo("Fulano1").unwrap().to_string(), "Fulano1");
         assert!(NomeJogador::novo("ab").is_err());
         assert!(NomeJogador::novo("nome_com_17_chars").is_err());
     }
@@ -184,7 +184,7 @@ mod testes {
             "@s",
             "@r",
             "Fit show",
-            "Fitshow\n",
+            "Fulano1\n",
         ] {
             assert!(NomeJogador::novo(nome).is_err(), "aceitou {nome:?}");
         }

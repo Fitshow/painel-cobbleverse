@@ -101,7 +101,12 @@ const COLUNAS: readonly Coluna<Jogador>[] = [
   },
 ]
 
-const ROTULO_ORIGEM = { automatico: 'automático', manual: 'manual', antes_reset: 'antes do reset' }
+const ROTULO_ORIGEM = {
+  automatico: 'automático',
+  manual: 'manual',
+  antes_reset: 'antes do reset',
+  ao_desligar: 'ao desligar',
+}
 
 function horaCurta(iso: string): string {
   const data = new Date(iso)

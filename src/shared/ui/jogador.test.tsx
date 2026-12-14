@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { CopyButton, inicial, nomeValido, PlayerAvatar, TEMPO_COPIADO, urlDaCabeca } from '.'
 
 describe('regras do nome', () => {
-  it.each(['Fitshow', 'ViviEluxy', 'abc', 'a_b_c', 'Player_1234567890'.slice(0, 16)])(
+  it.each(['Fulano1', 'Visitante', 'abc', 'a_b_c', 'Player_1234567890'.slice(0, 16)])(
     'aceita %s',
     (nome) => {
       expect(nomeValido(nome)).toBe(true)
@@ -28,13 +28,13 @@ describe('regras do nome', () => {
   })
 
   it('monta a URL do mc-heads.net com tamanho limitado', () => {
-    expect(urlDaCabeca('Fitshow', 64)).toBe('https://mc-heads.net/avatar/Fitshow/64')
-    expect(urlDaCabeca('Fitshow', 2)).toBe('https://mc-heads.net/avatar/Fitshow/8')
-    expect(urlDaCabeca('Fitshow', 9999)).toBe('https://mc-heads.net/avatar/Fitshow/256')
+    expect(urlDaCabeca('Fulano1', 64)).toBe('https://mc-heads.net/avatar/Fulano1/64')
+    expect(urlDaCabeca('Fulano1', 2)).toBe('https://mc-heads.net/avatar/Fulano1/8')
+    expect(urlDaCabeca('Fulano1', 9999)).toBe('https://mc-heads.net/avatar/Fulano1/256')
   })
 
   it('inicial pega a primeira letra ou número', () => {
-    expect(inicial('fitshow')).toBe('F')
+    expect(inicial('fulano1')).toBe('F')
     expect(inicial('__9x')).toBe('9')
     expect(inicial('ção')).toBe('Ç')
     expect(inicial('___')).toBe('?')
@@ -44,37 +44,37 @@ describe('regras do nome', () => {
 
 describe('PlayerAvatar', () => {
   it('mostra a cabeça da skin em dobro da resolução, decorativa por padrão', () => {
-    const { container } = render(<PlayerAvatar nome="Fitshow" tamanho={28} />)
+    const { container } = render(<PlayerAvatar nome="Fulano1" tamanho={28} />)
     const img = container.querySelector('img') as HTMLImageElement
-    expect(img).toHaveAttribute('src', 'https://mc-heads.net/avatar/Fitshow/56')
+    expect(img).toHaveAttribute('src', 'https://mc-heads.net/avatar/Fulano1/56')
     expect(img).toHaveAttribute('alt', '')
     expect(img).toHaveAttribute('width', '28')
     expect(img).toHaveAttribute('referrerpolicy', 'no-referrer')
   })
 
   it('com rótulo vira imagem acessível', () => {
-    render(<PlayerAvatar nome="Fitshow" rotulo="Skin de Fitshow" />)
-    expect(screen.getByRole('img', { name: 'Skin de Fitshow' })).toBeInTheDocument()
+    render(<PlayerAvatar nome="Fulano1" rotulo="Skin de Fulano1" />)
+    expect(screen.getByRole('img', { name: 'Skin de Fulano1' })).toBeInTheDocument()
   })
 
   it('reserva: a imagem falha e aparece a inicial; outro jogador tenta de novo', () => {
-    const { container, rerender } = render(<PlayerAvatar nome="ViviEluxy" />)
+    const { container, rerender } = render(<PlayerAvatar nome="Visitante" />)
     fireEvent.error(container.querySelector('img') as HTMLImageElement)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('.avatar-inicial')).toHaveTextContent('V')
     expect(container.querySelector('.avatar-inicial')).toHaveAttribute('aria-hidden', 'true')
-    rerender(<PlayerAvatar nome="Fitshow" />)
+    rerender(<PlayerAvatar nome="Fulano1" />)
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
-      'https://mc-heads.net/avatar/Fitshow/64',
+      'https://mc-heads.net/avatar/Fulano1/64',
     )
   })
 
   it('sem internet mostra a inicial sem tentar baixar', () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    const { container } = render(<PlayerAvatar nome="Fitshow" rotulo="Fitshow" />)
+    const { container } = render(<PlayerAvatar nome="Fulano1" rotulo="Fulano1" />)
     expect(container.querySelector('img')).toBeNull()
-    expect(screen.getByRole('img', { name: 'Fitshow' })).toHaveTextContent('F')
+    expect(screen.getByRole('img', { name: 'Fulano1' })).toHaveTextContent('F')
     online.mockRestore()
   })
 

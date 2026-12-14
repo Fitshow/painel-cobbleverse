@@ -155,14 +155,14 @@ mod testes {
             TipoLocalizar::Estrutura,
             "minecraft:village_plains",
             &OrigemLocalizar::Jogador {
-                nome: "Fitshow".into(),
+                nome: "Fulano1".into(),
             },
             &catalogo(),
         )
         .unwrap();
         assert_eq!(
             c.as_str(),
-            "execute at Fitshow run locate structure minecraft:village_plains"
+            "execute at Fulano1 run locate structure minecraft:village_plains"
         );
     }
 
