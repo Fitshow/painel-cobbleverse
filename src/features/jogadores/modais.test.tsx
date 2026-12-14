@@ -47,12 +47,12 @@ function comando() {
   return screen.getByText(/^tp /, { selector: '.code' }).textContent
 }
 
-function montarTp(outros: string[] = ['ViviEluxy', 'Jhanos_'], extra: Partial<AcoesJogador> = {}) {
+function montarTp(outros: string[] = ['Visitante', 'Jacare_'], extra: Partial<AcoesJogador> = {}) {
   const acoes = criarAcoes(extra)
   const aoFechar = vi.fn()
   render(
     <ProvedorToasts>
-      <ModalTeleportar jogador="Fitshow" outros={outros} acoes={acoes} aoFechar={aoFechar} />
+      <ModalTeleportar jogador="Fulano1" outros={outros} acoes={acoes} aoFechar={aoFechar} />
     </ProvedorToasts>,
   )
   return { acoes, aoFechar }
@@ -63,7 +63,7 @@ function montarGive(extra: Partial<AcoesJogador> = {}) {
   const aoFechar = vi.fn()
   render(
     <ProvedorToasts>
-      <ModalDarItem jogador="Fitshow" acoes={acoes} aoFechar={aoFechar} />
+      <ModalDarItem jogador="Fulano1" acoes={acoes} aoFechar={aoFechar} />
     </ProvedorToasts>,
   )
   return { acoes, aoFechar }
@@ -129,19 +129,19 @@ describe('ModalTeleportar', () => {
   it('mostra o comando conforme o destino escolhido', async () => {
     const usuario = userEvent.setup()
     montarTp()
-    expect(screen.getByRole('heading', { name: 'Teleportar Fitshow' })).toBeInTheDocument()
-    await waitFor(() => expect(comando()).toBe('tp Fitshow ViviEluxy'))
+    expect(screen.getByRole('heading', { name: 'Teleportar Fulano1' })).toBeInTheDocument()
+    await waitFor(() => expect(comando()).toBe('tp Fulano1 Visitante'))
 
-    await usuario.selectOptions(screen.getByLabelText('Jogador'), 'Jhanos_')
-    await waitFor(() => expect(comando()).toBe('tp Fitshow Jhanos_'))
+    await usuario.selectOptions(screen.getByLabelText('Jogador'), 'Jacare_')
+    await waitFor(() => expect(comando()).toBe('tp Fulano1 Jacare_'))
 
     await usuario.selectOptions(screen.getByLabelText('Destino'), 'coordenadas')
-    expect(comando()).toBe('tp Fitshow <x> <y> <z>')
+    expect(comando()).toBe('tp Fulano1 <x> <y> <z>')
     expect(screen.getByRole('button', { name: 'Teleportar' })).toBeDisabled()
     await usuario.type(screen.getByLabelText('X'), '-10')
     await usuario.type(screen.getByLabelText('Y'), '70')
     await usuario.type(screen.getByLabelText('Z'), '20')
-    await waitFor(() => expect(comando()).toBe('tp Fitshow -10 70 20'))
+    await waitFor(() => expect(comando()).toBe('tp Fulano1 -10 70 20'))
   })
 
   it('teleporta para o destino da prévia e fecha', async () => {
@@ -149,13 +149,13 @@ describe('ModalTeleportar', () => {
     const { acoes, aoFechar } = montarTp()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Teleportar' })).toBeEnabled())
     await usuario.click(screen.getByRole('button', { name: 'Teleportar' }))
-    expect(acoes.teleportar).toHaveBeenCalledWith('Fitshow', { tipo: 'jogador', nome: 'ViviEluxy' })
+    expect(acoes.teleportar).toHaveBeenCalledWith('Fulano1', { tipo: 'jogador', nome: 'Visitante' })
     await waitFor(() => expect(aoFechar).toHaveBeenCalled())
   })
 
   it('se o envio falhar, o modal continua aberto e avisa', async () => {
     const usuario = userEvent.setup()
-    const { aoFechar } = montarTp(['ViviEluxy'], {
+    const { aoFechar } = montarTp(['Visitante'], {
       teleportar: vi.fn(async () => {
         throw new ErroApi('backend', 'Servidor desligado.')
       }),
@@ -182,18 +182,18 @@ describe('ModalTeleportar', () => {
     const usuario = userEvent.setup()
     let liberarPrimeira: () => void = () => {}
     const previaTeleporte = vi.fn((j: string, d: DestinoTeleporte) =>
-      d.tipo === 'jogador' && d.nome === 'ViviEluxy'
+      d.tipo === 'jogador' && d.nome === 'Visitante'
         ? new Promise<PreviaComando>((ok) => {
             liberarPrimeira = () => ok({ ...previaTp(j, d), comando: 'tp antigo' })
           })
         : Promise.resolve(previaTp(j, d)),
     )
-    montarTp(['ViviEluxy', 'Jhanos_'], { previaTeleporte })
-    await usuario.selectOptions(screen.getByLabelText('Jogador'), 'Jhanos_')
-    await waitFor(() => expect(comando()).toBe('tp Fitshow Jhanos_'))
+    montarTp(['Visitante', 'Jacare_'], { previaTeleporte })
+    await usuario.selectOptions(screen.getByLabelText('Jogador'), 'Jacare_')
+    await waitFor(() => expect(comando()).toBe('tp Fulano1 Jacare_'))
     liberarPrimeira()
     await new Promise((r) => setTimeout(r, 0))
-    expect(comando()).toBe('tp Fitshow Jhanos_')
+    expect(comando()).toBe('tp Fulano1 Jacare_')
   })
 
   it('segurança: coordenadas fora do limite ou inválidas desabilitam o botão', async () => {
@@ -233,7 +233,7 @@ describe('ModalTeleportar', () => {
 
   it('segurança: a recusa do backend aparece como texto e bloqueia o envio', async () => {
     const recusa = maliciosas('textoServidor')[1]
-    const { acoes } = montarTp(['ViviEluxy'], {
+    const { acoes } = montarTp(['Visitante'], {
       previaTeleporte: vi.fn(async () => {
         throw new ErroApi('backend', recusa)
       }),
@@ -255,13 +255,13 @@ describe('ModalDarItem', () => {
   it('item que não empilha mostra o aviso e as duas opções', async () => {
     const usuario = userEvent.setup()
     const { acoes, aoFechar } = montarGive()
-    expect(screen.getByRole('heading', { name: 'Dar item a Fitshow' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dar item a Fulano1' })).toBeInTheDocument()
     await escolher(usuario, 'minecraft:shears', '72')
     expect(await screen.findByRole('status')).toHaveTextContent(
       'minecraft:shears não empilha: 72 itens ocupam 72 espaços e o inventário tem 36.',
     )
     await usuario.click(screen.getByRole('button', { name: 'Dar 36 agora' }))
-    expect(acoes.darItem).toHaveBeenCalledWith('Fitshow', 'minecraft:shears', 36)
+    expect(acoes.darItem).toHaveBeenCalledWith('Fulano1', 'minecraft:shears', 36)
     await waitFor(() => expect(aoFechar).toHaveBeenCalled())
   })
 
@@ -270,7 +270,7 @@ describe('ModalDarItem', () => {
     const { acoes } = montarGive()
     await escolher(usuario, 'minecraft:shears', '72')
     await usuario.click(await screen.findByRole('button', { name: 'Dar 72 mesmo assim' }))
-    expect(acoes.darItem).toHaveBeenCalledWith('Fitshow', 'minecraft:shears', 72)
+    expect(acoes.darItem).toHaveBeenCalledWith('Fulano1', 'minecraft:shears', 72)
   })
 
   it('item que empilha não mostra aviso', async () => {
@@ -281,7 +281,7 @@ describe('ModalDarItem', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('button', { name: /agora/ })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'Dar item' }))
-    expect(acoes.darItem).toHaveBeenCalledWith('Fitshow', 'minecraft:diamond', 72)
+    expect(acoes.darItem).toHaveBeenCalledWith('Fulano1', 'minecraft:diamond', 72)
   })
 
   it('espera o fim da digitação para conferir o item', async () => {
@@ -290,7 +290,7 @@ describe('ModalDarItem', () => {
     await usuario.type(screen.getByLabelText('Item'), 'minecraft:diamond')
     await waitFor(() => expect(acoes.previaDarItem).toHaveBeenCalled())
     expect(acoes.previaDarItem).toHaveBeenCalledTimes(1)
-    expect(acoes.previaDarItem).toHaveBeenCalledWith('Fitshow', 'minecraft:diamond', 1)
+    expect(acoes.previaDarItem).toHaveBeenCalledWith('Fulano1', 'minecraft:diamond', 1)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -346,7 +346,7 @@ describe('ModalDarItem', () => {
 
 function montarKickBan(
   Modal: typeof ModalKick,
-  jogador = 'Fitshow',
+  jogador = 'Fulano1',
   extra: Partial<AcoesJogador> = {},
 ) {
   const acoes = criarAcoes(extra)
@@ -364,40 +364,40 @@ describe('ModalKick', () => {
   it('explica com o nome do jogador e envia o motivo', async () => {
     const usuario = userEvent.setup()
     const { acoes, aoFechar, aoConcluir } = montarKickBan(ModalKick)
-    expect(screen.getByRole('heading', { name: 'Expulsar Fitshow?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Expulsar Fulano1?' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Fitshow será desconectado do servidor agora. Ele pode entrar de novo logo em seguida.',
+        'Fulano1 será desconectado do servidor agora. Ele pode entrar de novo logo em seguida.',
       ),
     ).toBeInTheDocument()
     await usuario.type(
       screen.getByLabelText('Motivo (opcional, aparece para o jogador)'),
       '  reinício em 1 minuto ',
     )
-    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
-    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fitshow', 'reinício em 1 minuto')
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fulano1' }))
+    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fulano1', 'reinício em 1 minuto')
     await waitFor(() => expect(aoFechar).toHaveBeenCalled())
     expect(aoConcluir).toHaveBeenCalledWith('reinício em 1 minuto')
-    expect(await screen.findByText('Fitshow foi expulso.')).toBeInTheDocument()
+    expect(await screen.findByText('Fulano1 foi expulso.')).toBeInTheDocument()
   })
 
   it('sem motivo, não manda motivo', async () => {
     const usuario = userEvent.setup()
     const { acoes, aoConcluir } = montarKickBan(ModalKick)
     await usuario.type(screen.getByLabelText(/^Motivo/), '   ')
-    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
-    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fitshow', undefined)
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fulano1' }))
+    expect(acoes.acaoJogador).toHaveBeenCalledWith('kick', 'Fulano1', undefined)
     await waitFor(() => expect(aoConcluir).toHaveBeenCalledWith(null))
   })
 
   it('se o backend recusar, o modal continua aberto com o erro', async () => {
     const usuario = userEvent.setup()
-    const { aoFechar, aoConcluir } = montarKickBan(ModalKick, 'Fitshow', {
+    const { aoFechar, aoConcluir } = montarKickBan(ModalKick, 'Fulano1', {
       acaoJogador: vi.fn(async () => {
         throw new ErroApi('backend', 'O motivo tem caracteres não permitidos.')
       }),
     })
-    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fitshow' }))
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Fulano1' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'O motivo tem caracteres não permitidos.',
     )
@@ -415,18 +415,18 @@ describe('ModalBan', () => {
   it('explica com o nome do jogador e envia o motivo depois do CONFIRMAR', async () => {
     const usuario = userEvent.setup()
     const { acoes, aoFechar, aoConcluir } = montarKickBan(ModalBan)
-    expect(screen.getByRole('heading', { name: 'Banir Fitshow?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Banir Fulano1?' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Fitshow será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.',
+        'Fulano1 será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.',
       ),
     ).toBeInTheDocument()
     await usuario.type(screen.getByLabelText('Motivo'), 'destruiu a base de outro jogador')
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
-    await usuario.click(screen.getByRole('button', { name: 'Banir Fitshow' }))
+    await usuario.click(screen.getByRole('button', { name: 'Banir Fulano1' }))
     expect(acoes.acaoJogador).toHaveBeenCalledWith(
       'ban',
-      'Fitshow',
+      'Fulano1',
       'destruiu a base de outro jogador',
     )
     await waitFor(() => expect(aoFechar).toHaveBeenCalled())
@@ -448,7 +448,7 @@ describe('ModalBan', () => {
     ]) {
       await usuario.clear(campo)
       if (texto) await usuario.type(campo, texto)
-      const botao = screen.getByRole('button', { name: 'Banir Fitshow' })
+      const botao = screen.getByRole('button', { name: 'Banir Fulano1' })
       expect(botao, texto).toBeDisabled()
       await usuario.click(botao)
     }
@@ -461,7 +461,7 @@ describe('ModalBan', () => {
     await usuario.type(screen.getByLabelText('Motivo'), 'grief{Enter}')
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR{Enter}')
     expect(acoes.acaoJogador).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Banir Fitshow' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Banir Fulano1' })).toBeEnabled()
   })
 
   it('segurança: nome e motivo vindos de fora aparecem como texto', async () => {

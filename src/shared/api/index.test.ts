@@ -35,15 +35,15 @@ describe('escolherBackend', () => {
     await expect(backend.resumoInicio()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.catalogo('item')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.listasJogadores()).rejects.toBeInstanceOf(ErroApi)
-    await expect(backend.acaoJogador('kick', 'Fitshow')).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.acaoJogador('kick', 'Fulano1')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.definirWhitelist(false)).rejects.toBeInstanceOf(ErroApi)
-    const destino = { tipo: 'jogador', nome: 'Fitshow' } as const
-    await expect(backend.previaTeleporte('Vivi', destino)).rejects.toBeInstanceOf(ErroApi)
-    await expect(backend.teleportar('Vivi', destino)).rejects.toBeInstanceOf(ErroApi)
-    await expect(backend.previaDarItem('Vivi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(
+    const destino = { tipo: 'jogador', nome: 'Fulano1' } as const
+    await expect(backend.previaTeleporte('Visi', destino)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.teleportar('Visi', destino)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.previaDarItem('Visi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(
       ErroApi,
     )
-    await expect(backend.darItem('Vivi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.darItem('Visi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.metricasAtuais()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.serieMetricas('1h')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.gerarRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)
@@ -68,7 +68,7 @@ describe('escolherBackend', () => {
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.adicionarMod('/x/a.jar', false)).rejects.toBeInstanceOf(ErroApi)
     await expect(
-      backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 1, []),
+      backend.buscarLedger({ tipo: 'jogador', nome: 'Fulano1' }, 1, []),
     ).rejects.toBeInstanceOf(ErroApi)
     await expect(
       backend.localizar('bioma', 'minecraft:plains', { tipo: 'spawn' }),

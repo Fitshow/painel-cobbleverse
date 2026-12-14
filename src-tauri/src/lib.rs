@@ -151,9 +151,9 @@ mod testes {
     fn interpretar_linha_log_repassa_o_evento() {
         assert_eq!(
             interpretar_linha_log(
-                "[20:15:01] [Server thread/INFO]: Fitshow joined the game".into()
+                "[20:15:01] [Server thread/INFO]: Fulano1 joined the game".into()
             ),
-            Ok(Some(servidor::log::Evento::Entrou("Fitshow".into())))
+            Ok(Some(servidor::log::Evento::Entrou("Fulano1".into())))
         );
         assert_eq!(interpretar_linha_log("qualquer coisa".into()), Ok(None));
     }

@@ -616,7 +616,7 @@ echo '[20:10:00] [Server thread/INFO]: Done (1.5s)! For help, type "help"'
 while read linha; do
   case "$linha" in
     stop) exit 0 ;;
-    list) echo '[20:12:00] [Server thread/INFO]: There are 1 of a max of 10 players online: Fitshow' ;;
+    list) echo '[20:12:00] [Server thread/INFO]: There are 1 of a max of 10 players online: Fulano1' ;;
     save-all) echo '[20:12:01] [Server thread/INFO]: Saving the game (this may take a moment!)'; echo '[20:12:01] [Server thread/INFO]: Saved the game' ;;
     *) echo "[20:12:02] [Server thread/INFO]: eco $linha" ;;
   esac
@@ -639,7 +639,7 @@ done
             assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
             let list = g.enviar(&cmd("list"), espera, silencio, false).unwrap();
             assert_eq!(list.len(), 1);
-            assert!(list[0].contains("players online: Fitshow"));
+            assert!(list[0].contains("players online: Fulano1"));
             let save = g.enviar(&cmd("save-all"), espera, silencio, false).unwrap();
             assert_eq!(save.len(), 2);
             assert!(save[1].contains("Saved the game"));
@@ -658,7 +658,7 @@ while read linha; do
     stop) exit 0 ;;
     "spark tps")
       echo '[20:12:00] [Server thread/INFO]: TPS from last 5s, 10s, 1m, 5m, 15m:'
-      echo '[20:12:00] [Server thread/INFO]: <ViviEluxy> chat no meio'
+      echo '[20:12:00] [Server thread/INFO]: <Visitante> chat no meio'
       echo '[20:12:00] [Server thread/INFO]:  *20.0, 19.8, 19.9, 20.0, 20.0'
       echo '[20:12:00] [Server thread/INFO]: Tick durations (min/med/95%ile/max ms) from last 10s, 1m:'
       echo '[20:12:00] [Server thread/INFO]:  12.4/31.0/48.2/120.7;  10.1/30.2/52.3/350.1' ;;
@@ -686,7 +686,7 @@ done
             let no_console = gravador.linhas.lock().unwrap().join("\n");
             assert!(!no_console.contains("TPS from last"));
             assert!(!no_console.contains("Tick durations"));
-            assert!(no_console.contains("<ViviEluxy> chat no meio"));
+            assert!(no_console.contains("<Visitante> chat no meio"));
             // Sem o modo silencioso, a mesma saída aparece no console.
             g.enviar(
                 &cmd,

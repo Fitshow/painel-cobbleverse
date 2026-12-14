@@ -236,7 +236,7 @@ function serieSimulada(periodo: PeriodoMetricas, agora: number): SerieMetricas {
   const marcadores = [
     { instante: Math.round(agora - total * 0.8), tipo: 'reinicio', detalhe: null },
     { instante: Math.round(agora - total * 0.5), tipo: 'backup', detalhe: null },
-    { instante: Math.round(agora - total * 0.2), tipo: 'entrada', detalhe: 'ViviEluxy' },
+    { instante: Math.round(agora - total * 0.2), tipo: 'entrada', detalhe: 'Visitante' },
   ] as const
   return { pontos, marcadores: marcadores.map((m) => ({ ...m })) }
 }
@@ -543,8 +543,8 @@ export function criarBackendSimulado(): BackendSimulado {
         comando,
         linhas: [
           '----- Ledger -----',
-          '5m Fitshow broke minecraft:stone (12, 64, -30)',
-          '12m ViviEluxy placed cobblemon:pc (40, 70, 8)',
+          '5m Fulano1 broke minecraft:stone (12, 64, -30)',
+          '12m Visitante placed cobblemon:pc (40, 70, 8)',
         ],
       }
     },

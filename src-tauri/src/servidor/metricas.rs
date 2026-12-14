@@ -289,9 +289,9 @@ mod testes {
             assert!(eh_linha_do_spark(l), "{l:?}");
         }
         for l in [
-            "[20:00:01] [Server thread/INFO]: <Fitshow> 20, 20",
-            "[20:00:01] [Server thread/INFO]: Fitshow joined the game",
-            "[20:00:01] [Server thread/INFO]: <Fitshow> TPS from last 5s",
+            "[20:00:01] [Server thread/INFO]: <Fulano1> 20, 20",
+            "[20:00:01] [Server thread/INFO]: Fulano1 joined the game",
+            "[20:00:01] [Server thread/INFO]: <Fulano1> TPS from last 5s",
             "",
         ] {
             assert!(!eh_linha_do_spark(l), "{l:?}");
@@ -380,7 +380,7 @@ mod testes {
             h.marcar(Marcador {
                 instante: i,
                 tipo: TipoMarcador::Entrada,
-                detalhe: Some("Fitshow".into()),
+                detalhe: Some("Fulano1".into()),
             });
         }
         assert_eq!(h.marcadores.len(), MARCADORES_MAXIMOS);
@@ -394,8 +394,8 @@ mod testes {
             Some((TipoMarcador::Reinicio, None))
         );
         assert_eq!(
-            m("[20:15:01] [Server thread/INFO]: Fitshow joined the game"),
-            Some((TipoMarcador::Entrada, Some("Fitshow".into())))
+            m("[20:15:01] [Server thread/INFO]: Fulano1 joined the game"),
+            Some((TipoMarcador::Entrada, Some("Fulano1".into())))
         );
         assert_eq!(
             m(
@@ -408,7 +408,7 @@ mod testes {
             Some((TipoMarcador::Backup, None))
         );
         assert_eq!(
-            m("[21:00:06] [Server thread/INFO]: <Fitshow> backup done?"),
+            m("[21:00:06] [Server thread/INFO]: <Fulano1> backup done?"),
             None
         );
         assert_eq!(m("[21:00:06] [Server thread/INFO]: Starting backup"), None);

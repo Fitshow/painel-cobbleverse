@@ -170,7 +170,7 @@ mod testes {
         for linha in [
             "[20:15:01] [Server thread/INFO]: [⚡] Profiler stopped & upload complete!",
             "[20:15:01] [Server thread/INFO]: [⚡] Profiler is now running!",
-            "[20:15:01] [Server thread/INFO]: Fitshow joined the game",
+            "[20:15:01] [Server thread/INFO]: Fulano1 joined the game",
             "",
         ] {
             assert_eq!(link_do_relatorio(linha), None, "{linha}");
@@ -316,12 +316,12 @@ mod testes {
     #[test]
     fn seguranca_jogador_nao_poe_link_pelo_chat() {
         for linha in [
-            "[20:15:01] [Server thread/INFO]: <Fitshow> https://spark.lucko.me/AbC123",
-            "[20:15:01] [Server thread/INFO]: [Not Secure] <Fitshow> https://spark.lucko.me/AbC123",
-            "[20:15:01] [Server thread/INFO]: [Fitshow] https://spark.lucko.me/AbC123",
-            "[20:15:01] [Server thread/INFO]: * Fitshow https://spark.lucko.me/AbC123",
-            "[20:15:01] [Server thread/INFO]: <Fitshow> [⚡] https://spark.lucko.me/AbC123",
-            "[20:15:01] [Server thread/INFO]: <Fitshow> An error occurred whilst uploading",
+            "[20:15:01] [Server thread/INFO]: <Fulano1> https://spark.lucko.me/AbC123",
+            "[20:15:01] [Server thread/INFO]: [Not Secure] <Fulano1> https://spark.lucko.me/AbC123",
+            "[20:15:01] [Server thread/INFO]: [Fulano1] https://spark.lucko.me/AbC123",
+            "[20:15:01] [Server thread/INFO]: * Fulano1 https://spark.lucko.me/AbC123",
+            "[20:15:01] [Server thread/INFO]: <Fulano1> [⚡] https://spark.lucko.me/AbC123",
+            "[20:15:01] [Server thread/INFO]: <Fulano1> An error occurred whilst uploading",
         ] {
             let mut r = em_andamento();
             r.ver_linha(linha, 1010);

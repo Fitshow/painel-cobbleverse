@@ -99,7 +99,7 @@ function ComConfirmacao({ aoConfirmar, perigoso }: PropsConfirmar) {
   return (
     <ConfirmModal
       aberto={aberto}
-      titulo="Banir ViviEluxy?"
+      titulo="Banir Visitante?"
       descricao="Ela será desconectada e não poderá voltar até ser desbanida."
       rotuloConfirmar="Banir"
       aoConfirmar={aoConfirmar}
@@ -214,9 +214,9 @@ describe('TypedConfirmModal', () => {
     render(
       <TypedConfirmModal
         aberto
-        titulo="Banir Fitshow?"
+        titulo="Banir Fulano1?"
         descricao="Não poderá mais entrar."
-        rotuloConfirmar="Banir Fitshow"
+        rotuloConfirmar="Banir Fulano1"
         textoEsperado="CONFIRMAR"
         aoConfirmar={vi.fn()}
         aoFechar={vi.fn()}
