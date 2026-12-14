@@ -46,15 +46,15 @@ describe('tela Início', () => {
   it('filtra por dimensão e busca, e ordena', async () => {
     const usuario = userEvent.setup()
     const tabela = montar()
-    expect(linhas(tabela)).toEqual(['Fitshow', 'ViviEluxy', 'Jhanos_'])
+    expect(linhas(tabela)).toEqual(['Fulano1', 'Visitante', 'Jacare_'])
     await usuario.click(screen.getByRole('button', { name: 'Nether' }))
     expect(screen.getByRole('button', { name: 'Nether' })).toHaveAttribute('aria-pressed', 'true')
-    expect(linhas(tabela)).toEqual(['Jhanos_'])
+    expect(linhas(tabela)).toEqual(['Jacare_'])
     await usuario.click(screen.getByRole('button', { name: 'Todas' }))
     await usuario.selectOptions(screen.getByLabelText('Ordenar por'), 'nome')
-    expect(linhas(tabela)).toEqual(['Fitshow', 'Jhanos_', 'ViviEluxy'])
-    await usuario.type(screen.getByLabelText('Buscar jogador'), 'vivi')
-    expect(linhas(tabela)).toEqual(['ViviEluxy'])
+    expect(linhas(tabela)).toEqual(['Fulano1', 'Jacare_', 'Visitante'])
+    await usuario.type(screen.getByLabelText('Buscar jogador'), 'visi')
+    expect(linhas(tabela)).toEqual(['Visitante'])
   })
 
   it('mostra vazio por filtro e vazio sem ninguém online', async () => {

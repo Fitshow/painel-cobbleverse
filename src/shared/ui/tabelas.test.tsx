@@ -79,8 +79,8 @@ const COLUNAS: Coluna<Jogador>[] = [
 ]
 
 const JOGADORES: Jogador[] = [
-  { nome: 'Fitshow', nivel: 30 },
-  { nome: 'ViviEluxy', nivel: 5 },
+  { nome: 'Fulano1', nivel: 30 },
+  { nome: 'Visitante', nivel: 5 },
   { nome: 'ash', nivel: 12 },
 ]
 
@@ -103,7 +103,7 @@ describe('DataTable', () => {
     )
     expect(screen.getByRole('table', { name: 'Jogadores online' })).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader')).toHaveLength(3)
-    expect(nomes()).toEqual(['Fitshow', 'ViviEluxy', 'ash'])
+    expect(nomes()).toEqual(['Fulano1', 'Visitante', 'ash'])
     expect(screen.getByRole('button', { name: 'Expulsar ash' })).toBeInTheDocument()
     expect(screen.getAllByRole('cell', { name: '30' })[0]).toHaveClass('fim')
   })
@@ -119,16 +119,16 @@ describe('DataTable', () => {
 
     await userEvent.click(within(nome).getByRole('button'))
     expect(nome).toHaveAttribute('aria-sort', 'ascending')
-    expect(nomes()).toEqual(['ash', 'Fitshow', 'ViviEluxy'])
+    expect(nomes()).toEqual(['ash', 'Fulano1', 'Visitante'])
     await userEvent.click(within(nome).getByRole('button'))
     expect(nome).toHaveAttribute('aria-sort', 'descending')
-    expect(nomes()).toEqual(['ViviEluxy', 'Fitshow', 'ash'])
+    expect(nomes()).toEqual(['Visitante', 'Fulano1', 'ash'])
 
     await userEvent.click(
       within(screen.getByRole('columnheader', { name: 'Nível' })).getByRole('button'),
     )
     expect(nome).toHaveAttribute('aria-sort', 'none')
-    expect(nomes()).toEqual(['ViviEluxy', 'ash', 'Fitshow'])
+    expect(nomes()).toEqual(['Visitante', 'ash', 'Fulano1'])
   })
 
   it('aceita ordem inicial e ignora coluna não ordenável', () => {
@@ -141,7 +141,7 @@ describe('DataTable', () => {
         ordemInicial={{ coluna: 'nivel', direcao: 'desc' }}
       />,
     )
-    expect(nomes()).toEqual(['Fitshow', 'ash', 'ViviEluxy'])
+    expect(nomes()).toEqual(['Fulano1', 'ash', 'Visitante'])
     rerender(
       <DataTable
         rotulo="J"
@@ -151,7 +151,7 @@ describe('DataTable', () => {
         ordemInicial={{ coluna: 'acao', direcao: 'asc' }}
       />,
     )
-    expect(nomes()).toEqual(['Fitshow', 'ash', 'ViviEluxy'])
+    expect(nomes()).toEqual(['Fulano1', 'ash', 'Visitante'])
   })
 
   it('mostra o estado vazio sem linhas', () => {

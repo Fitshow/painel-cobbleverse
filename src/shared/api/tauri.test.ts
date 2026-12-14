@@ -94,13 +94,13 @@ describe('criarBackendTauri', () => {
   it('chama teleporte e dar item com prévia', async () => {
     vi.mocked(invoke).mockResolvedValue('ok')
     const destino = { tipo: 'coordenadas', x: 1, y: 64, z: 3 } as const
-    await backend.previaTeleporte('Fitshow', destino)
-    await backend.teleportar('Fitshow', destino)
-    await backend.previaDarItem('Fitshow', 'minecraft:shears', 36)
-    await backend.darItem('Fitshow', 'minecraft:shears', 36)
-    expect(invoke).toHaveBeenNthCalledWith(1, 'previa_teleporte', { jogador: 'Fitshow', destino })
-    expect(invoke).toHaveBeenNthCalledWith(2, 'teleportar', { jogador: 'Fitshow', destino })
-    const item = { jogador: 'Fitshow', item: 'minecraft:shears', quantidade: 36 }
+    await backend.previaTeleporte('Fulano1', destino)
+    await backend.teleportar('Fulano1', destino)
+    await backend.previaDarItem('Fulano1', 'minecraft:shears', 36)
+    await backend.darItem('Fulano1', 'minecraft:shears', 36)
+    expect(invoke).toHaveBeenNthCalledWith(1, 'previa_teleporte', { jogador: 'Fulano1', destino })
+    expect(invoke).toHaveBeenNthCalledWith(2, 'teleportar', { jogador: 'Fulano1', destino })
+    const item = { jogador: 'Fulano1', item: 'minecraft:shears', quantidade: 36 }
     expect(invoke).toHaveBeenNthCalledWith(3, 'previa_dar_item', item)
     expect(invoke).toHaveBeenNthCalledWith(4, 'dar_item', item)
   })
@@ -176,9 +176,9 @@ describe('criarBackendTauri', () => {
 
   it('busca no Ledger', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ comando: 'x', linhas: [] })
-    await backend.buscarLedger({ tipo: 'jogador', nome: 'Fitshow' }, 24, ['quebrouBloco'])
+    await backend.buscarLedger({ tipo: 'jogador', nome: 'Fulano1' }, 24, ['quebrouBloco'])
     expect(invoke).toHaveBeenCalledWith('buscar_ledger', {
-      filtro: { tipo: 'jogador', nome: 'Fitshow' },
+      filtro: { tipo: 'jogador', nome: 'Fulano1' },
       horas: 24,
       acoes: ['quebrouBloco'],
     })
@@ -188,12 +188,12 @@ describe('criarBackendTauri', () => {
     vi.mocked(invoke).mockResolvedValueOnce({ achou: true })
     await backend.localizar('estrutura', 'minecraft:village_plains', {
       tipo: 'jogador',
-      nome: 'Fitshow',
+      nome: 'Fulano1',
     })
     expect(invoke).toHaveBeenCalledWith('localizar', {
       tipo: 'estrutura',
       id: 'minecraft:village_plains',
-      origem: { tipo: 'jogador', nome: 'Fitshow' },
+      origem: { tipo: 'jogador', nome: 'Fulano1' },
     })
   })
 
@@ -283,7 +283,7 @@ describe('criarBackendTauri', () => {
   })
 
   it('pede as linhas recentes do console', async () => {
-    const linhas = [{ hora: '20:15:01', tipo: 'entrada', texto: 'Fitshow joined the game' }]
+    const linhas = [{ hora: '20:15:01', tipo: 'entrada', texto: 'Fulano1 joined the game' }]
     vi.mocked(invoke).mockResolvedValueOnce(linhas)
     await expect(backend.linhasRecentes(200)).resolves.toEqual(linhas)
     expect(invoke).toHaveBeenCalledWith('linhas_recentes', { limite: 200 })

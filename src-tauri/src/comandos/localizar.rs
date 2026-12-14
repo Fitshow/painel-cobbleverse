@@ -145,7 +145,7 @@ mod testes {
             TipoLocalizar::Estrutura,
             "minecraft:village",
             &OrigemLocalizar::Jogador {
-                nome: "Fitshow".into(),
+                nome: "Fulano1".into(),
             },
             &catalogo,
         )
@@ -153,7 +153,7 @@ mod testes {
         assert!(!nao.achou);
         assert_eq!(
             nao.comando,
-            "execute at Fitshow run locate structure minecraft:village"
+            "execute at Fulano1 run locate structure minecraft:village"
         );
         assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
         fs::remove_dir_all(&pasta).unwrap();

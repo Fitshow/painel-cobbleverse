@@ -18,8 +18,8 @@ const l = (tipo: LinhaLog['tipo'], texto: string): LinhaLog => ({ hora: '18:00:0
 
 const LINHAS: LinhaLog[] = [
   l('info', 'Backup concluído'),
-  l('entrada', 'Fitshow joined the game'),
-  l('chat', '<ViviEluxy> corre aqui, shiny!'),
+  l('entrada', 'Fulano1 joined the game'),
+  l('chat', '<Visitante> corre aqui, shiny!'),
   l('spawn', 'A shiny Eevee has spawned'),
   l('error', 'No data fixer registered'),
 ]
@@ -48,11 +48,16 @@ describe('visualizador do log', () => {
     expect(caixaDoLog().querySelector('.console-entrada')).toHaveTextContent('JOIN')
   })
 
+  it('usa as cores do tema escuro também no tema claro, porque o fundo é sempre escuro', () => {
+    render(<VisualizadorLog linhas={LINHAS} />)
+    expect(screen.getByRole('log')).toHaveAttribute('data-theme', 'dark')
+  })
+
   it('filtra e busca com destaque em <mark>', async () => {
     const usuario = userEvent.setup()
     render(<VisualizadorLog linhas={LINHAS} />)
     await usuario.click(screen.getByRole('button', { name: 'Chat' }))
-    expect(textosNaTela()).toEqual(['<ViviEluxy> corre aqui, shiny!'])
+    expect(textosNaTela()).toEqual(['<Visitante> corre aqui, shiny!'])
     await usuario.click(screen.getByRole('button', { name: 'Tudo' }))
     await usuario.type(screen.getByLabelText('Buscar no log'), 'shiny')
     expect(textosNaTela()).toHaveLength(2)
@@ -153,8 +158,8 @@ describe('página do Console', () => {
   it('carrega as linhas recentes e recebe as novas pelo evento', async () => {
     render(<Pagina />)
     expect(await screen.findByText(/Done \(41\.512s\)/)).toBeInTheDocument()
-    act(() => backend.emitir('log://linhas', [l('chat', '<Fitshow> chegou linha nova')]))
-    expect(await screen.findByText('<Fitshow> chegou linha nova')).toBeInTheDocument()
+    act(() => backend.emitir('log://linhas', [l('chat', '<Fulano1> chegou linha nova')]))
+    expect(await screen.findByText('<Fulano1> chegou linha nova')).toBeInTheDocument()
   })
 
   it('envia pelo campo: o comando aparece no log e a resposta embaixo', async () => {
@@ -170,13 +175,13 @@ describe('página do Console', () => {
     await usuario.type(campo, 'give Vi')
     act(() =>
       backend.emitir('jogadores://mudou', [
-        { nome: 'ViviEluxy', sessaoMin: 1, dimensao: null, bioma: null, time: null, pingMs: null },
+        { nome: 'Visitante', sessaoMin: 1, dimensao: null, bioma: null, time: null, pingMs: null },
       ]),
     )
     await usuario.keyboard('{Tab}')
-    expect(campo).toHaveValue('give ViviEluxy ')
+    expect(campo).toHaveValue('give Visitante ')
     await usuario.type(campo, 'cobblemon:po{Tab}')
-    expect(campo).toHaveValue('give ViviEluxy cobblemon:poke_ball ')
+    expect(campo).toHaveValue('give Visitante cobblemon:poke_ball ')
   })
 
   it('mostra a tabela Comandos úteis embaixo do campo', async () => {

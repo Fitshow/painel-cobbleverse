@@ -30,6 +30,11 @@
   min-width: 0;
 }
 
+/* Com a lateral embaixo (janela estreita), a lista não tem sobra para ocupar. */
+.inicio-jogadores > .tabela {
+  min-height: calc(var(--control-height) + var(--row-height) * 5);
+}
+
 .inicio-lateral {
   flex: 1 1 20rem;
   min-width: 0;

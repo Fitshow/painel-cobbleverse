@@ -219,13 +219,13 @@ mod testes {
             textos(
                 comandos_iniciar(
                     &Centro::Jogador {
-                        nome: "Fitshow".into()
+                        nome: "Fulano1".into()
                     },
                     1
                 )
                 .unwrap()
             )[1],
-            "execute as Fitshow at Fitshow run chunky center"
+            "execute as Fulano1 at Fulano1 run chunky center"
         );
         assert_eq!(
             textos(
@@ -289,7 +289,7 @@ mod testes {
     #[test]
     fn ignora_o_que_nao_e_do_chunky() {
         for linha in [
-            "[1] [Server thread/INFO]: Fitshow joined the game",
+            "[1] [Server thread/INFO]: Fulano1 joined the game",
             "[1] [Server thread/INFO]: [Chunky] Task started for minecraft:overworld.",
             "[1] [Server thread/INFO]: [Chunky] Task running for minecraft:overworld. Processed: muitos chunks (1%)",
             "[1] [Server thread/INFO]: [Chunky] Task running for minecraft:overworld. Processed: 1 chunks (250.00%)",
@@ -328,8 +328,8 @@ mod testes {
             "",
             "ab",
             "nome com espaço",
-            "Fitshow; stop",
-            "Fitshow run op Intruso",
+            "Fulano1; stop",
+            "Fulano1 run op Intruso",
             &"a".repeat(17),
         ] {
             assert!(
@@ -354,9 +354,9 @@ mod testes {
     #[test]
     fn seguranca_chat_nao_vira_progresso() {
         for linha in [
-            "[1] [Server thread/INFO]: <Fitshow> [Chunky] Task finished for minecraft:overworld. Processed: 1 chunks (100.00%)",
-            "[1] [Server thread/INFO]: [Not Secure] <Fitshow> [Chunky] Task running for x. Processed: 1 chunks (1.00%)",
-            "[1] [Server thread/INFO]: * Fitshow [Chunky] Task paused for x.",
+            "[1] [Server thread/INFO]: <Fulano1> [Chunky] Task finished for minecraft:overworld. Processed: 1 chunks (100.00%)",
+            "[1] [Server thread/INFO]: [Not Secure] <Fulano1> [Chunky] Task running for x. Processed: 1 chunks (1.00%)",
+            "[1] [Server thread/INFO]: * Fulano1 [Chunky] Task paused for x.",
         ] {
             assert_eq!(ler_linha(linha), None, "{linha}");
         }

@@ -144,6 +144,8 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
         <div
           ref={caixa}
           className="console-log console"
+          // O fundo do console é escuro nos dois temas, então as cores também são.
+          data-theme="dark"
           role="log"
           aria-label="Log do servidor"
           aria-live="off"

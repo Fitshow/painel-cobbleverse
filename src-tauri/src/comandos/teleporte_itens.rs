@@ -203,11 +203,11 @@ mod testes {
     #[test]
     fn monta_os_teleportes() {
         let ate = Destino::Jogador {
-            nome: "Fitshow".into(),
+            nome: "Fulano1".into(),
         };
         assert_eq!(
-            montar_teleporte("ViviEluxy", &ate).unwrap().as_str(),
-            "tp ViviEluxy Fitshow"
+            montar_teleporte("Visitante", &ate).unwrap().as_str(),
+            "tp Visitante Fulano1"
         );
         let coords = Destino::Coordenadas {
             x: -120,
@@ -215,14 +215,14 @@ mod testes {
             z: 3500,
         };
         assert_eq!(
-            montar_teleporte("ViviEluxy", &coords).unwrap().as_str(),
-            "tp ViviEluxy -120 64 3500"
+            montar_teleporte("Visitante", &coords).unwrap().as_str(),
+            "tp Visitante -120 64 3500"
         );
     }
 
     #[test]
     fn coordenadas_dentro_do_mundo() {
-        let em = |x, y, z| montar_teleporte("Fitshow", &Destino::Coordenadas { x, y, z });
+        let em = |x, y, z| montar_teleporte("Fulano1", &Destino::Coordenadas { x, y, z });
         assert!(em(LIMITE_HORIZONTAL, ALTURA_MAXIMA, -LIMITE_HORIZONTAL).is_ok());
         assert!(em(0, ALTURA_MINIMA, 0).is_ok());
         assert_eq!(
@@ -239,22 +239,22 @@ mod testes {
     #[test]
     fn monta_o_give_com_pilha_e_espacos() {
         let (comando, previa) =
-            montar_dar_item("ViviEluxy", "minecraft:shears", 36, &catalogo()).unwrap();
-        assert_eq!(comando.as_str(), "give ViviEluxy minecraft:shears 36");
+            montar_dar_item("Visitante", "minecraft:shears", 36, &catalogo()).unwrap();
+        assert_eq!(comando.as_str(), "give Visitante minecraft:shears 36");
         assert_eq!(
             previa,
             Previa {
-                comando: "give ViviEluxy minecraft:shears 36".into(),
+                comando: "give Visitante minecraft:shears 36".into(),
                 pilha: Some(1),
                 espacos: Some(36),
                 passa_do_inventario: false,
             }
         );
         let (_, muitas) =
-            montar_dar_item("ViviEluxy", "minecraft:shears", 37, &catalogo()).unwrap();
+            montar_dar_item("Visitante", "minecraft:shears", 37, &catalogo()).unwrap();
         assert!(muitas.passa_do_inventario);
         let (_, bolas) =
-            montar_dar_item("Fitshow", "cobblemon:poke_ball", 2304, &catalogo()).unwrap();
+            montar_dar_item("Fulano1", "cobblemon:poke_ball", 2304, &catalogo()).unwrap();
         assert_eq!((bolas.pilha, bolas.espacos), (Some(64), Some(36)));
         assert!(!bolas.passa_do_inventario);
     }
@@ -262,31 +262,31 @@ mod testes {
     #[test]
     fn previa_e_envio_dao_o_mesmo_comando() {
         let (comando, previa) =
-            montar_dar_item("Fitshow", "minecraft:diamond", 5, &catalogo()).unwrap();
+            montar_dar_item("Fulano1", "minecraft:diamond", 5, &catalogo()).unwrap();
         assert_eq!(previa.comando, comando.as_str());
         let destino = Destino::Coordenadas { x: 1, y: 2, z: 3 };
         assert_eq!(
-            previa_teleporte("Fitshow".into(), destino.clone())
+            previa_teleporte("Fulano1".into(), destino.clone())
                 .unwrap()
                 .comando,
-            montar_teleporte("Fitshow", &destino).unwrap().as_str()
+            montar_teleporte("Fulano1", &destino).unwrap().as_str()
         );
     }
 
     #[test]
     fn recusa_item_fora_do_catalogo_quantidade_e_seletores() {
         let c = catalogo();
-        let erro = montar_dar_item("Fitshow", "minecraft:command_block", 1, &c).unwrap_err();
+        let erro = montar_dar_item("Fulano1", "minecraft:command_block", 1, &c).unwrap_err();
         assert!(erro.contains("catálogo"));
-        assert!(montar_dar_item("Fitshow", "minecraft:diamond", 0, &c).is_err());
-        assert!(montar_dar_item("Fitshow", "minecraft:diamond", 2304, &c).is_ok());
-        assert!(montar_dar_item("Fitshow", "minecraft:diamond", 2305, &c).is_err());
+        assert!(montar_dar_item("Fulano1", "minecraft:diamond", 0, &c).is_err());
+        assert!(montar_dar_item("Fulano1", "minecraft:diamond", 2304, &c).is_ok());
+        assert!(montar_dar_item("Fulano1", "minecraft:diamond", 2305, &c).is_err());
         for alvo in [
             "@a",
             "@e",
             "@e[type=player]",
             "@p",
-            "Fitshow\nstop",
+            "Fulano1\nstop",
             "Fit show",
         ] {
             assert!(
@@ -294,7 +294,7 @@ mod testes {
                 "{alvo:?}"
             );
             let ate = Destino::Jogador { nome: alvo.into() };
-            assert!(montar_teleporte("Fitshow", &ate).is_err(), "{alvo:?}");
+            assert!(montar_teleporte("Fulano1", &ate).is_err(), "{alvo:?}");
             assert!(montar_teleporte(alvo, &ate).is_err(), "{alvo:?}");
         }
         for item in [
@@ -303,18 +303,18 @@ mod testes {
             "minecraft:diamond 64",
             "MINECRAFT:DIAMOND",
         ] {
-            assert!(montar_dar_item("Fitshow", item, 1, &c).is_err(), "{item:?}");
+            assert!(montar_dar_item("Fulano1", item, 1, &c).is_err(), "{item:?}");
         }
     }
 
     #[test]
     fn destino_vem_do_json_do_front() {
         let jogador: Destino =
-            serde_json::from_str(r#"{"tipo":"jogador","nome":"Fitshow"}"#).unwrap();
+            serde_json::from_str(r#"{"tipo":"jogador","nome":"Fulano1"}"#).unwrap();
         assert_eq!(
             jogador,
             Destino::Jogador {
-                nome: "Fitshow".into()
+                nome: "Fulano1".into()
             }
         );
         let coords: Destino =
@@ -325,7 +325,7 @@ mod testes {
                 .is_err()
         );
         assert!(serde_json::from_str::<Destino>(r#"{"tipo":"seletor","alvo":"@a"}"#).is_err());
-        let json = serde_json::to_value(so_comando(&montar_teleporte("Fitshow", &coords).unwrap()))
+        let json = serde_json::to_value(so_comando(&montar_teleporte("Fulano1", &coords).unwrap()))
             .unwrap();
         assert_eq!(json["passaDoInventario"], false);
     }

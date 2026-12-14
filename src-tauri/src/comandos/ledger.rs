@@ -84,7 +84,7 @@ mod testes {
         let filtro = FiltroLedger::Jogador { nome: "a b".into() };
         assert!(buscar_em(&g, None, &filtro, 24, &[]).is_err());
         let filtro = FiltroLedger::Jogador {
-            nome: "Fitshow".into(),
+            nome: "Fulano1".into(),
         };
         assert!(
             buscar_em(&g, None, &filtro, 24, &[])
@@ -106,7 +106,7 @@ mod testes {
         let script = pasta.join("java-falso");
         fs::write(
             &script,
-            "#!/bin/sh\necho '[20:10:00] [Server thread/INFO]: Done (1s)! For help, type \"help\"'\nwhile read l; do\n  [ \"$l\" = stop ] && exit 0\n  echo '[20:12:00] [Server thread/INFO]: §6----- Ledger -----'\n  echo '[20:12:00] [Server thread/INFO]: §f5m §bFitshow §cbroke §fminecraft:stone'\ndone\n",
+            "#!/bin/sh\necho '[20:10:00] [Server thread/INFO]: Done (1s)! For help, type \"help\"'\nwhile read l; do\n  [ \"$l\" = stop ] && exit 0\n  echo '[20:12:00] [Server thread/INFO]: §6----- Ledger -----'\n  echo '[20:12:00] [Server thread/INFO]: §f5m §bFulano1 §cbroke §fminecraft:stone'\ndone\n",
         )
         .unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
@@ -128,7 +128,7 @@ mod testes {
             &g,
             Some(&pasta),
             &FiltroLedger::Jogador {
-                nome: "Fitshow".into(),
+                nome: "Fulano1".into(),
             },
             24,
             &[AcaoLedger::QuebrouBloco],
@@ -136,11 +136,11 @@ mod testes {
         .unwrap();
         assert_eq!(
             r.comando,
-            "ledger search source:Fitshow action:block-break after:24h"
+            "ledger search source:Fulano1 action:block-break after:24h"
         );
         assert_eq!(
             r.linhas,
-            ["----- Ledger -----", "5m Fitshow broke minecraft:stone"]
+            ["----- Ledger -----", "5m Fulano1 broke minecraft:stone"]
         );
         assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
         fs::remove_dir_all(&pasta).unwrap();

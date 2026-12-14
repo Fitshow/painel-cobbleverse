@@ -136,8 +136,8 @@ mod testes {
     #[test]
     fn marca_eventos_vindos_do_log() {
         let m = Metricas::default();
-        m.ver_linha("[20:15:01] [Server thread/INFO]: Fitshow joined the game");
-        m.ver_linha("[20:15:02] [Server thread/INFO]: <Fitshow> oi");
+        m.ver_linha("[20:15:01] [Server thread/INFO]: Fulano1 joined the game");
+        m.ver_linha("[20:15:02] [Server thread/INFO]: <Fulano1> oi");
         let serie = m.historico().serie(Periodo::UmaHora, agora());
         assert_eq!(serie.marcadores.len(), 1);
         assert_eq!(serie.marcadores[0].tipo, TipoMarcador::Entrada);
