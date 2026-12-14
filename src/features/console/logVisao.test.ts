@@ -16,12 +16,12 @@ const l = (tipo: LinhaLog['tipo'], texto: string, hora = '18:00:00'): LinhaLog =
 
 const LINHAS: LinhaLog[] = [
   l('info', 'Backup concluído'),
-  l('entrada', 'Fitshow joined the game'),
+  l('entrada', 'Fulano1 joined the game'),
   l('spawn', '[Spawn Notification] A shiny Eevee has spawned'),
-  l('chat', '<ViviEluxy> corre aqui, shiny!'),
+  l('chat', '<Visitante> corre aqui, shiny!'),
   l('warn', "Can't keep up!"),
   l('error', 'No data fixer registered for cobblemon:pokemon'),
-  l('saida', 'Jhanos_ left the game'),
+  l('saida', 'Jacare_ left the game'),
 ]
 
 const textos = (filtro: Parameters<typeof filtrarLinhas>[1], busca = '') =>
@@ -34,8 +34,8 @@ describe('visão do log', () => {
       "Can't keep up!",
       'No data fixer registered for cobblemon:pokemon',
     ])
-    expect(textos('chat')).toEqual(['<ViviEluxy> corre aqui, shiny!'])
-    expect(textos('jogadores')).toEqual(['Fitshow joined the game', 'Jhanos_ left the game'])
+    expect(textos('chat')).toEqual(['<Visitante> corre aqui, shiny!'])
+    expect(textos('jogadores')).toEqual(['Fulano1 joined the game', 'Jacare_ left the game'])
     expect(textos('spawns')).toEqual(['[Spawn Notification] A shiny Eevee has spawned'])
   })
 

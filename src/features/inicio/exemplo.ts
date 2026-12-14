@@ -10,7 +10,7 @@ export const dadosExemplo: DadosInicio = {
   versoes: 'Servidor COBBLEVERSE · Minecraft 1.21.1 · Fabric · Java 21',
   jogadores: [
     {
-      nome: 'Fitshow',
+      nome: 'Fulano1',
       sessaoMin: 134,
       dimensao: 'Overworld',
       bioma: 'Picos Congelados',
@@ -18,7 +18,7 @@ export const dadosExemplo: DadosInicio = {
       pingMs: 18,
     },
     {
-      nome: 'ViviEluxy',
+      nome: 'Visitante',
       sessaoMin: 112,
       dimensao: 'Overworld',
       bioma: 'Floresta',
@@ -26,7 +26,7 @@ export const dadosExemplo: DadosInicio = {
       pingMs: 24,
     },
     {
-      nome: 'Jhanos_',
+      nome: 'Jacare_',
       sessaoMin: 38,
       dimensao: 'Nether',
       bioma: 'Vale das Almas',

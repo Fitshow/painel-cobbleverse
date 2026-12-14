@@ -134,12 +134,12 @@ mod testes {
         let p = pasta("ler");
         fs::write(
             p.join("whitelist.json"),
-            r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Fitshow"},{"uuid":"x","name":"Vivi Eluxy"}]"#,
+            r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Fulano1"},{"uuid":"x","name":"Visi Eluxy"}]"#,
         )
         .unwrap();
         fs::write(
             p.join("ops.json"),
-            r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Fitshow","level":4,"bypassesPlayerLimit":false}]"#,
+            r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Fulano1","level":4,"bypassesPlayerLimit":false}]"#,
         )
         .unwrap();
         fs::write(
@@ -151,7 +151,7 @@ mod testes {
         assert_eq!(
             listas.whitelist,
             [Jogador {
-                nome: "Fitshow".into(),
+                nome: "Fulano1".into(),
                 uuid: "069a79f4-44e9-4726-a5be-fca90e38aaf5".into()
             }]
         );
@@ -195,7 +195,7 @@ mod testes {
         let p = pasta("nomes");
         fs::write(
             p.join("whitelist.json"),
-            r#"[{"name":"@a"},{"name":"Fitshow\nstop"},{"name":"<b>x</b>"},{"uuid":"sem-nome"},{"name":"ok_123"}]"#,
+            r#"[{"name":"@a"},{"name":"Fulano1\nstop"},{"name":"<b>x</b>"},{"uuid":"sem-nome"},{"name":"ok_123"}]"#,
         )
         .unwrap();
         let nomes: Vec<_> = ler_listas(&p)

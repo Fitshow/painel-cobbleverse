@@ -196,7 +196,7 @@ mod testes {
                                 };
                                 let _ = conexao.write_all(&codificar(&outro));
                                 let texto = match p.corpo.as_slice() {
-                                    b"list" => "There are 2 of a max of 10 players online: Fitshow, ViviEluxy".to_string(),
+                                    b"list" => "There are 2 of a max of 10 players online: Fulano1, Visitante".to_string(),
                                     b"save-all" => "Saved the game".to_string(),
                                     b"dormir" => {
                                         thread::sleep(Duration::from_secs(2));
@@ -229,7 +229,7 @@ mod testes {
     fn list_say_e_save_all_pelo_rcon() {
         let porta = servidor_falso();
         let mut rcon = Rcon::conectar(porta, SENHA, Duration::from_secs(2)).unwrap();
-        assert!(rcon.comando(&cmd("list")).unwrap().contains("Fitshow"));
+        assert!(rcon.comando(&cmd("list")).unwrap().contains("Fulano1"));
         assert_eq!(rcon.comando(&cmd("save-all")).unwrap(), "Saved the game");
         assert_eq!(rcon.comando(&cmd("say oi")).unwrap(), "eco: say oi");
     }

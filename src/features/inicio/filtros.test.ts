@@ -9,27 +9,27 @@ const nomes = (lista: Jogador[]) => lista.map((j) => j.nome)
 describe('filtros da tela Início', () => {
   it('ordena por tempo de sessão, nome e ping', () => {
     expect(nomes(filtrarJogadores(base, '', 'todas', 'tempo'))).toEqual([
-      'Fitshow',
-      'ViviEluxy',
-      'Jhanos_',
+      'Fulano1',
+      'Visitante',
+      'Jacare_',
     ])
     expect(nomes(filtrarJogadores(base, '', 'todas', 'nome'))).toEqual([
-      'Fitshow',
-      'Jhanos_',
-      'ViviEluxy',
+      'Fulano1',
+      'Jacare_',
+      'Visitante',
     ])
     expect(nomes(filtrarJogadores(base, '', 'todas', 'ping'))).toEqual([
-      'Fitshow',
-      'ViviEluxy',
-      'Jhanos_',
+      'Fulano1',
+      'Visitante',
+      'Jacare_',
     ])
   })
 
   it('filtra por dimensão e pela busca sem diferenciar maiúsculas', () => {
-    expect(nomes(filtrarJogadores(base, '', 'Nether', 'tempo'))).toEqual(['Jhanos_'])
+    expect(nomes(filtrarJogadores(base, '', 'Nether', 'tempo'))).toEqual(['Jacare_'])
     expect(filtrarJogadores(base, '', 'End', 'tempo')).toEqual([])
-    expect(nomes(filtrarJogadores(base, '  vivi ', 'todas', 'tempo'))).toEqual(['ViviEluxy'])
-    expect(filtrarJogadores(base, 'vivi', 'Nether', 'tempo')).toEqual([])
+    expect(nomes(filtrarJogadores(base, '  visi ', 'todas', 'tempo'))).toEqual(['Visitante'])
+    expect(filtrarJogadores(base, 'visi', 'Nether', 'tempo')).toEqual([])
   })
 
   it('jogador sem ping vai para o fim e a lista original não muda', () => {
