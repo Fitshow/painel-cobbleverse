@@ -50,12 +50,14 @@ export const ROTULO_ORIGEM: Record<OrigemBackup, string> = {
   automatico: 'Automático',
   manual: 'Manual',
   antes_reset: 'Antes de reset',
+  ao_desligar: 'Ao desligar',
 }
 
 export const TOM_ORIGEM: Record<OrigemBackup, TomBadge> = {
   automatico: 'neutral',
   manual: 'brand',
   antes_reset: 'warning',
+  ao_desligar: 'neutral',
 }
 
 /** Nome mostrado: o comentário, ou o nome do arquivo sem a pasta e a extensão. */

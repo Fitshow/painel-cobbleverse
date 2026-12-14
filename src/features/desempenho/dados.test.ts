@@ -21,7 +21,7 @@ const serie: SerieMetricas = {
   marcadores: [
     { instante: 10_100, tipo: 'reinicio', detalhe: null },
     { instante: 11_500, tipo: 'backup', detalhe: null },
-    { instante: 11_700, tipo: 'entrada', detalhe: 'Fitshow' },
+    { instante: 11_700, tipo: 'entrada', detalhe: 'Fulano1' },
   ],
 }
 
@@ -51,7 +51,7 @@ describe('dados da tela Desempenho', () => {
     expect(marcadoresDe(serie).map((m) => m.rotulo)).toEqual([
       'Reinício',
       'Backup',
-      'Fitshow entrou',
+      'Fulano1 entrou',
     ])
     expect(rotuloDoMarcador({ instante: 1, tipo: 'entrada', detalhe: null })).toBe('Entrada')
   })

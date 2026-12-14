@@ -124,7 +124,7 @@ mod testes {
     fn link_do_log_deixa_pronto() {
         let r = RelatorioSpark::default();
         r.travar().iniciar(agora()).unwrap();
-        r.ver_linha("[20:15:01] [Server thread/INFO]: <Fitshow> https://spark.lucko.me/Xyz");
+        r.ver_linha("[20:15:01] [Server thread/INFO]: <Fulano1> https://spark.lucko.me/Xyz");
         assert!(matches!(r.estado(), EstadoRelatorio::EmAndamento { .. }));
         r.ver_linha("[20:15:31] [spark-worker/INFO]: [⚡] https://spark.lucko.me/Xyz");
         assert!(matches!(
@@ -183,7 +183,7 @@ mod testes {
         let script = pasta.join("java-falso");
         fs::write(
             &script,
-            "#!/bin/sh\necho '[20:10:00] [Server thread/INFO]: Done (1s)! For help, type \"help\"'\nwhile read l; do\n  [ \"$l\" = stop ] && exit 0\n  echo '[20:12:00] [Server thread/INFO]: [⚡] Profiler is now running!'\n  echo '[20:12:00] [Server thread/INFO]: <Fitshow> https://spark.lucko.me/Falso'\n  echo '[20:12:30] [spark-worker/INFO]: [⚡] https://spark.lucko.me/Teste123'\ndone\n",
+            "#!/bin/sh\necho '[20:10:00] [Server thread/INFO]: Done (1s)! For help, type \"help\"'\nwhile read l; do\n  [ \"$l\" = stop ] && exit 0\n  echo '[20:12:00] [Server thread/INFO]: [⚡] Profiler is now running!'\n  echo '[20:12:00] [Server thread/INFO]: <Fulano1> https://spark.lucko.me/Falso'\n  echo '[20:12:30] [spark-worker/INFO]: [⚡] https://spark.lucko.me/Teste123'\ndone\n",
         )
         .unwrap();
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();

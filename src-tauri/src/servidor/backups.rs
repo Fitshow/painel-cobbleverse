@@ -12,8 +12,10 @@ use crate::seguranca::caminho::resolver_dentro;
 use crate::servidor::historico::iso8601;
 use crate::servidor::metricas::{TipoMarcador, marcador_da_linha};
 
-/// Pasta padrão do Textile Backup (`backupDirectoryPath`).
+/// Pasta padrão do Textile Backup.
 pub const PASTA_PADRAO: &str = "backup";
+/// Chaves da pasta na configuração: `path` no Textile 3 e `backupDirectoryPath` nos antigos.
+const CHAVES_PASTA: [&str; 2] = ["path", "backupDirectoryPath"];
 /// Configuração do Textile Backup, de onde sai a pasta.
 pub const ARQUIVO_CONFIG: &str = "config/textile_backup.json5";
 /// Abaixo disso, a tela avisa que o disco está acabando.
@@ -22,6 +24,10 @@ pub const POUCO_ESPACO_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 pub const TAMANHO_MAXIMO_COMENTARIO: usize = 32;
 /// Comentário dos backups feitos antes de resetar o mundo (#63).
 pub const COMENTARIO_ANTES_RESET: &str = "antes_reset";
+/// Comentário que o Textile põe nos backups feitos ao desligar o servidor.
+const COMENTARIO_AO_DESLIGAR: &str = "shutdown";
+/// A recusa do comando chega logo; depois disso, um erro de comando é de outra coisa.
+const LIMITE_RECUSA_S: u64 = 10;
 /// Um backup grande pode demorar; depois disso sem resposta, vira erro.
 pub const LIMITE_ESPERA_S: u64 = 30 * 60;
 /// Extensões dos arquivos que o Textile gera.
@@ -37,6 +43,7 @@ pub enum Origem {
     Automatico,
     Manual,
     AntesReset,
+    AoDesligar,
 }
 
 /// Um backup da pasta (`Backup` no front).
@@ -86,7 +93,10 @@ fn valor_texto(conteudo: &str, chave: &str) -> Option<String> {
         else {
             continue;
         };
-        let resto = resto.trim_start().strip_prefix(':')?.trim_start();
+        let Some(resto) = resto.trim_start().strip_prefix(':') else {
+            continue;
+        };
+        let resto = resto.trim_start();
         let aspas = resto.chars().next().filter(|c| *c == '"' || *c == '\'')?;
         let fim = resto[1..].find(aspas)?;
         return Some(resto[1..=fim].to_string());
@@ -100,7 +110,11 @@ pub fn pasta_backups(base: &Path) -> String {
         .ok()
         .filter(|c| fs::metadata(c).is_ok_and(|m| m.is_file() && m.len() <= LEITURA_MAXIMA_CONFIG))
         .and_then(|c| fs::read_to_string(c).ok())
-        .and_then(|texto| valor_texto(&texto, "backupDirectoryPath"))
+        .and_then(|texto| {
+            CHAVES_PASTA
+                .iter()
+                .find_map(|chave| valor_texto(&texto, chave))
+        })
         .map(|p| p.trim().trim_end_matches(['/', '\\']).to_string())
         .filter(|p| !p.is_empty())
         .unwrap_or_else(|| PASTA_PADRAO.to_string())
@@ -114,20 +128,22 @@ fn extensao(nome: &str) -> Option<&'static str> {
         .find(|e| nome.ends_with(e) && nome.len() > e.len())
 }
 
-/// `2026-12-10_18.00.00` vira `2026-12-10T18:00:00`.
+/// `2026.12.10_18-00-00` (o padrão do Textile 3) ou `2026-12-10_18.00.00` vira
+/// `2026-12-10T18:00:00`.
 fn data_do_nome(texto: &str) -> Option<String> {
     let b = texto.as_bytes();
     let formato = b.len() == 19
-        && [4, 7].iter().all(|&i| b[i] == b'-')
+        && [4, 7, 13, 16].iter().all(|&i| matches!(b[i], b'-' | b'.'))
         && b[10] == b'_'
-        && [13, 16].iter().all(|&i| b[i] == b'.')
         && b.iter()
             .enumerate()
             .all(|(i, c)| [4, 7, 10, 13, 16].contains(&i) || c.is_ascii_digit());
     formato.then(|| {
         format!(
-            "{}T{}:{}:{}",
-            &texto[..10],
+            "{}-{}-{}T{}:{}:{}",
+            &texto[..4],
+            &texto[5..7],
+            &texto[8..10],
             &texto[11..13],
             &texto[14..16],
             &texto[17..19]
@@ -154,6 +170,7 @@ pub fn origem(comentario: Option<&str>) -> Origem {
     match comentario {
         None => Origem::Automatico,
         Some(c) if c.eq_ignore_ascii_case(COMENTARIO_ANTES_RESET) => Origem::AntesReset,
+        Some(c) if c.eq_ignore_ascii_case(COMENTARIO_AO_DESLIGAR) => Origem::AoDesligar,
         Some(_) => Origem::Manual,
     }
 }
@@ -163,11 +180,13 @@ fn backup_de(caminho: &Path, relativo: String, meta: &fs::Metadata) -> Option<Ba
     let (data, comentario) = ler_nome(nome)?;
     let criado_em =
         data.unwrap_or_else(|| iso8601(meta.modified().unwrap_or(SystemTime::UNIX_EPOCH)));
+    let origem = origem(comentario.as_deref());
     Some(Backup {
         arquivo: relativo,
         criado_em,
-        origem: origem(comentario.as_deref()),
-        nome: comentario,
+        origem,
+        // O "shutdown" é do Textile, não um nome dado por alguém.
+        nome: comentario.filter(|_| origem != Origem::AoDesligar),
         tamanho_bytes: meta.len(),
     })
 }
@@ -262,10 +281,11 @@ pub fn validar_comentario(texto: &str) -> Result<Option<String>, String> {
     Ok(Some(limpo.to_string()))
 }
 
-/// Comando do Textile para fazer backup agora.
+/// Comando do Textile para fazer backup agora. O comentário vai entre aspas porque o Textile só
+/// aceita espaço assim; `validar_comentario` garante que não há aspas nem barras dentro dele.
 pub fn comando_backup(comentario: Option<&str>) -> String {
     match comentario {
-        Some(c) => format!("backup start {c}"),
+        Some(c) => format!("backup start \"{c}\""),
         None => "backup start".into(),
     }
 }
@@ -290,14 +310,25 @@ fn mensagem(linha: &str) -> &str {
     fim.map_or(linha, |i| &linha[i + 3..]).trim()
 }
 
+/// O servidor recusou o comando do backup (a resposta vem logo depois do envio).
+fn recusa_do_comando(linha: &str) -> Option<&'static str> {
+    let m = mensagem(linha).to_lowercase();
+    if m.starts_with("unknown or incomplete command") {
+        Some("O Textile Backup não está instalado neste servidor.")
+    } else if m.starts_with("incorrect argument for command") {
+        Some("O Textile Backup não aceitou o comando do backup. Tente sem comentário.")
+    } else {
+        None
+    }
+}
+
 /// Erro do Textile que a linha indica, já em português.
 pub fn erro_do_textile(linha: &str) -> Option<&'static str> {
     let m = mensagem(linha).to_lowercase();
+    // O Textile assina as próprias linhas; nome de jogador não tem espaço, então não imita isso.
+    let m = m.strip_prefix("[textile backup] ").unwrap_or(&m);
     if m.starts_with('<') || m.starts_with('[') || m.starts_with('*') {
         return None;
-    }
-    if m.starts_with("unknown or incomplete command") {
-        return Some("O Textile Backup não está instalado neste servidor.");
     }
     let falhou = ["went wrong", "failed", "exception", "error"]
         .iter()
@@ -334,10 +365,14 @@ impl Andamento {
     }
 
     pub fn ver_linha(&mut self, linha: &str, agora: u64) {
-        if !matches!(self.estado, EstadoBackup::EmAndamento { .. }) {
+        let EstadoBackup::EmAndamento { desde } = self.estado else {
             return;
-        }
-        if marcador_da_linha(linha, agora).is_some_and(|m| m.tipo == TipoMarcador::Backup) {
+        };
+        let recusa =
+            recusa_do_comando(linha).filter(|_| agora.saturating_sub(desde) <= LIMITE_RECUSA_S);
+        if let Some(erro) = recusa {
+            self.falhar(erro.into());
+        } else if marcador_da_linha(linha, agora).is_some_and(|m| m.tipo == TipoMarcador::Backup) {
             self.estado = EstadoBackup::Concluido { em: agora };
         } else if let Some(erro) = erro_do_textile(linha) {
             self.falhar(erro.into());
@@ -395,6 +430,12 @@ mod testes {
         assert_eq!(pasta_backups(&t.0), "backup");
         fs::write(t.0.join(ARQUIVO_CONFIG), "backupDirectoryPath: 'meus',\n").unwrap();
         assert_eq!(pasta_backups(&t.0), "meus");
+        fs::write(
+            t.0.join(ARQUIVO_CONFIG),
+            "{\n  \"pathAntigo\": 1,\n  // A path to the backup folder\n  \"path\": \"copias/\",\n}\n",
+        )
+        .unwrap();
+        assert_eq!(pasta_backups(&t.0), "copias");
     }
 
     #[test]
@@ -410,6 +451,12 @@ mod testes {
                 Some("antes do evento".into())
             ))
         );
+        // Nome do Textile 3 no servidor.
+        assert_eq!(
+            ler_nome("2026.12.10_18-31-14#shutdown.zip"),
+            Some((Some("2026-12-10T18:31:14".into()), Some("shutdown".into())))
+        );
+        assert_eq!(ler_nome("2026/12/10_18-31-14.zip"), Some((None, None)));
         assert_eq!(ler_nome("qualquer.zip"), Some((None, None)));
         assert_eq!(ler_nome("2026-12-10_18.00.00.txt"), None);
         assert_eq!(ler_nome(".zip"), None);
@@ -422,6 +469,7 @@ mod testes {
         assert_eq!(origem(Some("antes do evento")), Origem::Manual);
         assert_eq!(origem(Some("antes_reset")), Origem::AntesReset);
         assert_eq!(origem(Some("ANTES_RESET")), Origem::AntesReset);
+        assert_eq!(origem(Some("shutdown")), Origem::AoDesligar);
         assert_eq!(
             serde_json::to_value(Origem::AntesReset).unwrap(),
             serde_json::json!("antes_reset")
@@ -459,6 +507,19 @@ mod testes {
     }
 
     #[test]
+    fn lista_os_nomes_do_textile_3() {
+        let t = Pasta::nova("textile3");
+        t.arquivo("backup/world/2026.12.10_18-31-14#shutdown.zip", 1);
+        t.arquivo("backup/world/2026.12.14_13-14-30.zip", 1);
+        let lista = listar(&t.0).unwrap();
+        assert_eq!(lista[0].criado_em, "2026-12-14T13:14:30");
+        assert_eq!(lista[0].origem, Origem::Automatico);
+        assert_eq!(lista[1].criado_em, "2026-12-10T18:31:14");
+        assert_eq!(lista[1].origem, Origem::AoDesligar);
+        assert_eq!(lista[1].nome, None);
+    }
+
+    #[test]
     fn arquivo_sem_data_usa_a_modificacao() {
         let t = Pasta::nova("sem-data");
         t.arquivo("backup/mundo.zip", 1);
@@ -485,7 +546,7 @@ mod testes {
         assert_eq!(comando_backup(None), "backup start");
         assert_eq!(
             comando_backup(Some("antes do evento")),
-            "backup start antes do evento"
+            "backup start \"antes do evento\""
         );
     }
 
@@ -496,7 +557,7 @@ mod testes {
         a.iniciar(100).unwrap();
         assert!(a.iniciar(101).is_err());
         a.ver_linha(
-            "[18:00:01] [Server thread/INFO]: <Fitshow> backup done",
+            "[18:00:01] [Server thread/INFO]: <Fulano1> backup done",
             101,
         );
         assert_eq!(a.estado(101), EstadoBackup::EmAndamento { desde: 100 });
@@ -529,13 +590,33 @@ mod testes {
     }
 
     #[test]
+    fn recusa_e_erro_do_textile_encerram_o_backup() {
+        let recusa = "[13:07:07] [Server thread/INFO]: Incorrect argument for command";
+        let mut a = Andamento::default();
+        a.iniciar(100).unwrap();
+        a.ver_linha(recusa, 101);
+        assert!(
+            matches!(a.estado(101), EstadoBackup::Erro { mensagem } if mensagem.contains("não aceitou"))
+        );
+        // Tempo depois, a recusa é de outro comando digitado no console.
+        a.iniciar(200).unwrap();
+        a.ver_linha(recusa, 200 + LIMITE_RECUSA_S + 1);
+        assert_eq!(a.estado(220), EstadoBackup::EmAndamento { desde: 200 });
+        a.ver_linha(
+            "[1] [pool-10-thread-1/ERROR]: [Textile Backup] An exception occurred when trying to create new backup file!",
+            221,
+        );
+        assert!(matches!(a.estado(221), EstadoBackup::Erro { .. }));
+    }
+
+    #[test]
     fn chat_nao_derruba_o_backup() {
         let mut a = Andamento::default();
         a.iniciar(1).unwrap();
         for linha in [
-            "[1] [Server thread/INFO]: <Fitshow> backup failed lol",
-            "[1] [Server thread/INFO]: [Fitshow] backup error",
-            "[1] [Server thread/INFO]: * Fitshow backup exception",
+            "[1] [Server thread/INFO]: <Fulano1> backup failed lol",
+            "[1] [Server thread/INFO]: [Fulano1] backup error",
+            "[1] [Server thread/INFO]: * Fulano1 backup exception",
         ] {
             a.ver_linha(linha, 2);
             assert_eq!(

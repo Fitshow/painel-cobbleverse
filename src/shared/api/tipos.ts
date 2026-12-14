@@ -105,7 +105,7 @@ export interface Jogador {
   pingMs: number | null
 }
 
-export type OrigemBackup = 'automatico' | 'manual' | 'antes_reset'
+export type OrigemBackup = 'automatico' | 'manual' | 'antes_reset' | 'ao_desligar'
 
 export interface Backup {
   arquivo: string

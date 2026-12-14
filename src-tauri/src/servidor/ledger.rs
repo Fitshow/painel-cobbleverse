@@ -148,23 +148,23 @@ mod testes {
         );
         let jogador = montar(
             &FiltroLedger::Jogador {
-                nome: "Fitshow".into(),
+                nome: "Fulano1".into(),
             },
             1,
             &[],
         )
         .unwrap();
-        assert_eq!(jogador.as_str(), "ledger search source:Fitshow after:1h");
+        assert_eq!(jogador.as_str(), "ledger search source:Fulano1 after:1h");
     }
 
     #[test]
     fn le_as_linhas_de_resultado() {
-        let resposta = "[12:00:00] [Server thread/INFO]: §6----- Ledger -----\n[12:00:00] [Server thread/INFO]: §f5m §bFitshow §cbroke §fminecraft:stone §7(12, 64, -30)\n\n[12:00:00] [Server thread/INFO]: Page 1/3";
+        let resposta = "[12:00:00] [Server thread/INFO]: §6----- Ledger -----\n[12:00:00] [Server thread/INFO]: §f5m §bFulano1 §cbroke §fminecraft:stone §7(12, 64, -30)\n\n[12:00:00] [Server thread/INFO]: Page 1/3";
         assert_eq!(
             ler_resultado(resposta),
             [
                 "----- Ledger -----",
-                "5m Fitshow broke minecraft:stone (12, 64, -30)",
+                "5m Fulano1 broke minecraft:stone (12, 64, -30)",
                 "Page 1/3"
             ]
         );
@@ -192,7 +192,7 @@ mod testes {
             assert!(
                 montar(
                     &FiltroLedger::Jogador {
-                        nome: "Fitshow".into()
+                        nome: "Fulano1".into()
                     },
                     horas,
                     &[]

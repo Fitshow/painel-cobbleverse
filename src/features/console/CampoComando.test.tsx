@@ -12,7 +12,7 @@ function montar(enviar = vi.fn().mockResolvedValue('ok')) {
   render(
     <CampoComando
       enviar={enviar}
-      sugestoes={['ViviEluxy', 'minecraft:shears']}
+      sugestoes={['Visitante', 'minecraft:shears']}
       aoEnviado={aoEnviado}
     />,
   )
@@ -22,20 +22,20 @@ function montar(enviar = vi.fn().mockResolvedValue('ok')) {
 describe('campo de comando', () => {
   it('give, tp e say saem pelo campo, sem a barra, e a resposta aparece', async () => {
     const usuario = userEvent.setup()
-    const enviar = vi.fn().mockResolvedValue('Gave 36 [Shears] to ViviEluxy')
+    const enviar = vi.fn().mockResolvedValue('Gave 36 [Shears] to Visitante')
     const { campo, aoEnviado } = montar(enviar)
     await usuario.type(campo, '/give Vi')
     expect(campo).toHaveValue('give Vi')
     await usuario.keyboard('{Tab}')
-    expect(campo).toHaveValue('give ViviEluxy ')
+    expect(campo).toHaveValue('give Visitante ')
     await usuario.type(campo, 'minecraft:sh{Tab}36{Enter}')
-    expect(enviar).toHaveBeenCalledWith('give ViviEluxy minecraft:shears 36')
-    expect(aoEnviado).toHaveBeenCalledWith('give ViviEluxy minecraft:shears 36')
-    expect(await screen.findByRole('status')).toHaveTextContent('Gave 36 [Shears] to ViviEluxy')
+    expect(enviar).toHaveBeenCalledWith('give Visitante minecraft:shears 36')
+    expect(aoEnviado).toHaveBeenCalledWith('give Visitante minecraft:shears 36')
+    expect(await screen.findByRole('status')).toHaveTextContent('Gave 36 [Shears] to Visitante')
     expect(campo).toHaveValue('')
-    await usuario.type(campo, 'tp ViviEluxy Fitshow{Enter}')
+    await usuario.type(campo, 'tp Visitante Fulano1{Enter}')
     await usuario.type(campo, 'say oi pessoal{Enter}')
-    expect(enviar).toHaveBeenNthCalledWith(2, 'tp ViviEluxy Fitshow')
+    expect(enviar).toHaveBeenNthCalledWith(2, 'tp Visitante Fulano1')
     expect(enviar).toHaveBeenNthCalledWith(3, 'say oi pessoal')
   })
 

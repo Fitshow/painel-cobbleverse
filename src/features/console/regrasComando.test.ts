@@ -51,7 +51,7 @@ describe('regras do campo de comando', () => {
     ]) {
       expect(ehPerigoso(c)).toBe(true)
     }
-    for (const c of ['list', 'say stop', 'stopsound @a', 'give Fitshow minecraft:stone 1', '']) {
+    for (const c of ['list', 'say stop', 'stopsound @a', 'give Fulano1 minecraft:stone 1', '']) {
       expect(ehPerigoso(c)).toBe(false)
     }
   })
@@ -78,17 +78,17 @@ describe('regras do campo de comando', () => {
   })
 
   it('Tab completa a última palavra', () => {
-    const sugestoes = ['ViviEluxy', 'Fitshow', 'minecraft:shears', 'minecraft:diamond']
-    expect(completar('give Vi', sugestoes)).toBe('give ViviEluxy ')
-    expect(completar('give ViviEluxy minecraft:s', sugestoes)).toBe(
-      'give ViviEluxy minecraft:shears ',
+    const sugestoes = ['Visitante', 'Fulano1', 'minecraft:shears', 'minecraft:diamond']
+    expect(completar('give Vi', sugestoes)).toBe('give Visitante ')
+    expect(completar('give Visitante minecraft:s', sugestoes)).toBe(
+      'give Visitante minecraft:shears ',
     )
-    expect(completar('give ViviEluxy minecraft:', sugestoes)).toBe(
-      'give ViviEluxy minecraft:diamond ',
+    expect(completar('give Visitante minecraft:', sugestoes)).toBe(
+      'give Visitante minecraft:diamond ',
     )
-    expect(completar('tp fit', sugestoes)).toBe('tp Fitshow ')
+    expect(completar('tp ful', sugestoes)).toBe('tp Fulano1 ')
     expect(completar('give ', sugestoes)).toBe('give ')
     expect(completar('give Zz', sugestoes)).toBe('give Zz')
-    expect(completar('give Fitshow', sugestoes)).toBe('give Fitshow')
+    expect(completar('give Fulano1', sugestoes)).toBe('give Fulano1')
   })
 })
