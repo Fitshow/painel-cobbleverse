@@ -71,7 +71,7 @@ export function TelaJogadores({
     {
       id: 'jogador',
       titulo: 'Jogador',
-      largura: '12rem',
+      largura: 'var(--jogadores-nome)',
       valor: (j) => j.nome,
       celula: (j) => (
         <span className="jogadores-nome">
@@ -83,25 +83,28 @@ export function TelaJogadores({
     {
       id: 'sessao',
       titulo: 'Sessão',
+      largura: 'var(--jogadores-sessao)',
       valor: (j) => j.sessaoMin,
       celula: (j) => <span className="muted">{sessao(j.sessaoMin)}</span>,
     },
     {
       id: 'dimensao',
       titulo: 'Dimensão',
+      largura: 'var(--jogadores-dimensao)',
       valor: (j) => j.dimensao ?? '',
       celula: (j) => <span className="muted">{j.dimensao ?? '—'}</span>,
     },
     {
       id: 'ping',
       titulo: 'Ping',
+      largura: 'var(--jogadores-ping)',
       valor: (j) => j.pingMs ?? -1,
       celula: (j) => <span className="muted">{j.pingMs === null ? '—' : `${j.pingMs} ms`}</span>,
     },
     {
       id: 'acoes',
       titulo: 'Ações',
-      largura: '24rem',
+      largura: 'var(--jogadores-acoes)',
       alinhar: 'fim',
       valor: () => '',
       celula: (j) => (

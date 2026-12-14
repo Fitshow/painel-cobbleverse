@@ -2,6 +2,8 @@
 // Issue #15 (RNF-13): a única origem externa permitida é o mc-heads.net, e só para imagens.
 import { readFileSync } from 'node:fs'
 
+import viteConfig from '../vite.config'
+
 const config = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
 const csp: string = config.app.security.csp
 const diretivas = Object.fromEntries(
@@ -24,6 +26,15 @@ describe('CSP do Tauri', () => {
         (valores as string[]).filter((v) => /^https?:\/\//.test(v) && v !== 'http://ipc.localhost'),
       )
     expect(externos).toEqual([])
+  })
+
+  it('o build não embute fontes em data:, que a CSP bloquearia', () => {
+    const limite = viteConfig.build?.assetsInlineLimit
+    if (typeof limite !== 'function') throw new Error('assetsInlineLimit precisa ser uma função')
+    expect(diretivas['font-src'] ?? diretivas['default-src']).not.toContain('data:')
+    expect(limite('inter-greek-400.woff2', Buffer.alloc(0))).toBe(false)
+    expect(limite('inter-greek-400.woff', Buffer.alloc(0))).toBe(false)
+    expect(limite('icone.png', Buffer.alloc(0))).toBeUndefined()
   })
 
   it('não usa curingas nem libera scripts inline', () => {
