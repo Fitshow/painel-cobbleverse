@@ -200,36 +200,36 @@ mod testes {
 
     #[test]
     fn give_monta_e_confere_quantidade() {
-        let cmd = give(&jogador("ViviEluxy"), &id("minecraft:shears"), 72).unwrap();
-        assert_eq!(cmd.as_str(), "give ViviEluxy minecraft:shears 72");
-        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), 1).is_ok());
+        let cmd = give(&jogador("Visitante"), &id("minecraft:shears"), 72).unwrap();
+        assert_eq!(cmd.as_str(), "give Visitante minecraft:shears 72");
+        assert!(give(&jogador("Fulano1"), &id("minecraft:dirt"), 1).is_ok());
         assert!(
             give(
-                &jogador("Fitshow"),
+                &jogador("Fulano1"),
                 &id("minecraft:dirt"),
                 QUANTIDADE_MAXIMA_GIVE
             )
             .is_ok()
         );
-        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), 0).is_err());
+        assert!(give(&jogador("Fulano1"), &id("minecraft:dirt"), 0).is_err());
         assert!(
             give(
-                &jogador("Fitshow"),
+                &jogador("Fulano1"),
                 &id("minecraft:dirt"),
                 QUANTIDADE_MAXIMA_GIVE + 1
             )
             .is_err()
         );
-        assert!(give(&jogador("Fitshow"), &id("minecraft:dirt"), u32::MAX).is_err());
+        assert!(give(&jogador("Fulano1"), &id("minecraft:dirt"), u32::MAX).is_err());
     }
 
     #[test]
     fn tp_para_jogador_e_coordenadas() {
         assert_eq!(
-            tp_para_jogador(&jogador("Fitshow"), &jogador("ViviEluxy"))
+            tp_para_jogador(&jogador("Fulano1"), &jogador("Visitante"))
                 .unwrap()
                 .as_str(),
-            "tp Fitshow ViviEluxy"
+            "tp Fulano1 Visitante"
         );
         let c = Coordenadas {
             x: -120,
@@ -237,17 +237,17 @@ mod testes {
             z: 3500,
         };
         assert_eq!(
-            tp_para_coordenadas(&jogador("Fitshow"), c)
+            tp_para_coordenadas(&jogador("Fulano1"), c)
                 .unwrap()
                 .as_str(),
-            "tp Fitshow -120 64 3500"
+            "tp Fulano1 -120 64 3500"
         );
         let borda = Coordenadas {
             x: LIMITE_HORIZONTAL,
             y: ALTURA_MINIMA,
             z: -LIMITE_HORIZONTAL,
         };
-        assert!(tp_para_coordenadas(&jogador("Fitshow"), borda).is_ok());
+        assert!(tp_para_coordenadas(&jogador("Fulano1"), borda).is_ok());
         for fora in [
             Coordenadas {
                 x: LIMITE_HORIZONTAL + 1,
@@ -271,7 +271,7 @@ mod testes {
             },
         ] {
             assert!(
-                tp_para_coordenadas(&jogador("Fitshow"), fora).is_err(),
+                tp_para_coordenadas(&jogador("Fulano1"), fora).is_err(),
                 "aceitou {fora:?}"
             );
         }
@@ -280,44 +280,44 @@ mod testes {
     #[test]
     fn kick_ban_e_pardon() {
         assert_eq!(
-            kick(&jogador("Fitshow"), None).unwrap().as_str(),
-            "kick Fitshow"
+            kick(&jogador("Fulano1"), None).unwrap().as_str(),
+            "kick Fulano1"
         );
         assert_eq!(
-            kick(&jogador("Fitshow"), Some(&texto("Reinício")))
+            kick(&jogador("Fulano1"), Some(&texto("Reinício")))
                 .unwrap()
                 .as_str(),
-            "kick Fitshow Reinício"
+            "kick Fulano1 Reinício"
         );
         assert_eq!(
-            ban(&jogador("Fitshow"), Some(&texto("griefing no spawn")))
+            ban(&jogador("Fulano1"), Some(&texto("griefing no spawn")))
                 .unwrap()
                 .as_str(),
-            "ban Fitshow griefing no spawn"
+            "ban Fulano1 griefing no spawn"
         );
         assert_eq!(
-            ban(&jogador("Fitshow"), None).unwrap().as_str(),
-            "ban Fitshow"
+            ban(&jogador("Fulano1"), None).unwrap().as_str(),
+            "ban Fulano1"
         );
         assert_eq!(
-            pardon(&jogador("Fitshow")).unwrap().as_str(),
-            "pardon Fitshow"
+            pardon(&jogador("Fulano1")).unwrap().as_str(),
+            "pardon Fulano1"
         );
     }
 
     #[test]
     fn whitelist_e_op() {
-        let j = jogador("Fitshow");
+        let j = jogador("Fulano1");
         assert_eq!(
             lista(Lista::AdicionarWhitelist, &j).unwrap().as_str(),
-            "whitelist add Fitshow"
+            "whitelist add Fulano1"
         );
         assert_eq!(
             lista(Lista::RemoverWhitelist, &j).unwrap().as_str(),
-            "whitelist remove Fitshow"
+            "whitelist remove Fulano1"
         );
-        assert_eq!(lista(Lista::DarOp, &j).unwrap().as_str(), "op Fitshow");
-        assert_eq!(lista(Lista::TirarOp, &j).unwrap().as_str(), "deop Fitshow");
+        assert_eq!(lista(Lista::DarOp, &j).unwrap().as_str(), "op Fulano1");
+        assert_eq!(lista(Lista::TirarOp, &j).unwrap().as_str(), "deop Fulano1");
     }
 
     #[test]
@@ -350,7 +350,7 @@ mod testes {
     fn texto_acima_do_limite_e_recusado() {
         let longo = texto(&"a".repeat(TAMANHO_MAXIMO_TEXTO + 1));
         assert!(say(&longo).is_err());
-        assert!(kick(&jogador("Fitshow"), Some(&longo)).is_err());
+        assert!(kick(&jogador("Fulano1"), Some(&longo)).is_err());
         assert!(say(&texto(&"a".repeat(TAMANHO_MAXIMO_TEXTO))).is_ok());
     }
 
@@ -374,8 +374,8 @@ mod testes {
         assert_eq!(normalizar("//list").unwrap(), "list");
         assert_eq!(normalizar("/ /list").unwrap(), "list");
         assert_eq!(
-            normalizar("give ViviEluxy minecraft:shears 72").unwrap(),
-            "give ViviEluxy minecraft:shears 72"
+            normalizar("give Visitante minecraft:shears 72").unwrap(),
+            "give Visitante minecraft:shears 72"
         );
     }
 

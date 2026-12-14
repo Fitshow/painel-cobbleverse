@@ -31,7 +31,7 @@ describe('tela Jogadores', () => {
     expect(screen.getByRole('table', { name: 'Jogadores online' })).toBeInTheDocument()
     await usuario.click(aba('Whitelist'))
     expect(aba('Whitelist')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText('ViviEluxy')).toBeInTheDocument()
+    expect(screen.getByText('Visitante')).toBeInTheDocument()
     await usuario.click(aba('Histórico'))
     expect(screen.getByText('14 h 20 min esta semana')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Ver sessões' })[0]).toBeDisabled()
@@ -60,7 +60,7 @@ describe('tela Jogadores', () => {
   it('cada ação da linha abre o modal certo', async () => {
     const usuario = userEvent.setup()
     const { aoAbrirAcao } = montar()
-    const linha = screen.getByRole('group', { name: 'Ações para ViviEluxy' })
+    const linha = screen.getByRole('group', { name: 'Ações para Visitante' })
     for (const [botao, acao] of [
       ['Teleportar', 'teleportar'],
       ['Dar item', 'dar_item'],
@@ -68,9 +68,9 @@ describe('tela Jogadores', () => {
       ['Ban', 'ban'],
     ] as const) {
       await usuario.click(within(linha).getByRole('button', { name: botao }))
-      expect(aoAbrirAcao).toHaveBeenLastCalledWith(acao, 'ViviEluxy')
+      expect(aoAbrirAcao).toHaveBeenLastCalledWith(acao, 'Visitante')
     }
-    expect(tituloDaAcao('kick', 'Fitshow')).toBe('Expulsar Fitshow?')
+    expect(tituloDaAcao('kick', 'Fulano1')).toBe('Expulsar Fulano1?')
   })
 
   it('na página, cada ação abre o modal com o título certo', async () => {
@@ -80,12 +80,12 @@ describe('tela Jogadores', () => {
         <Pagina />
       </ProvedorToasts>,
     )
-    const linha = screen.getByRole('group', { name: 'Ações para Jhanos_' })
+    const linha = screen.getByRole('group', { name: 'Ações para Jacare_' })
     for (const [botao, titulo] of [
-      ['Teleportar', 'Teleportar Jhanos_'],
-      ['Dar item', 'Dar item a Jhanos_'],
-      ['Kick', 'Expulsar Jhanos_?'],
-      ['Ban', 'Banir Jhanos_?'],
+      ['Teleportar', 'Teleportar Jacare_'],
+      ['Dar item', 'Dar item a Jacare_'],
+      ['Kick', 'Expulsar Jacare_?'],
+      ['Ban', 'Banir Jacare_?'],
     ] as const) {
       await usuario.click(within(linha).getByRole('button', { name: botao }))
       const modal = screen.getByRole('dialog')
@@ -102,26 +102,26 @@ describe('tela Jogadores', () => {
       </ProvedorToasts>,
     )
     await usuario.click(
-      within(screen.getByRole('group', { name: 'Ações para Jhanos_' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Ações para Jacare_' })).getByRole('button', {
         name: 'Kick',
       }),
     )
-    await usuario.click(screen.getByRole('button', { name: 'Expulsar Jhanos_' }))
+    await usuario.click(screen.getByRole('button', { name: 'Expulsar Jacare_' }))
     await waitFor(() =>
-      expect(screen.queryByRole('group', { name: 'Ações para Jhanos_' })).toBeNull(),
+      expect(screen.queryByRole('group', { name: 'Ações para Jacare_' })).toBeNull(),
     )
 
     await usuario.click(
-      within(screen.getByRole('group', { name: 'Ações para ViviEluxy' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Ações para Visitante' })).getByRole('button', {
         name: 'Ban',
       }),
     )
     await usuario.type(screen.getByLabelText('Motivo'), 'grief')
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
-    await usuario.click(screen.getByRole('button', { name: 'Banir ViviEluxy' }))
+    await usuario.click(screen.getByRole('button', { name: 'Banir Visitante' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await usuario.click(screen.getByRole('tab', { name: 'Banidos' }))
-    expect(screen.getByText('ViviEluxy')).toBeInTheDocument()
+    expect(screen.getByText('Visitante')).toBeInTheDocument()
     expect(screen.getByText('grief')).toBeInTheDocument()
   })
 
@@ -156,8 +156,8 @@ describe('tela Jogadores', () => {
     const usuario = userEvent.setup()
     const { aoRemover } = montar({
       listas: {
-        whitelist: [{ nome: 'Fitshow', uuid: '' }],
-        ops: [{ nome: 'Fitshow', uuid: '' }],
+        whitelist: [{ nome: 'Fulano1', uuid: '' }],
+        ops: [{ nome: 'Fulano1', uuid: '' }],
         banidos: [{ nome: 'Intruso', motivo: 'griefing', desde: null }],
       },
     })
@@ -170,13 +170,13 @@ describe('tela Jogadores', () => {
     await usuario.click(screen.getByRole('button', { name: 'Remover' }))
     modal = screen.getByRole('dialog')
     await usuario.click(within(modal).getByRole('button', { name: 'Remover' }))
-    expect(aoRemover).toHaveBeenCalledWith('whitelist', 'Fitshow')
+    expect(aoRemover).toHaveBeenCalledWith('whitelist', 'Fulano1')
     await usuario.click(aba('OPs'))
     await usuario.click(screen.getByRole('button', { name: 'Tirar OP' }))
     modal = screen.getByRole('dialog')
-    expect(modal).toHaveTextContent('Tirar o OP de Fitshow?')
+    expect(modal).toHaveTextContent('Tirar o OP de Fulano1?')
     await usuario.click(within(modal).getByRole('button', { name: 'Tirar OP' }))
-    expect(aoRemover).toHaveBeenCalledWith('ops', 'Fitshow')
+    expect(aoRemover).toHaveBeenCalledWith('ops', 'Fulano1')
     await usuario.click(aba('Banidos'))
     expect(screen.getByText('griefing')).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Desbanir' }))

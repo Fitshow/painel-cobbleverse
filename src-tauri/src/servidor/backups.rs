@@ -557,7 +557,7 @@ mod testes {
         a.iniciar(100).unwrap();
         assert!(a.iniciar(101).is_err());
         a.ver_linha(
-            "[18:00:01] [Server thread/INFO]: <Fitshow> backup done",
+            "[18:00:01] [Server thread/INFO]: <Fulano1> backup done",
             101,
         );
         assert_eq!(a.estado(101), EstadoBackup::EmAndamento { desde: 100 });
@@ -614,9 +614,9 @@ mod testes {
         let mut a = Andamento::default();
         a.iniciar(1).unwrap();
         for linha in [
-            "[1] [Server thread/INFO]: <Fitshow> backup failed lol",
-            "[1] [Server thread/INFO]: [Fitshow] backup error",
-            "[1] [Server thread/INFO]: * Fitshow backup exception",
+            "[1] [Server thread/INFO]: <Fulano1> backup failed lol",
+            "[1] [Server thread/INFO]: [Fulano1] backup error",
+            "[1] [Server thread/INFO]: * Fulano1 backup exception",
         ] {
             a.ver_linha(linha, 2);
             assert_eq!(

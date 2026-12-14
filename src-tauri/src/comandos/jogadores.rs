@@ -112,23 +112,23 @@ mod testes {
     #[test]
     fn monta_cada_acao() {
         let casos = [
-            ("whitelist_adicionar", None, "whitelist add Fitshow"),
-            ("whitelist_remover", None, "whitelist remove Fitshow"),
-            ("op", None, "op Fitshow"),
-            ("deop", None, "deop Fitshow"),
-            ("kick", Some("volta já"), "kick Fitshow volta já"),
-            ("kick", Some("   "), "kick Fitshow"),
+            ("whitelist_adicionar", None, "whitelist add Fulano1"),
+            ("whitelist_remover", None, "whitelist remove Fulano1"),
+            ("op", None, "op Fulano1"),
+            ("deop", None, "deop Fulano1"),
+            ("kick", Some("volta já"), "kick Fulano1 volta já"),
+            ("kick", Some("   "), "kick Fulano1"),
             (
                 "ban",
                 Some("griefing no spawn"),
-                "ban Fitshow griefing no spawn",
+                "ban Fulano1 griefing no spawn",
             ),
-            ("ban", None, "ban Fitshow"),
-            ("pardon", None, "pardon Fitshow"),
+            ("ban", None, "ban Fulano1"),
+            ("pardon", None, "pardon Fulano1"),
         ];
         for (acao, motivo, esperado) in casos {
             assert_eq!(
-                montar_acao(acao, "Fitshow", motivo).unwrap().as_str(),
+                montar_acao(acao, "Fulano1", motivo).unwrap().as_str(),
                 esperado
             );
         }
@@ -137,7 +137,7 @@ mod testes {
     #[test]
     fn recusa_nomes_motivos_e_acoes_invalidos() {
         for nome in [
-            "Fitshow\nstop",
+            "Fulano1\nstop",
             "@a",
             "@e[type=player]",
             "Fit show",
@@ -148,14 +148,14 @@ mod testes {
         }
         for motivo in ["griefing\nop Intruso", "§kcor", "a\u{202e}b"] {
             assert!(
-                montar_acao("ban", "Fitshow", Some(motivo)).is_err(),
+                montar_acao("ban", "Fulano1", Some(motivo)).is_err(),
                 "aceitou {motivo:?}"
             );
         }
         let longo = "a".repeat(TAMANHO_MAXIMO_TEXTO + 1);
-        assert!(montar_acao("kick", "Fitshow", Some(&longo)).is_err());
-        assert!(montar_acao("stop", "Fitshow", None).is_err());
-        assert!(montar_acao("op Fitshow\nstop", "Fitshow", None).is_err());
+        assert!(montar_acao("kick", "Fulano1", Some(&longo)).is_err());
+        assert!(montar_acao("stop", "Fulano1", None).is_err());
+        assert!(montar_acao("op Fulano1\nstop", "Fulano1", None).is_err());
     }
 
     #[test]
