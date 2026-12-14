@@ -1,6 +1,7 @@
 //! Mods e datapacks: lê o `fabric.mod.json` dos `.jar`, diz de onde cada um veio (modpack
-//! COBBLEVERSE ou servidor, por uma lista base gravada na primeira vez) e liga/desliga movendo o
-//! arquivo entre `mods` e `mods_removidos` (ou `<mundo>/datapacks` e `<mundo>/datapacks_removidos`).
+//! COBBLEVERSE ou servidor, pelos ids conhecidos e por uma lista base gravada na primeira vez) e
+//! liga/desliga movendo o arquivo entre `mods` e `mods_removidos` (ou entre as pastas de
+//! [`pastas`], nos datapacks).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -18,6 +19,24 @@ const ENTRADAS_MAXIMAS: usize = 200_000;
 const FABRIC_MOD_JSON_MAXIMO: u64 = 1024 * 1024;
 const ARQUIVOS_MAXIMOS: usize = 2_000;
 
+/// Pasta de datapacks na raiz do servidor, carregada pelo mod Global Packs do COBBLEVERSE.
+const DATAPACKS_DA_RAIZ: &str = "datapacks";
+
+/// Mods que não vêm no COBBLEVERSE: foram postos no servidor. A lista base não os separa, porque
+/// eles já estavam lá quando o painel foi aberto pela primeira vez. O segundo valor diz se os
+/// jogadores também precisam do mod: o `environment` deles é `*` mesmo quando só o servidor usa.
+const MODS_DO_SERVIDOR: &[(&str, bool)] = &[
+    ("bluemap", false),
+    ("chunkloaders", true),
+    ("chunky", false),
+    ("essential_commands", false),
+    ("ledger", false),
+    ("serverpause", false),
+    ("spark", false),
+    ("spawn_notification", false),
+    ("textile_backup", false),
+];
+
 /// Mod ou datapack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,7 +49,7 @@ pub enum TipoPacote {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Origem {
-    /// Estava lá na primeira vez que o painel olhou (o modpack).
+    /// Estava lá na primeira vez que o painel olhou e não é um mod conhecido do servidor.
     Cobbleverse,
     /// Foi posto depois, no servidor.
     Servidor,
@@ -121,15 +140,26 @@ pub fn arquivo_valido(tipo: TipoPacote, arquivo: &str) -> bool {
         && arquivo.len() > extensao.len()
 }
 
-/// Pastas (relativas à pasta do servidor) de ligados e desligados de um tipo.
-pub fn pastas(tipo: TipoPacote, mundo: &str) -> (String, String) {
-    match tipo {
-        TipoPacote::Mod => ("mods".into(), "mods_removidos".into()),
-        TipoPacote::Datapack => (
-            format!("{mundo}/datapacks"),
-            format!("{mundo}/datapacks_removidos"),
-        ),
+/// Pasta de datapacks que o servidor usa, relativa à pasta dele: `datapacks` da raiz, se existir
+/// (Global Packs), ou `<mundo>/datapacks`, a do Minecraft.
+pub fn pasta_datapacks(base: &Path, mundo: &str) -> String {
+    let da_raiz = resolver_dentro(base, DATAPACKS_DA_RAIZ)
+        .is_ok_and(|p| p.symlink_metadata().is_ok_and(|m| m.is_dir()));
+    if da_raiz {
+        DATAPACKS_DA_RAIZ.into()
+    } else {
+        format!("{mundo}/{DATAPACKS_DA_RAIZ}")
     }
+}
+
+/// Pastas (relativas à pasta do servidor) de ligados e desligados de um tipo.
+pub fn pastas(base: &Path, tipo: TipoPacote, mundo: &str) -> (String, String) {
+    let ligados = match tipo {
+        TipoPacote::Mod => "mods".into(),
+        TipoPacote::Datapack => pasta_datapacks(base, mundo),
+    };
+    let desligados = format!("{ligados}_removidos");
+    (ligados, desligados)
 }
 
 /// Arquivos de um tipo numa pasta (sem seguir links, sem subpastas).
@@ -157,7 +187,7 @@ pub(crate) fn arquivos_em(
 }
 
 /// Lista mods e datapacks, ligados e desligados. `base_inicial` é a lista base (nomes de arquivo
-/// do modpack); o que não estiver nela é do servidor.
+/// do modpack); o que não estiver nela, ou for um mod conhecido do servidor, é do servidor.
 pub fn listar(
     base: &Path,
     mundo: &str,
@@ -165,7 +195,7 @@ pub fn listar(
 ) -> Result<Vec<Pacote>, String> {
     let mut lista = Vec::new();
     for tipo in [TipoPacote::Mod, TipoPacote::Datapack] {
-        let (ligados, desligados) = pastas(tipo, mundo);
+        let (ligados, desligados) = pastas(base, tipo, mundo);
         for (pasta, ligado) in [(ligados, true), (desligados, false)] {
             for (arquivo, caminho) in arquivos_em(base, &pasta, tipo)? {
                 let info = match tipo {
@@ -176,14 +206,21 @@ pub fn listar(
                         .and_then(|f| ler_fabric(std::io::BufReader::new(f))),
                     TipoPacote::Datapack => None,
                 };
-                let origem = if base_inicial.contains(&arquivo) {
+                let conhecido = info.as_ref().and_then(|i| {
+                    MODS_DO_SERVIDOR
+                        .iter()
+                        .find(|(id, _)| *id == i.id)
+                        .map(|(_, cliente)| *cliente)
+                });
+                let origem = if conhecido.is_none() && base_inicial.contains(&arquivo) {
                     Origem::Cobbleverse
                 } else {
                     Origem::Servidor
                 };
                 let cliente_tambem = tipo == TipoPacote::Mod
                     && origem == Origem::Servidor
-                    && info.as_ref().is_some_and(|i| i.ambiente != "server");
+                    && conhecido
+                        .unwrap_or_else(|| info.as_ref().is_some_and(|i| i.ambiente != "server"));
                 let nome = info.as_ref().map_or_else(
                     || {
                         arquivo
@@ -227,7 +264,7 @@ pub fn mover(
     if !arquivo_valido(tipo, arquivo) || mundo.contains(['/', '\\']) {
         return Err("Escolha um arquivo da lista.".into());
     }
-    let (ligados, desligados) = pastas(tipo, mundo);
+    let (ligados, desligados) = pastas(base, tipo, mundo);
     let (de, para) = if ligar {
         (desligados, ligados)
     } else {
@@ -345,6 +382,61 @@ pub mod testes {
         assert_eq!(achar("antigo.zip").tipo, TipoPacote::Datapack);
         assert_eq!(achar("antigo.zip").nome, "antigo");
         assert_eq!(nomes_atuais(&t.0, "world").unwrap().len(), 6);
+    }
+
+    #[test]
+    fn mods_conhecidos_do_servidor_mesmo_na_lista_base() {
+        let t = Pasta::nova("conhecidos");
+        let base: BTreeSet<String> = ["cobblemon.jar", "chunkloaders.jar", "spark.jar"]
+            .map(String::from)
+            .into();
+        for id in ["cobblemon", "chunkloaders", "spark"] {
+            t.arquivo(
+                &format!("mods/{id}.jar"),
+                &jar(&format!(
+                    r#"{{"id":"{id}","version":"1","environment":"*"}}"#
+                )),
+            );
+        }
+        let lista = listar(&t.0, "world", &base).unwrap();
+        let achar = |a: &str| {
+            let p = lista.iter().find(|p| p.arquivo == a).unwrap();
+            (p.origem, p.cliente_tambem)
+        };
+        assert_eq!(achar("cobblemon.jar"), (Origem::Cobbleverse, false));
+        assert_eq!(achar("chunkloaders.jar"), (Origem::Servidor, true));
+        assert_eq!(achar("spark.jar"), (Origem::Servidor, false));
+    }
+
+    #[test]
+    fn datapacks_da_raiz_quando_o_servidor_usa_o_global_packs() {
+        let t = Pasta::nova("raiz");
+        assert_eq!(pasta_datapacks(&t.0, "world"), "world/datapacks");
+        t.arquivo("datapacks", b"arquivo, nao pasta");
+        assert_eq!(pasta_datapacks(&t.0, "world"), "world/datapacks");
+        fs::remove_file(t.0.join("datapacks")).unwrap();
+        fs::create_dir_all(t.0.join("world/datapacks")).unwrap();
+        t.arquivo("datapacks/Servidor-Regras.zip", b"zip");
+        t.arquivo("datapacks_removidos/antigo.zip", b"zip");
+        let lista = listar(&t.0, "world", &BTreeSet::new()).unwrap();
+        assert_eq!(
+            lista
+                .iter()
+                .map(|p| (p.arquivo.as_str(), p.ligado))
+                .collect::<Vec<_>>(),
+            [("Servidor-Regras.zip", true), ("antigo.zip", false)]
+        );
+        mover(
+            &t.0,
+            "world",
+            TipoPacote::Datapack,
+            "Servidor-Regras.zip",
+            false,
+        )
+        .unwrap();
+        assert!(t.0.join("datapacks_removidos/Servidor-Regras.zip").exists());
+        mover(&t.0, "world", TipoPacote::Datapack, "antigo.zip", true).unwrap();
+        assert!(t.0.join("datapacks/antigo.zip").exists());
     }
 
     #[test]
