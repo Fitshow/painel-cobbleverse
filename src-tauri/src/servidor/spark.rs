@@ -47,14 +47,19 @@ pub fn link_valido(texto: &str) -> Option<String> {
     ok.then(|| texto.to_string())
 }
 
-/// Mensagem da linha sem o cabeçalho do log (`[12:00:00] [thread/INFO]: `) e sem o `[⚡]` do Spark.
-fn mensagem_do_spark(linha: &str) -> &str {
-    let mensagem = linha.split_once("]: ").map_or(linha, |(_, m)| m).trim();
+/// Resto da mensagem depois da marca `[⚡]`, se ela for do Spark.
+pub fn sem_marca(mensagem: &str) -> Option<&str> {
     // Sem acento no console do Windows o raio vira `?`; nenhum nome de jogador cabe nesses colchetes.
     ["[⚡]", "[?]"]
         .iter()
         .find_map(|p| mensagem.strip_prefix(p))
-        .map_or(mensagem, str::trim)
+        .map(str::trim)
+}
+
+/// Mensagem da linha sem o cabeçalho do log (`[12:00:00] [thread/INFO]: `) e sem o `[⚡]` do Spark.
+fn mensagem_do_spark(linha: &str) -> &str {
+    let mensagem = linha.split_once("]: ").map_or(linha, |(_, m)| m).trim();
+    sem_marca(mensagem).unwrap_or(mensagem)
 }
 
 /// Link do relatório, se a linha for a resposta do Spark com ele.
