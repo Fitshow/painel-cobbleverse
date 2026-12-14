@@ -123,7 +123,7 @@ fn memoria_do_processo(pid: u32) -> Option<u64> {
     ler_vmrss(&status)
 }
 
-#[cfg(not(windows))]
+#[cfg(any(test, not(windows)))]
 fn ler_vmrss(status: &str) -> Option<u64> {
     let linha = status.lines().find(|l| l.starts_with("VmRSS:"))?;
     let kb: u64 = linha.split_whitespace().nth(1)?.parse().ok()?;
@@ -209,7 +209,9 @@ mod testes {
         );
         assert_eq!(ler_vmrss("Name: java\n"), None);
         assert_eq!(memoria_do_processo(u32::MAX), None);
-        assert_eq!(disco(Path::new("/")), None);
+        // O disco só é medido no Windows.
+        assert_eq!(disco(Path::new("/")).is_some(), cfg!(windows));
+        assert_eq!(disco(Path::new("/nao/existe")), None);
     }
 
     #[test]

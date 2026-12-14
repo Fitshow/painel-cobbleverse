@@ -149,7 +149,7 @@ pub fn ram_total_mb() -> u32 {
         .unwrap_or(config::MEMORIA_MINIMA_MB + config::RESERVA_SISTEMA_MB)
 }
 
-#[cfg(not(windows))]
+#[cfg(any(test, not(windows)))]
 fn ler_meminfo(texto: &str) -> Option<u32> {
     let linha = texto.lines().find(|l| l.starts_with("MemTotal:"))?;
     let kb: u64 = linha.split_whitespace().nth(1)?.parse().ok()?;

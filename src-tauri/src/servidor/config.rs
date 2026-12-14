@@ -293,7 +293,7 @@ mod testes {
         let servidor = t.0.join("servidor");
         fs::create_dir_all(&servidor).unwrap();
         fs::write(servidor.join("fabric-server-launch.jar"), "").unwrap();
-        let bin = t.0.join("zulu21.38.21-ca-jre21.0.5-win_x64/bin");
+        let bin = t.0.join("zulu21.38.21-ca-jre21.0.5-win_x64").join("bin");
         fs::create_dir_all(&bin).unwrap();
         fs::write(bin.join("java.exe"), "").unwrap();
         Config {

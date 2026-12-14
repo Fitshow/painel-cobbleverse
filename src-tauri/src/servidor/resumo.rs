@@ -304,7 +304,13 @@ mod testes {
     #[test]
     fn versoes_estranhas_ou_gigantes_sao_ignoradas() {
         let t = Temp::nova("estranhas");
-        fs::create_dir_all(t.0.join("versions/<script>")).unwrap();
+        // O Windows não aceita `<` e `>` em nomes de pasta.
+        let estranha = if cfg!(windows) {
+            "&script;"
+        } else {
+            "<script>"
+        };
+        fs::create_dir_all(t.0.join("versions").join(estranha)).unwrap();
         fs::create_dir_all(t.0.join("versions/1..2")).unwrap();
         t.arquivo("modrinth.index.json", &vec![b' '; 300 * 1024]);
         t.arquivo("config/bcc-common.toml", b"modpackVersion = \"\"\n");
