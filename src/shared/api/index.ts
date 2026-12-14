@@ -9,8 +9,6 @@ export { conferirRelatorio, linkSparkValido } from './spark'
 export { ErroApi, limitarMensagem, normalizarErro, TAMANHO_MAXIMO_MENSAGEM } from './erros'
 export type * from './tipos'
 
-export const PASTA_PADRAO = import.meta.env.VITE_PASTA_SERVIDOR_PADRAO ?? 'D:\\Server Mine'
-
 export interface Ambiente {
   /** Rodando dentro do app Tauri. */
   tauri: boolean

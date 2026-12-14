@@ -18,6 +18,7 @@ pub mod log_vivo;
 pub mod metricas;
 pub mod mods;
 pub mod novo_mod;
+pub mod pastas;
 pub mod processo;
 pub mod propriedades;
 pub mod rcon;

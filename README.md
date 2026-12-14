@@ -20,7 +20,25 @@ cp .env.example .env.local
 npm run tauri dev    # abre o app em modo desenvolvimento
 ```
 
-Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/release/bundle/`).
+⚠️ No `.env.local`, aponte `PAINEL_PASTA_BASE` para uma **cópia** do servidor, nunca para a pasta
+de verdade: o painel liga o servidor, restaura backups e altera mods e configurações.
+
+Para gerar a pasta portátil: `npm run tauri build` e depois `npm run portatil` (sai em `dist-portatil/`).
+
+## Pasta do app
+
+O app não é instalado. Tudo fica numa pasta, que pode ser arrastada para outro lugar do PC com o
+servidor parado e o painel fechado:
+
+```
+Server Cobbleverse/
+  Painel COBBLEVERSE.exe   abre o app
+  servidor/                server.jar, mods, config, world, backup...
+  painel/                  config.json e histórico, criados pelo app
+```
+
+Use uma pasta em que você possa gravar (não `Arquivos de Programas`) e que não seja sincronizada
+pelo OneDrive. O Java 21 vem do app do Modrinth, então em outro PC ele precisa estar instalado.
 
 ## Scripts
 
@@ -33,6 +51,7 @@ Para gerar o instalador local: `npm run tauri build` (sai em `src-tauri/target/r
 | `npm run test` / `test:watch`         | Vitest com cobertura (mínimo 80%)                                      |
 | `npm run audit`                       | `npm audit` das dependências de produção                               |
 | `npm run verificar:build`             | Confere que o modo simulado não entrou no build de produção            |
+| `npm run portatil`                    | Monta a pasta portátil depois do `npm run tauri build`                 |
 | `npm run tokens` / `tokens:verificar` | Gera o `tokens.css` a partir do design system / confere se está em dia |
 | `npm run rust:check`                  | `cargo fmt --check`, `clippy -D warnings` e `cargo test`               |
 | `npm run rust:cobertura`              | Cobertura do Rust com `cargo-llvm-cov` (mínimo 80% das linhas)         |
@@ -51,7 +70,7 @@ src-tauri/
   src/servidor/        regras do servidor (sem Tauri, com testes)
   src/seguranca/       guarda de caminhos, validações, níveis de ação
   capabilities/        permissões da janela (mínimas)
-  tauri.conf.json      janela, CSP e instalador
+  tauri.conf.json      janela e CSP
 ```
 
 Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/arquitetura.md](docs/arquitetura.md).
@@ -71,8 +90,8 @@ Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/a
 - `pr-to-trunk.yml` e `push-on-trunk.yml` chamam `ci.yml`: audit, formatação, lint,
   testes com cobertura, build do front e `verificar:build`; `cargo fmt`, `clippy`, `cargo test` com cobertura (`cargo-llvm-cov`, mínimo 80% das linhas,
   relatório HTML salvo como artefato `cobertura-rust`) e `cargo audit` no Rust.
-- `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera o instalador
-  Windows (`.exe` NSIS e `.msi`) num rascunho de release.
+- `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera a pasta
+  portátil (`Server-Cobbleverse.zip`) num rascunho de release.
 - Dependabot atualiza Actions, npm e Cargo toda semana.
 
 ## Configurar no GitHub (uma vez)

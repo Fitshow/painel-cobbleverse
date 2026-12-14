@@ -99,7 +99,7 @@ describe('configuração do painel no modo simulado', () => {
     const backend = criarBackendSimulado()
     const a = await backend.obterConfig()
     a.pastaServidor = 'mudado'
-    expect((await backend.obterConfig()).pastaServidor).toBe('D:\\Server Mine')
+    expect((await backend.obterConfig()).pastaServidor).toBe('D:\\Server Cobbleverse\\servidor')
   })
 
   it('salva a configuração válida e devolve o que gravou', async () => {
