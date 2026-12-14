@@ -32,3 +32,14 @@ describe('CSP do Tauri', () => {
     expect(diretivas['default-src']).toEqual(["'self'"])
   })
 })
+
+describe('proteção contra poluição de protótipo', () => {
+  it('o app congela depois dos imports e antes de montar, no lugar do Tauri', () => {
+    const main = readFileSync('src/main.tsx', 'utf8')
+    const chamada = main.indexOf('\ncongelarPrototipos()')
+    expect(chamada).toBeGreaterThan(main.lastIndexOf('\nimport '))
+    expect(chamada).toBeLessThan(main.indexOf('createRoot(document'))
+    // Com `true`, o recharts quebra ao carregar e a janela abre em branco.
+    expect(config.app.security.freezePrototype).toBe(false)
+  })
+})
