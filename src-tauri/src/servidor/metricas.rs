@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use serde::Serialize;
 
 use super::log::limpar;
+use super::spark::sem_marca;
 
 /// Intervalo entre coletas, em segundos.
 pub const INTERVALO_S: u64 = 5;
@@ -152,6 +153,15 @@ fn mensagem(linha: &str) -> String {
     }
 }
 
+/// Mensagem da linha sem o `[⚡]` que o Spark põe na frente, e se ele estava lá.
+fn mensagem_do_spark(linha: &str) -> (String, bool) {
+    let m = mensagem(linha);
+    match sem_marca(&m) {
+        Some(resto) => (resto.to_string(), true),
+        None => (m, false),
+    }
+}
+
 /// Números de uma linha (`*20.0, 19.8` ou `0.4/0.9/1.6/12.7;  0.3/...`), sem o `*` do Spark.
 fn numeros(texto: &str) -> Vec<f64> {
     texto
@@ -166,7 +176,7 @@ fn numeros(texto: &str) -> Vec<f64> {
 /// Lê TPS (dos últimos 5 s) e MSPT (mediana dos últimos 10 s) da saída do `spark tps`.
 /// Saída em formato inesperado dá `None` no que não foi achado, sem erro.
 pub fn ler_spark_tps(linhas: &[String]) -> (Option<f64>, Option<f64>) {
-    let msgs: Vec<String> = linhas.iter().map(|l| mensagem(l)).collect();
+    let msgs: Vec<String> = linhas.iter().map(|l| mensagem_do_spark(l).0).collect();
     // A linha de números vem logo depois do título, mas uma linha de chat pode cair no meio:
     // pega a primeira linha só de números entre as três seguintes.
     let depois_de = |titulo: &str| {
@@ -188,7 +198,11 @@ pub fn ler_spark_tps(linhas: &[String]) -> (Option<f64>, Option<f64>) {
 
 /// A linha é da saída do `spark tps`? (para a coleta não aparecer no console)
 pub fn eh_linha_do_spark(linha: &str) -> bool {
-    let m = mensagem(linha);
+    let (m, marcada) = mensagem_do_spark(linha);
+    // O Spark separa os blocos com linhas só com a marca.
+    if marcada && m.is_empty() {
+        return true;
+    }
     if m.starts_with("TPS from last")
         || m.starts_with("Tick durations")
         || m.starts_with("CPU usage from last")
@@ -254,6 +268,38 @@ mod testes {
 [20:00:00] [Server thread/INFO]: CPU usage from last 10s, 1m, 15m:
 [20:00:00] [Server thread/INFO]:  7%, 5%, 4%  (system)
 [20:00:00] [Server thread/INFO]:  3%, 2%, 2%  (process)";
+
+    /// Saída do Spark 1.10.109 no servidor, com a marca em toda linha.
+    const SPARK_COM_MARCA: &str = "[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡] TPS from last 5s, 10s, 1m, 5m, 15m:
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]  19.94, 19.97, *20.0, *20.0, *20.0
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡] Tick durations (min/med/95%ile/max ms) from last 10s, 1m:
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]  2.0/3.3/8.9/16.9;  1.3/4.5/16.9/293.9
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡] CPU usage from last 10s, 1m, 15m:
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]  8%, 17%, 17%  (system)
+[13:06:51] [spark-worker-pool-1-thread-2/INFO]: [⚡]  3%, 11%, 11%  (process)";
+
+    #[test]
+    fn le_e_silencia_a_saida_com_a_marca_do_spark() {
+        for marca in ["[⚡]", "[?]"] {
+            let saida = linhas(&SPARK_COM_MARCA.replace("[⚡]", marca));
+            assert_eq!(ler_spark_tps(&saida), (Some(19.94), Some(3.3)), "{marca}");
+            for linha in &saida {
+                assert!(eh_linha_do_spark(linha), "{linha}");
+            }
+        }
+        assert!(!eh_linha_do_spark(
+            "[1] [Server thread/INFO]: [⚡] Profiler is now running!"
+        ));
+        // Chat com a mesma marca não vira TPS nem some do console.
+        let chat = "[1] [Server thread/INFO]: <Fulano1> [⚡] TPS from last 5s:";
+        assert!(!eh_linha_do_spark(chat));
+        assert_eq!(
+            ler_spark_tps(&linhas(&format!("{chat}\n[1] [x/INFO]: <Fulano1> 1.0"))),
+            (None, None)
+        );
+    }
 
     #[test]
     fn le_tps_e_mspt_do_spark() {
