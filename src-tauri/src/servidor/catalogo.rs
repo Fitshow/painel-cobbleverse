@@ -251,16 +251,22 @@ pub fn montar(base: &Path, mundo: &str) -> Catalogo {
     ler_relatorio(base, &mut catalogo);
     let mut zips = arquivos_zip(base, "mods", 0);
     zips.extend(arquivos_zip(base, "versions", 2));
-    let datapacks = format!("{mundo}/datapacks");
-    zips.extend(arquivos_zip(base, &datapacks, 0));
+    // As duas valem: a da raiz (Global Packs) e a do mundo.
+    let datapacks = ["datapacks".to_string(), format!("{mundo}/datapacks")];
+    for pasta in &datapacks {
+        zips.extend(arquivos_zip(base, pasta, 0));
+    }
     for zip in zips {
         for nome in nomes_no_zip(&zip).unwrap_or_default() {
             catalogo.adicionar_entrada(&nome);
         }
     }
-    if let Ok(pasta) = resolver_dentro(base, &datapacks)
-        && let Ok(entradas) = fs::read_dir(pasta)
-    {
+    for relativa in &datapacks {
+        let Ok(entradas) = resolver_dentro(base, relativa).and_then(|pasta| {
+            fs::read_dir(pasta).map_err(|_| String::from("Pasta de datapacks ausente."))
+        }) else {
+            continue;
+        };
         for entrada in entradas.flatten() {
             if entrada.path().symlink_metadata().is_ok_and(|m| m.is_dir()) {
                 ler_pasta_datapack(&entrada.path(), &mut catalogo);
@@ -439,6 +445,10 @@ pub mod testes {
             "world/datapacks/Regras/data/regras/worldgen/structure/casa.json",
             b"{}",
         );
+        t.arquivo(
+            "datapacks/raiz.zip",
+            &zip_de_teste(&["data/raiz/worldgen/structure/torre.json"]),
+        );
         let c = montar(&t.0, "world");
         assert_eq!(
             c.de(TipoCatalogo::Item),
@@ -454,7 +464,7 @@ pub mod testes {
         );
         assert_eq!(
             c.de(TipoCatalogo::Estrutura),
-            ["cobbleverse:gym", "regras:casa"]
+            ["cobbleverse:gym", "raiz:torre", "regras:casa"]
         );
     }
 

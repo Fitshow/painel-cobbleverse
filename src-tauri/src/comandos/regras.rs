@@ -17,6 +17,7 @@ use crate::seguranca::caminho::resolver_dentro;
 use crate::seguranca::nivel;
 use crate::servidor::comando::Comando;
 use crate::servidor::copia::gravar_com_copia;
+use crate::servidor::mods::pasta_datapacks;
 use crate::servidor::processo::{Estado, Gerenciador, ja_rodando};
 use crate::servidor::regras::{
     DATAPACK, GameRule, LIMITE_ZIP_BYTES, ValorRegra, aplicar_mcfunction, ler_mcfunction,
@@ -43,18 +44,18 @@ fn base(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(PathBuf::from(config.pasta_servidor))
 }
 
-/// Caminho relativo do datapack: `<mundo>/datapacks/Servidor-Regras.zip`.
+/// Caminho relativo do datapack, na pasta de datapacks que o servidor usa.
 fn relativo_datapack(base: &Path) -> Result<String, String> {
     let (mundo, _) = mundo_e_porta(base);
     if mundo.contains(['/', '\\']) {
         return Err("O nome do mundo no server.properties é inválido.".into());
     }
-    Ok(format!("{mundo}/datapacks/{DATAPACK}"))
+    Ok(format!("{}/{DATAPACK}", pasta_datapacks(base, &mundo)))
 }
 
 fn ler_zip(base: &Path, relativo: &str) -> Result<Vec<u8>, String> {
     let caminho = resolver_dentro(base, relativo)?;
-    let erro = || String::from("O datapack Servidor-Regras não foi encontrado no mundo.");
+    let erro = || String::from("O datapack Servidor-Regras não foi encontrado no servidor.");
     let meta = caminho.symlink_metadata().map_err(|_| erro())?;
     if !meta.is_file() {
         return Err(erro());
@@ -202,6 +203,30 @@ mod testes {
         )
         .unwrap();
         assert!(nada.alteradas.is_empty());
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn usa_a_pasta_datapacks_da_raiz_se_existir() {
+        let base = servidor("raiz");
+        fs::create_dir_all(base.join("datapacks")).unwrap();
+        fs::rename(
+            base.join("world/datapacks").join(DATAPACK),
+            base.join("datapacks").join(DATAPACK),
+        )
+        .unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        salvar_em(
+            &base,
+            &g,
+            &mapa(&[("doMobSpawning", ValorRegra::Booleano(true))]),
+        )
+        .unwrap();
+        assert_eq!(
+            listar_em(&base).unwrap()[1].valor,
+            ValorRegra::Booleano(true)
+        );
+        assert!(!base.join("world/datapacks").join(DATAPACK).exists());
         fs::remove_dir_all(base).unwrap();
     }
 
