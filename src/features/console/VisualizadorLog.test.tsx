@@ -48,6 +48,11 @@ describe('visualizador do log', () => {
     expect(caixaDoLog().querySelector('.console-entrada')).toHaveTextContent('JOIN')
   })
 
+  it('usa as cores do tema escuro também no tema claro, porque o fundo é sempre escuro', () => {
+    render(<VisualizadorLog linhas={LINHAS} />)
+    expect(screen.getByRole('log')).toHaveAttribute('data-theme', 'dark')
+  })
+
   it('filtra e busca com destaque em <mark>', async () => {
     const usuario = userEvent.setup()
     render(<VisualizadorLog linhas={LINHAS} />)

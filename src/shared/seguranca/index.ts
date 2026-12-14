@@ -1,0 +1,1 @@
+export { congelarPrototipos } from './congelar'
