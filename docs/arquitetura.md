@@ -225,6 +225,7 @@ Comandos do Minecraft são sempre montados por construtores que só aceitam part
 | Comandos normalizados ou montados por construtores; nomes de jogador com 3 a 16 caracteres (letras, números e _), sem seletores `@a`/`@e` | RNF-11         |
 | Texto vindo do servidor (log, chat, nomes, MOTD) sempre como texto; `dangerouslySetInnerHTML` proibido                                    | RNF-12         |
 | Permissões mínimas do Tauri e CSP restrita; permissão nova justificada no PR                                                              | RNF-13         |
+| `Object.prototype` congelado por `congelarPrototipos` em `main.tsx`, depois dos imports (o `freezePrototype` do Tauri quebra o recharts)  | RNF-13         |
 | Nenhum segredo no repositório; senha do RCON e webhook nunca em tela, log ou histórico                                                    | RNF-04, RNF-14 |
 | PR só entra com CI, CodeQL e auditorias verdes                                                                                            | RNF-15         |
 
