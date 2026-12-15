@@ -157,6 +157,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   chunky_acao: 'O',
   estado_chunky: 'V',
   status_bluemap: 'V',
+  abrir_bluemap: 'V',
   localizar: 'O',
   buscar_ledger: 'O',
   listar_pacotes: 'V',

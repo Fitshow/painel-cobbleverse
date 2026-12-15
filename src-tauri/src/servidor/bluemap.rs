@@ -5,9 +5,12 @@
 
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
+use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
+
+use crate::servidor::mods::{TipoPacote, arquivos_em};
 
 /// Porta do webserver do BlueMap.
 pub const PORTA: u16 = 8100;
@@ -28,6 +31,8 @@ pub enum Renderizacao {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StatusBlueMap {
+    /// O `.jar` do BlueMap está em `mods` (ligado). Desligado, o painel nem consulta.
+    pub instalado: bool,
     /// O mapa respondeu em `127.0.0.1:8100`.
     pub respondendo: bool,
     /// Ids dos mapas do `settings.json`.
@@ -39,6 +44,16 @@ pub struct StatusBlueMap {
     pub endereco_local: String,
     /// Para os amigos, com o IP da Radmin (se o adaptador estiver ligado).
     pub endereco_amigos: Option<String>,
+}
+
+/// O BlueMap está ligado: há um `.jar` com nome começando por `bluemap` em `mods`. Só o
+/// nome é olhado, para a consulta a cada 30 s não abrir os `.jar`.
+pub fn instalado(base: &Path) -> bool {
+    arquivos_em(base, "mods", TipoPacote::Mod).is_ok_and(|lista| {
+        lista
+            .iter()
+            .any(|(nome, _)| nome.to_ascii_lowercase().starts_with("bluemap"))
+    })
 }
 
 /// Endereço do mapa num IP.
@@ -257,5 +272,26 @@ mod testes {
             }
         });
         assert_eq!(consultar_em(porta), Some(vec![]));
+    }
+}
+
+#[cfg(test)]
+mod testes_instalado {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn so_conta_o_jar_ligado_em_mods() {
+        let p = std::env::temp_dir().join(format!("painel-bluemap-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(p.join("mods/removidos")).unwrap();
+        assert!(!instalado(&p));
+        fs::write(p.join("mods/removidos/bluemap-5.7-fabric.jar"), b"x").unwrap();
+        fs::write(p.join("mods/bluemap-notas.txt"), b"x").unwrap();
+        assert!(!instalado(&p), "desligado ou sem .jar não conta");
+        fs::write(p.join("mods/BlueMap-5.7-fabric.jar"), b"x").unwrap();
+        assert!(instalado(&p));
+        assert!(!instalado(&p.join("nao-existe")));
+        let _ = fs::remove_dir_all(&p);
     }
 }

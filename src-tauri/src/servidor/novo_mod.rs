@@ -36,7 +36,7 @@ pub struct ModNovo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "tipo")]
 pub enum Conflito {
-    /// Já existe um mod com o mesmo id (em `mods` ou `mods_removidos`).
+    /// Já existe um mod com o mesmo id (em `mods` ou `mods/removidos`).
     MesmoId {
         arquivo: String,
         versao: Option<String>,
@@ -207,7 +207,7 @@ pub fn conferir(nome_original: &str, bytes: &[u8]) -> Result<ModNovo, String> {
 }
 
 /// Conflitos com o que já está instalado. `instalados`: (arquivo, id, versão) de `mods` e
-/// `mods_removidos`; `nomes_em_mods`: arquivos de `mods`.
+/// `mods/removidos`; `nomes_em_mods`: arquivos de `mods`.
 pub fn conflitos(
     novo: &ModNovo,
     instalados: &[(String, String, Option<String>)],
@@ -250,12 +250,12 @@ pub fn gravar(
         let arquivo = match conflito {
             Conflito::MesmoId { arquivo, .. } | Conflito::MesmoNome { arquivo } => arquivo,
         };
-        for pasta in ["mods", "mods_removidos"] {
+        for pasta in ["mods", "mods/removidos"] {
             let relativo = format!("{pasta}/{arquivo}");
             let caminho = resolver_dentro(base, &relativo)?;
             if caminho.symlink_metadata().is_ok_and(|m| m.is_file()) {
                 backup_antes_de_alterar(base, &relativo, agora)?;
-                if *arquivo != novo.arquivo || pasta == "mods_removidos" {
+                if *arquivo != novo.arquivo || pasta == "mods/removidos" {
                     fs::remove_file(&caminho)
                         .map_err(|_| String::from("Não foi possível tirar o mod antigo."))?;
                 }
@@ -267,14 +267,14 @@ pub fn gravar(
     gravar_atomico(base, &format!("mods/{}", novo.arquivo), bytes)
 }
 
-/// Instalado: (arquivo, id, versão) dos mods em `mods` e `mods_removidos`, e os nomes em `mods`.
+/// Instalado: (arquivo, id, versão) dos mods em `mods` e `mods/removidos`, e os nomes em `mods`.
 pub type Instalados = (Vec<(String, String, Option<String>)>, Vec<String>);
 
 /// Lê os mods já instalados (só o `fabric.mod.json` de cada um, com os mesmos limites).
 pub fn instalados(base: &Path) -> Result<Instalados, String> {
     let mut com_id = Vec::new();
     let mut nomes = Vec::new();
-    for pasta in ["mods", "mods_removidos"] {
+    for pasta in ["mods", "mods/removidos"] {
         for (arquivo, caminho) in arquivos_em(base, pasta, TipoPacote::Mod)? {
             if pasta == "mods" {
                 nomes.push(arquivo.clone());
@@ -364,16 +364,19 @@ mod testes {
         fn copias(&self) -> Vec<String> {
             let mut lista = Vec::new();
             let raiz = self.0.join("backups/painel");
-            for data in fs::read_dir(&raiz).into_iter().flatten().flatten() {
-                for pasta in fs::read_dir(data.path()).unwrap().flatten() {
-                    for arq in fs::read_dir(pasta.path()).unwrap().flatten() {
-                        lista.push(format!(
-                            "{}/{}",
-                            pasta.file_name().to_string_lossy(),
-                            arq.file_name().to_string_lossy()
-                        ));
+            // Arquivos abaixo de cada `<data>/`, com o caminho relativo a ela.
+            fn juntar(pasta: &Path, prefixo: &str, lista: &mut Vec<String>) {
+                for item in fs::read_dir(pasta).unwrap().flatten() {
+                    let nome = format!("{prefixo}{}", item.file_name().to_string_lossy());
+                    if item.path().is_dir() {
+                        juntar(&item.path(), &format!("{nome}/"), lista);
+                    } else {
+                        lista.push(nome);
                     }
                 }
+            }
+            for data in fs::read_dir(&raiz).into_iter().flatten().flatten() {
+                juntar(&data.path(), "", &mut lista);
             }
             lista.sort();
             lista
@@ -527,7 +530,7 @@ mod testes {
         pasta.gravar("mods/antigo.jar", &fabric("meu_mod", "0.9", "\"*\""));
         pasta.gravar("mods/novo.jar", &fabric("outro", "2", "\"*\""));
         pasta.gravar(
-            "mods_removidos/velho.jar",
+            "mods/removidos/velho.jar",
             &fabric("meu_mod", "0.5", "\"*\""),
         );
         pasta.gravar("mods/quebrado.jar", b"x");
@@ -576,7 +579,7 @@ mod testes {
         let antigo = fabric("meu_mod", "0.9", "\"*\"");
         pasta.gravar("mods/meu_mod-0.9.jar", &antigo);
         pasta.gravar(
-            "mods_removidos/meu_mod-0.5.jar",
+            "mods/removidos/meu_mod-0.5.jar",
             &fabric("meu_mod", "0.5", "\"*\""),
         );
         pasta.gravar("mods/outro.jar", &fabric("outro", "1", "\"*\""));
@@ -590,11 +593,11 @@ mod testes {
             bytes
         );
         assert!(!pasta.0.join("mods/meu_mod-0.9.jar").exists());
-        assert!(!pasta.0.join("mods_removidos/meu_mod-0.5.jar").exists());
+        assert!(!pasta.0.join("mods/removidos/meu_mod-0.5.jar").exists());
         assert!(pasta.0.join("mods/outro.jar").exists());
         assert_eq!(
             pasta.copias(),
-            vec!["mods/meu_mod-0.9.jar", "mods_removidos/meu_mod-0.5.jar"]
+            vec!["mods/meu_mod-0.9.jar", "mods/removidos/meu_mod-0.5.jar"]
         );
     }
 
