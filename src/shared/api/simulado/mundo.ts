@@ -33,7 +33,7 @@ export function criarMundoSimulado(desligado: () => boolean) {
       if (seed.tipo === 'definir') validarSeed(seed.valor)
       resets += 1
       return {
-        mundoAntigo: `${MUNDO_SIMULADO}_antigo_simulado_${resets}`,
+        mundoAntigo: `backups/mundos-antigos/resetados/${MUNDO_SIMULADO}_antigo_simulado_${resets}`,
         monumentosGuardados: true,
       }
     },
