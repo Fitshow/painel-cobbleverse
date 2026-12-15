@@ -650,6 +650,7 @@ describe('BlueMap no modo simulado', () => {
   it('responde só com o servidor ligado; endereços fixos', async () => {
     const backend = criarBackendSimulado()
     expect(await backend.statusBlueMap()).toMatchObject({
+      instalado: true,
       respondendo: false,
       mapas: [],
       enderecoLocal: 'http://127.0.0.1:8100',

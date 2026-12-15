@@ -89,6 +89,7 @@ describe('Chunky', () => {
 
 describe('BlueMap', () => {
   const status = {
+    instalado: true,
     respondendo: true,
     mapas: ['world', 'world_the_nether', 'world_the_end', 'outro'],
     renderizacao: 'renderizando' as const,
@@ -114,6 +115,10 @@ describe('BlueMap', () => {
     expect(fora.renderizacao).toBe('Sem informação')
     expect(descreverBlueMap({ ...status, renderizacao: 'parado' }).renderizacao).toBe('Em dia')
     expect(descreverBlueMap({ ...status, tarefas: null }).renderizacao).toBe('Renderizando')
+    expect(descreverBlueMap({ ...status, instalado: false, respondendo: false })).toMatchObject({
+      rotulo: 'Desligado',
+      tom: 'neutral',
+    })
   })
 
   it('nomeia mapas', () => {

@@ -16,6 +16,7 @@ const rodando: ProgressoChunky = {
 }
 
 const blueMap: StatusBlueMap = {
+  instalado: true,
   respondendo: true,
   mapas: ['world', 'world_the_nether'],
   renderizacao: 'parado',
@@ -159,6 +160,14 @@ describe('BlueMap', () => {
     expect(screen.getByText('Fora do ar')).toBeInTheDocument()
     expect(screen.getByText('Endereço')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abrir mapa' })).toBeDisabled()
+  })
+
+  it('mod desligado explica e não oferece link', () => {
+    montar({ blueMap: { ...blueMap, instalado: false, respondendo: false, mapas: [] } })
+    expect(screen.getByText('Desligado')).toBeInTheDocument()
+    expect(screen.getByText(/O mod BlueMap está desligado/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir mapa' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Copiar link' })).not.toBeInTheDocument()
   })
 
   it('sem status', () => {

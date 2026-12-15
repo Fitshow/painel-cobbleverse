@@ -120,8 +120,8 @@ export function descreverBlueMap(s: StatusBlueMap): {
         ? 'Em dia'
         : 'Sem informação'
   return {
-    rotulo: s.respondendo ? 'Pronto' : 'Fora do ar',
-    tom: s.respondendo ? 'success' : 'danger',
+    rotulo: !s.instalado ? 'Desligado' : s.respondendo ? 'Pronto' : 'Fora do ar',
+    tom: !s.instalado ? 'neutral' : s.respondendo ? 'success' : 'danger',
     mapas: s.mapas.length ? s.mapas.map(nomeDoMapa).join(', ') : 'Nenhum',
     renderizacao,
   }

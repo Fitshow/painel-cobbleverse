@@ -245,7 +245,7 @@ function BlueMap({
     falha: 'Não foi possível abrir o mapa',
   })
   const info = status ? descreverBlueMap(status) : null
-  const endereco = status ? (status.enderecoAmigos ?? status.enderecoLocal) : null
+  const endereco = status?.instalado ? (status.enderecoAmigos ?? status.enderecoLocal) : null
   return (
     <Card
       titulo="Mapa 3D (BlueMap)"
@@ -258,7 +258,13 @@ function BlueMap({
             tamanho="sm"
             variante="primary"
             carregando={abrir.carregando}
-            motivoDesabilitado={status?.respondendo ? null : 'O mapa não está respondendo.'}
+            motivoDesabilitado={
+              status?.respondendo
+                ? null
+                : status && !status.instalado
+                  ? 'O BlueMap está desligado em Mods.'
+                  : 'O mapa não está respondendo.'
+            }
             onClick={() => void abrir.rodar()}
           >
             Abrir mapa
@@ -269,7 +275,12 @@ function BlueMap({
       <p className="small muted mundo-dica">
         Mapa do mundo no navegador, para você e os amigos pela rede Radmin.
       </p>
-      {status && info ? (
+      {status && !status.instalado ? (
+        <p className="small muted">
+          O mod BlueMap está desligado. Ligue-o na tela Mods e reinicie o servidor para o mapa
+          voltar.
+        </p>
+      ) : status && info ? (
         <div>
           <div className="kv">
             <span>{status.enderecoAmigos ? 'Endereço para os amigos' : 'Endereço'}</span>
