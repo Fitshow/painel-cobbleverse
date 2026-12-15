@@ -3,7 +3,13 @@ import { maliciosas } from '@/test/maliciosas'
 import { ErroApi } from '../erros'
 import type { Tarefa } from '../tipos'
 import { criarBackendSimulado } from '.'
-import { criarAgendaSimulada, MAXIMO_TAREFAS, proximaExecucao } from './agenda'
+import {
+  criarAgendaSimulada,
+  MAXIMO_TAREFAS,
+  proximaExecucao,
+  TENTATIVAS_MAXIMO,
+  TENTATIVAS_MINIMO,
+} from './agenda'
 
 const tarefa = (extra: Partial<Tarefa> = {}): Tarefa =>
   ({
@@ -106,5 +112,30 @@ describe('agenda no modo simulado', () => {
       tarefa({ tipo: 'comando', comando: ' /chunky start ' } as Partial<Tarefa>),
     )
     expect(ok).toMatchObject({ tipo: 'comando', comando: 'chunky start' })
+  })
+})
+
+describe('o que fazer quando o servidor trava (simulado)', () => {
+  const normalizar = (c: string) => c.trim()
+
+  it('começa ligado com 3 por hora e guarda a escolha', async () => {
+    const agenda = criarAgendaSimulada(normalizar)
+    await expect(agenda.obterConfigVigia()).resolves.toEqual({ reiniciar: true, maximoPorHora: 3 })
+    const nova = { reiniciar: false, maximoPorHora: TENTATIVAS_MAXIMO }
+    await expect(agenda.salvarConfigVigia(nova)).resolves.toEqual(nova)
+    await expect(agenda.obterConfigVigia()).resolves.toEqual(nova)
+  })
+
+  it('segurança: recusa máximo fora da faixa ou campos estranhos', async () => {
+    const agenda = criarAgendaSimulada(normalizar)
+    for (const maximoPorHora of [TENTATIVAS_MINIMO - 1, TENTATIVAS_MAXIMO + 1, 2.5, NaN]) {
+      await expect(agenda.salvarConfigVigia({ reiniciar: true, maximoPorHora })).rejects.toThrow(
+        'de 1 a 10',
+      )
+    }
+    await expect(
+      agenda.salvarConfigVigia({ reiniciar: 'sim', maximoPorHora: 3 } as never),
+    ).rejects.toBeInstanceOf(ErroApi)
+    await expect(agenda.obterConfigVigia()).resolves.toEqual({ reiniciar: true, maximoPorHora: 3 })
   })
 })

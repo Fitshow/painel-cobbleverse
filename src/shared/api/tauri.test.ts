@@ -212,6 +212,15 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('testar_discord', {})
   })
 
+  it('lê e salva o que fazer quando o servidor trava', async () => {
+    vi.mocked(invoke).mockResolvedValue({ reiniciar: true, maximoPorHora: 3 })
+    await backend.obterConfigVigia()
+    expect(invoke).toHaveBeenLastCalledWith('obter_config_vigia', {})
+    const config = { reiniciar: false, maximoPorHora: 5 }
+    await backend.salvarConfigVigia(config)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_config_vigia', { config })
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()

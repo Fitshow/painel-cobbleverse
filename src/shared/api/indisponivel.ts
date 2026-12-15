@@ -66,6 +66,8 @@ export function criarBackendIndisponivel(): Backend {
     definirWebhookDiscord: falhar,
     salvarAvisosDiscord: falhar,
     testarDiscord: falhar,
+    obterConfigVigia: falhar,
+    salvarConfigVigia: falhar,
     alternarPacote: falhar,
     adicionarMod: falhar,
     salvarGameRules: falhar,

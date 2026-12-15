@@ -21,6 +21,7 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   StatusDiscord,
+  ConfigVigia,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -131,6 +132,9 @@ export function criarBackendTauri(): Backend {
     salvarAvisosDiscord: (avisos: AvisosDiscord) =>
       chamar<StatusDiscord>('salvar_avisos_discord', { avisos }),
     testarDiscord: () => chamar<void>('testar_discord', {}),
+    obterConfigVigia: () => chamar<ConfigVigia>('obter_config_vigia', {}),
+    salvarConfigVigia: (config: ConfigVigia) =>
+      chamar<ConfigVigia>('salvar_config_vigia', { config }),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     adicionarMod: (caminho: string, substituir: boolean) =>

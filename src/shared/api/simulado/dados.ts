@@ -170,6 +170,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   definir_webhook_discord: 'A',
   salvar_avisos_discord: 'A',
   testar_discord: 'O',
+  obter_config_vigia: 'V',
+  salvar_config_vigia: 'A',
   adicionar_mod: 'A',
   alternar_pacote: 'A',
   salvar_game_rules: 'A',

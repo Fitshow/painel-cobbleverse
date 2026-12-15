@@ -72,6 +72,10 @@ describe('escolherBackend', () => {
     await expect(backend.execucoesAgenda(5)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.statusDiscord()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.testarDiscord()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.obterConfigVigia()).rejects.toBeInstanceOf(ErroApi)
+    await expect(
+      backend.salvarConfigVigia({ reiniciar: true, maximoPorHora: 3 }),
+    ).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.adicionarMod('/x/a.jar', false)).rejects.toBeInstanceOf(ErroApi)
     await expect(

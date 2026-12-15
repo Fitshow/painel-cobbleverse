@@ -412,3 +412,11 @@ export interface StatusDiscord {
   configurado: boolean
   avisos: AvisosDiscord
 }
+
+/** O que fazer quando o servidor trava (`servidor::vigia::ConfigVigia`). */
+export interface ConfigVigia {
+  /** Reiniciar sozinho depois de um travamento. */
+  reiniciar: boolean
+  /** De 1 a 10 reinícios automáticos por hora; depois o painel desiste e avisa. */
+  maximoPorHora: number
+}
