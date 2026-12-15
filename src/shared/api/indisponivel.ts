@@ -53,6 +53,7 @@ export function criarBackendIndisponivel(): Backend {
     chunkyAcao: falhar,
     estadoChunky: falhar,
     statusBlueMap: falhar,
+    abrirBlueMap: falhar,
     localizar: falhar,
     buscarLedger: falhar,
     listarPacotes: falhar,

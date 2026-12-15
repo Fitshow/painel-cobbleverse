@@ -78,7 +78,7 @@ describe('rotas', () => {
   })
 
   it('mostra o aviso de tela em construção nas telas vazias', async () => {
-    abrir('/mundo')
+    abrir('/rede')
     expect(await screen.findByRole('region', { name: 'Em construção' }, ESPERA)).toBeInTheDocument()
   })
 
