@@ -2,6 +2,7 @@
 
 pub mod amigos;
 pub mod backups;
+pub mod bandeja;
 pub mod bluemap;
 pub mod catalogo;
 pub mod chunky;

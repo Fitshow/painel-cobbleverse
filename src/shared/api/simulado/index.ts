@@ -273,6 +273,10 @@ export function criarBackendSimulado(): BackendSimulado {
     'jogadores://mudou': new Set(),
     'backup://restauracao': new Set(),
     'tauri://drag-drop': new Set(),
+    'painel://fechar': new Set(),
+    'painel://sair': new Set(),
+    'painel://parar': new Set(),
+    'painel://erro': new Set(),
   }
   const emitir = <N extends NomeEvento>(evento: N, dados: Eventos[N]) => {
     for (const ouvinte of ouvintes[evento] as Set<(d: Eventos[N]) => void>) ouvinte(dados)
@@ -642,6 +646,18 @@ export function criarBackendSimulado(): BackendSimulado {
       }
       mudar('iniciando')
       mudar('online')
+    },
+    escolherAoFechar: async (escolha) => {
+      if (escolha !== 'bandeja' && escolha !== 'sair') {
+        throw new ErroApi('backend', 'Escolha inválida para o fechar da janela.')
+      }
+    },
+    // No navegador não há bandeja nem processo para encerrar: só para o servidor simulado.
+    sairDoPainel: async (pararServidor) => {
+      if (pararServidor && ligado()) {
+        mudar('parando')
+        mudar('desligado')
+      }
     },
     pararServidor: async () => {
       if (estado === 'parando') throw new ErroApi('backend', 'O servidor já está parando.')

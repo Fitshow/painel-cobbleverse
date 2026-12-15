@@ -338,7 +338,18 @@ export interface Eventos {
   'backup://restauracao': ProgressoRestauracao
   /** Arquivos soltos na janela (evento do próprio Tauri): só os caminhos. */
   'tauri://drag-drop': ArquivosSoltos
+  /** X da janela pela primeira vez: perguntar se fica na bandeja ou sai. */
+  'painel://fechar': null
+  /** Sair com o servidor ligado: perguntar se deve pará-lo. */
+  'painel://sair': null
+  /** "Parar servidor" na bandeja: abrir a confirmação de Parar. */
+  'painel://parar': null
+  /** Erro de uma ação da bandeja, já em português. */
+  'painel://erro': string
 }
+
+/** Resposta do X da janela: esconder na bandeja ou sair do painel. */
+export type EscolhaFechar = 'bandeja' | 'sair'
 
 /** Caminhos dos arquivos soltos na janela. */
 export interface ArquivosSoltos {

@@ -160,6 +160,8 @@ export const niveisExemplo: Record<string, Nivel> = {
   buscar_ledger: 'O',
   listar_pacotes: 'V',
   acesso_amigos: 'V',
+  escolher_ao_fechar: 'O',
+  sair_do_painel: 'A',
   adicionar_mod: 'A',
   alternar_pacote: 'A',
   salvar_game_rules: 'A',
