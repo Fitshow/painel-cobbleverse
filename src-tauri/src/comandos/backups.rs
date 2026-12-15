@@ -62,7 +62,7 @@ impl BackupManual {
 }
 
 /// Pasta do servidor da configuração.
-fn base(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn base(app: &AppHandle) -> Result<PathBuf, String> {
     let config = obter_em(&arquivo(app)?);
     if config.pasta_servidor.trim().is_empty() {
         return Err("Configure a pasta do servidor primeiro.".into());

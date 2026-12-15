@@ -173,6 +173,29 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('sair_do_painel', { pararServidor: false })
   })
 
+  it('chama os comandos do agendador', async () => {
+    vi.mocked(invoke).mockResolvedValue([])
+    await backend.listarTarefas()
+    expect(invoke).toHaveBeenLastCalledWith('listar_tarefas', {})
+    const tarefa = {
+      id: 0,
+      nome: 'Backup',
+      tipo: 'backup',
+      hora: 3,
+      minuto: 0,
+      dias: { modo: 'todos' },
+      avisar: false,
+      pularComJogadores: false,
+      ativa: true,
+    } as const
+    await backend.salvarTarefa(tarefa)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_tarefa', { tarefa })
+    await backend.apagarTarefa(3)
+    expect(invoke).toHaveBeenLastCalledWith('apagar_tarefa', { id: 3 })
+    await backend.execucoesAgenda(20)
+    expect(invoke).toHaveBeenLastCalledWith('execucoes_agenda', { limite: 20 })
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()

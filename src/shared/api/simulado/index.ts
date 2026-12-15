@@ -40,6 +40,7 @@ import {
   propriedadesExemplo,
   resumoExemplo,
 } from './dados'
+import { criarAgendaSimulada } from './agenda'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -379,6 +380,7 @@ export function criarBackendSimulado(): BackendSimulado {
     for (const ouvinte of ouvintes['servidor://estado']) ouvinte(novo)
   }
   const ligado = () => estado === 'iniciando' || estado === 'online'
+  const agenda = criarAgendaSimulada(normalizar)
   return {
     modo: 'simulado',
     marca: MARCA_SIMULADO,
@@ -647,6 +649,7 @@ export function criarBackendSimulado(): BackendSimulado {
       mudar('iniciando')
       mudar('online')
     },
+    ...agenda,
     escolherAoFechar: async (escolha) => {
       if (escolha !== 'bandeja' && escolha !== 'sair') {
         throw new ErroApi('backend', 'Escolha inválida para o fechar da janela.')

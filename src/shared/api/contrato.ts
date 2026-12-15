@@ -11,6 +11,7 @@ import type {
   DestinoTeleporte,
   EnderecosRede,
   EscolhaFechar,
+  ExecucaoTarefa,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -40,6 +41,8 @@ import type {
   SerieMetricas,
   StatusBlueMap,
   StatusServidor,
+  Tarefa,
+  TarefaNaTela,
   TipoCatalogo,
   TipoLocalizar,
   TipoPacote,
@@ -78,6 +81,14 @@ export interface Backend {
   escolherAoFechar(escolha: EscolhaFechar, lembrar: boolean): Promise<void>
   /** `sair_do_painel` (A): sai; com `pararServidor`, para o servidor antes (até 60 s). */
   sairDoPainel(pararServidor: boolean): Promise<void>
+  /** `listar_tarefas`: tarefas agendadas com a próxima execução. */
+  listarTarefas(): Promise<TarefaNaTela[]>
+  /** `salvar_tarefa` (A): cria (id 0) ou altera; pausar é salvar com `ativa: false`. */
+  salvarTarefa(tarefa: Tarefa): Promise<TarefaNaTela>
+  /** `apagar_tarefa` (A). */
+  apagarTarefa(id: number): Promise<void>
+  /** `execucoes_agenda`: últimas execuções (1 a 500), da mais nova para a mais antiga. */
+  execucoesAgenda(limite: number): Promise<ExecucaoTarefa[]>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
