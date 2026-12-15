@@ -44,6 +44,8 @@ import type {
   ResultadoLocalizar,
   ResultadoPropriedades,
   ResultadoRestauracao,
+  NovaSeed,
+  ResultadoReset,
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
@@ -148,6 +150,8 @@ export function criarBackendTauri(): Backend {
       chamar<ResultadoGameRules>('salvar_game_rules', { mudancas }),
     restaurarBackup: (arquivo: string) =>
       chamar<ResultadoRestauracao>('restaurar_backup', { arquivo }),
+    resetarMundo: (confirmacao: string, seed: NovaSeed) =>
+      chamar<ResultadoReset>('resetar_mundo', { confirmacao, seed }),
     salvarConfigTextile: (config: ConfigTextile) =>
       chamar<string>('salvar_config_textile', { config }),
     estadoRelatorioSpark: async () =>

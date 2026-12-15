@@ -226,7 +226,7 @@ fn erro_escrita() -> String {
 }
 
 /// Nome do mundo do `server.properties`: uma pasta só, dentro do servidor.
-fn validar_mundo(base: &Path, mundo: &str) -> Result<PathBuf, String> {
+pub(crate) fn validar_mundo(base: &Path, mundo: &str) -> Result<PathBuf, String> {
     if mundo.is_empty() || mundo.contains(['/', '\\']) {
         return Err("O nome do mundo no server.properties é inválido.".into());
     }

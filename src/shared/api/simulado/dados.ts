@@ -150,6 +150,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   obter_config_textile: 'V',
   salvar_config_textile: 'A',
   restaurar_backup: 'A',
+  resetar_mundo: 'A',
   salvar_propriedades: 'A',
   listar_game_rules: 'V',
   chunky_iniciar: 'O',

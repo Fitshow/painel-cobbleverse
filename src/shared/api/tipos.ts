@@ -147,6 +147,16 @@ export interface ProgressoRestauracao {
   totalBytes: number
 }
 
+/** Seed do mundo novo no reset: manter a atual, sortear ou usar a digitada. */
+export type NovaSeed =
+  { tipo: 'manter' } | { tipo: 'aleatoria' } | { tipo: 'definir'; valor: string }
+
+/** Resultado do reset: pasta onde ficou o mundo antigo e se o Legendary Monuments foi guardado. */
+export interface ResultadoReset {
+  mundoAntigo: string
+  monumentosGuardados: boolean
+}
+
 /** Resultado da restauração: pasta onde ficou o mundo anterior. */
 export interface ResultadoRestauracao {
   mundoAnterior: string | null

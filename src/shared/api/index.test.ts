@@ -76,6 +76,7 @@ describe('escolherBackend', () => {
     await expect(
       backend.salvarConfigVigia({ reiniciar: true, maximoPorHora: 3 }),
     ).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.resetarMundo('world', { tipo: 'manter' })).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.adicionarMod('/x/a.jar', false)).rejects.toBeInstanceOf(ErroApi)
     await expect(
