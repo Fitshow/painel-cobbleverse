@@ -127,54 +127,59 @@ function Chunky({
   return (
     <Card
       titulo="Pré-gerar mapa (Chunky)"
-      acoes={situacao && <Badge tom={situacao.tom}>{situacao.rotulo}</Badge>}
       className="mundo-bloco"
-      rodape={
-        emCurso ? (
-          <>
-            {progresso?.situacao === 'pausado' ? (
+      acoes={
+        <>
+          {situacao && <Badge tom={situacao.tom}>{situacao.rotulo}</Badge>}
+          {emCurso ? (
+            <>
+              {progresso?.situacao === 'pausado' ? (
+                <Button
+                  tamanho="sm"
+                  variante="primary"
+                  carregando={acao.carregando}
+                  motivoDesabilitado={motivo}
+                  onClick={() => void acao.rodar('continuar')}
+                >
+                  Continuar
+                </Button>
+              ) : (
+                <Button
+                  tamanho="sm"
+                  carregando={acao.carregando}
+                  motivoDesabilitado={motivo}
+                  onClick={() => void acao.rodar('pausar')}
+                >
+                  Pausar
+                </Button>
+              )}
               <Button
-                variante="primary"
-                carregando={acao.carregando}
-                motivoDesabilitado={motivo}
-                onClick={() => void acao.rodar('continuar')}
+                tamanho="sm"
+                variante="ghost"
+                motivoDesabilitado={motivo ?? (acao.carregando ? 'Aguarde.' : null)}
+                onClick={() => void acao.rodar('cancelar')}
               >
-                Continuar
+                Cancelar
               </Button>
-            ) : (
-              <Button
-                carregando={acao.carregando}
-                motivoDesabilitado={motivo}
-                onClick={() => void acao.rodar('pausar')}
-              >
-                Pausar
-              </Button>
-            )}
+            </>
+          ) : (
             <Button
-              variante="ghost"
-              motivoDesabilitado={motivo ?? (acao.carregando ? 'Aguarde.' : null)}
-              onClick={() => void acao.rodar('cancelar')}
+              tamanho="sm"
+              variante="primary"
+              carregando={iniciar.carregando}
+              motivoDesabilitado={motivo ?? (temErro(erros) ? 'Corrija os campos.' : null)}
+              onClick={() => void iniciar.rodar()}
             >
-              Cancelar
+              Iniciar pré-geração
             </Button>
-          </>
-        ) : (
-          <Button
-            variante="primary"
-            carregando={iniciar.carregando}
-            motivoDesabilitado={motivo ?? (temErro(erros) ? 'Corrija os campos.' : null)}
-            onClick={() => void iniciar.rodar()}
-          >
-            Iniciar pré-geração
-          </Button>
-        )
+          )}
+        </>
       }
     >
-      <p className="small muted">
-        Gera o terreno antes, para explorar sem lag. Pesa no servidor: prefira rodar com ninguém
-        online.
+      <p className="small muted mundo-dica">
+        Gera o terreno antes, para explorar sem lag. Prefira rodar com ninguém online.
       </p>
-      <div className="mundo-campos">
+      <div className="mundo-campos mundo-campos-chunky">
         <Field rotulo="Raio (blocos)" erro={erros.raio}>
           <Input
             inputMode="numeric"
@@ -244,23 +249,24 @@ function BlueMap({
   return (
     <Card
       titulo="Mapa 3D (BlueMap)"
-      acoes={info && <Badge tom={info.tom}>{info.rotulo}</Badge>}
       className="mundo-bloco"
-      rodape={
+      acoes={
         <>
+          {info && <Badge tom={info.tom}>{info.rotulo}</Badge>}
+          {endereco && <CopyButton tamanho="sm" texto={endereco} rotulo="Copiar link" />}
           <Button
+            tamanho="sm"
             variante="primary"
             carregando={abrir.carregando}
             motivoDesabilitado={status?.respondendo ? null : 'O mapa não está respondendo.'}
             onClick={() => void abrir.rodar()}
           >
-            Abrir mapa no navegador
+            Abrir mapa
           </Button>
-          {endereco && <CopyButton texto={endereco} rotulo="Copiar link" />}
         </>
       }
     >
-      <p className="small muted">
+      <p className="small muted mundo-dica">
         Mapa do mundo no navegador, para você e os amigos pela rede Radmin.
       </p>
       {status && info ? (
@@ -324,9 +330,13 @@ function Localizar({
     <Card
       titulo="Localizar"
       className="mundo-bloco"
-      rodape={
+      acoes={
         <>
+          {ultimo?.copiar && (
+            <CopyButton tamanho="sm" texto={ultimo.copiar} rotulo="Copiar coordenadas" />
+          )}
           <Button
+            tamanho="sm"
             variante="primary"
             carregando={localizar.carregando}
             motivoDesabilitado={!online ? MOTIVO_OFFLINE : alvo ? null : 'Escolha o que procurar.'}
@@ -334,14 +344,13 @@ function Localizar({
           >
             Localizar
           </Button>
-          {ultimo?.copiar && <CopyButton texto={ultimo.copiar} rotulo="Copiar coordenadas" />}
         </>
       }
     >
-      <p className="small muted">
+      <p className="small muted mundo-dica">
         Acha o bioma ou a estrutura mais perto do spawn ou de um jogador.
       </p>
-      <div className="mundo-campos">
+      <div className="mundo-campos mundo-campos-localizar">
         <Field rotulo="Tipo">
           <Select
             value={tipo}
@@ -359,16 +368,16 @@ function Localizar({
             onChange={(e) => setDe(e.target.value)}
           />
         </Field>
+        <Field rotulo="Nome" dica="Tab completa · Enter localiza">
+          <Autocomplete
+            valor={id}
+            aoMudar={setId}
+            opcoes={opcoes}
+            aoEnviar={(texto) => void rodar(texto.trim())}
+            placeholder={tipo === 'bioma' ? 'ex.: cherry_grove' : 'ex.: village_plains'}
+          />
+        </Field>
       </div>
-      <Field rotulo="Nome" dica="Tab completa · ↑ ↓ navegam · Enter localiza · Esc fecha">
-        <Autocomplete
-          valor={id}
-          aoMudar={setId}
-          opcoes={opcoes}
-          aoEnviar={(texto) => void rodar(texto.trim())}
-          placeholder={tipo === 'bioma' ? 'ex.: cherry_grove' : 'ex.: village_plains'}
-        />
-      </Field>
       {ultimo && (
         <p className="mundo-resultado small" role="status">
           Último resultado · {ultimo.texto}
@@ -415,9 +424,10 @@ function Ledger({
   return (
     <Card
       titulo="Quem mexeu aqui? (Ledger)"
-      className="mundo-bloco"
-      rodape={
+      className="mundo-bloco mundo-ledger-bloco"
+      acoes={
         <Button
+          tamanho="sm"
           variante="primary"
           carregando={buscar.carregando}
           motivoDesabilitado={motivo}
@@ -427,13 +437,15 @@ function Ledger({
         </Button>
       }
     >
-      <p className="small muted">Mostra quem quebrou, colocou ou pegou blocos e itens.</p>
-      <div className="mundo-campos">
+      <p className="small muted mundo-dica">
+        Mostra quem quebrou, colocou ou pegou blocos e itens.
+      </p>
+      <div className="mundo-campos mundo-campos-ledger">
         <Field rotulo="Buscar por">
           <Select
             value={form.modo}
             opcoes={[
-              { valor: 'area', rotulo: 'Área (coordenadas)' },
+              { valor: 'area', rotulo: 'Área' },
               { valor: 'jogador', rotulo: 'Jogador' },
             ]}
             onChange={(e) => setForm((f) => ({ ...f, modo: e.target.value as ModoLedger }))}
@@ -450,7 +462,7 @@ function Ledger({
           <Field
             rotulo="Jogador"
             erro={form.jogador ? erros.jogador : null}
-            className="mundo-largo"
+            className="mundo-ledger-jogador"
           >
             <Autocomplete
               valor={form.jogador}
@@ -460,7 +472,7 @@ function Ledger({
             />
           </Field>
         ) : (
-          <div className="mundo-area mundo-largo">
+          <>
             <Field rotulo="X" erro={erros.x}>
               <Input
                 inputMode="numeric"
@@ -489,11 +501,13 @@ function Ledger({
                 onChange={(e) => mudar('raio')(e.target.value)}
               />
             </Field>
-          </div>
+          </>
         )}
       </div>
-      <fieldset className="mundo-acoes">
-        <legend className="caption subtle">Ações</legend>
+      <div className="mundo-acoes" role="group" aria-labelledby="mundo-acoes-titulo">
+        <span id="mundo-acoes-titulo" className="caption subtle">
+          Ações
+        </span>
         {ACOES_LEDGER.map((a) => (
           <label key={a.valor} className="small">
             <input
@@ -508,7 +522,7 @@ function Ledger({
             {a.rotulo}
           </label>
         ))}
-      </fieldset>
+      </div>
       {linhas &&
         (linhas.length ? (
           <ul className="mundo-ledger" aria-label="Resultado do Ledger">
@@ -552,13 +566,13 @@ function ZonaDePerigo({
           Zona de perigo · Resetar mundo
         </h2>
         <p className="small muted">
-          Exige o servidor desligado. Renomeia <span className="code">{mundo}</span> para{' '}
-          <span className="code">{mundo}_antigo_&lt;data&gt;</span> (ele fica guardado inteiro),
-          guarda os dados do Legendary Monuments e gera um mapa novo no próximo início. Seed
-          opcional.
+          Com o servidor desligado, guarda o mundo atual como{' '}
+          <span className="code">{mundo}_antigo_&lt;data&gt;</span>, com os dados do Legendary
+          Monuments, e gera um mapa novo no próximo início.
         </p>
       </div>
       <Button
+        tamanho="sm"
         variante="danger"
         motivoDesabilitado={desligado ? null : 'Desligue o servidor primeiro.'}
         onClick={() => setAberto(true)}

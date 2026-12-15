@@ -149,7 +149,7 @@ describe('BlueMap', () => {
     expect(within(mapa).getByText('http://26.10.20.30:8100')).toBeInTheDocument()
     expect(within(mapa).getByText('Overworld, Nether')).toBeInTheDocument()
     expect(within(mapa).getByText('Em dia')).toBeInTheDocument()
-    await usuario.click(within(mapa).getByRole('button', { name: 'Abrir mapa no navegador' }))
+    await usuario.click(within(mapa).getByRole('button', { name: 'Abrir mapa' }))
     expect(p.aoAbrirBlueMap).toHaveBeenCalled()
     expect(within(mapa).getByRole('button', { name: 'Copiar link' })).toBeInTheDocument()
   })
@@ -158,7 +158,7 @@ describe('BlueMap', () => {
     montar({ blueMap: { ...blueMap, respondendo: false, enderecoAmigos: null } })
     expect(screen.getByText('Fora do ar')).toBeInTheDocument()
     expect(screen.getByText('Endereço')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Abrir mapa no navegador' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Abrir mapa' })).toBeDisabled()
   })
 
   it('sem status', () => {

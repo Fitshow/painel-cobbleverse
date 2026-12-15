@@ -164,10 +164,10 @@ export function coordenadas(r: ResultadoLocalizar): string | null {
 }
 
 export const PERIODOS_LEDGER = [
-  { valor: '1', rotulo: 'Última hora' },
-  { valor: '24', rotulo: 'Últimas 24 h' },
-  { valor: '168', rotulo: 'Últimos 7 dias' },
-  { valor: '720', rotulo: 'Últimos 30 dias' },
+  { valor: '1', rotulo: '1 h' },
+  { valor: '24', rotulo: '24 h' },
+  { valor: '168', rotulo: '7 dias' },
+  { valor: '720', rotulo: '30 dias' },
 ]
 
 export const ACOES_LEDGER: { valor: AcaoLedger; rotulo: string }[] = [

@@ -48,7 +48,7 @@ describe('Página Mundo', () => {
   it('usa o level-name e o mundo padrão quando não dá para ler', async () => {
     vi.spyOn(backend, 'lerPropriedades').mockResolvedValue({ 'level-name': 'Mundo1' })
     montar()
-    expect(await screen.findAllByText('Mundo1')).not.toHaveLength(0)
+    expect(await screen.findByText('Mundo1_antigo_<data>')).toBeInTheDocument()
   })
 
   it('cai no mundo padrão se o server.properties falhar', async () => {
@@ -56,7 +56,7 @@ describe('Página Mundo', () => {
     vi.spyOn(backend, 'statusBlueMap').mockRejectedValue(new Error('x'))
     montar()
     expect(await screen.findByText('Não foi possível consultar o BlueMap.')).toBeInTheDocument()
-    expect(screen.getAllByText('world').length).toBeGreaterThan(0)
+    expect(screen.getByText('world_antigo_<data>')).toBeInTheDocument()
   })
 
   it('ligado: jogadores entram nas opções, o Chunky gera e o reset trava', async () => {
@@ -105,7 +105,7 @@ describe('Página Mundo', () => {
     const abrir = vi.spyOn(backend, 'abrirBlueMap')
     await backend.iniciarServidor()
     montar()
-    const botao = await screen.findByRole('button', { name: 'Abrir mapa no navegador' })
+    const botao = await screen.findByRole('button', { name: 'Abrir mapa' })
     await waitFor(() => expect(botao).toBeEnabled())
     await usuario.click(botao)
     expect(abrir).toHaveBeenCalled()
