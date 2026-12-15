@@ -19,6 +19,8 @@ import type {
   EnderecosRede,
   EscolhaFechar,
   ExecucaoTarefa,
+  AvisosDiscord,
+  StatusDiscord,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -123,6 +125,12 @@ export function criarBackendTauri(): Backend {
     salvarTarefa: (tarefa: Tarefa) => chamar<TarefaNaTela>('salvar_tarefa', { tarefa }),
     apagarTarefa: (id: number) => chamar<void>('apagar_tarefa', { id }),
     execucoesAgenda: (limite: number) => chamar<ExecucaoTarefa[]>('execucoes_agenda', { limite }),
+    statusDiscord: () => chamar<StatusDiscord>('status_discord', {}),
+    definirWebhookDiscord: (url: string | null) =>
+      chamar<StatusDiscord>('definir_webhook_discord', { url }),
+    salvarAvisosDiscord: (avisos: AvisosDiscord) =>
+      chamar<StatusDiscord>('salvar_avisos_discord', { avisos }),
+    testarDiscord: () => chamar<void>('testar_discord', {}),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     adicionarMod: (caminho: string, substituir: boolean) =>

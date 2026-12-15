@@ -41,6 +41,7 @@ import {
   resumoExemplo,
 } from './dados'
 import { criarAgendaSimulada } from './agenda'
+import { criarDiscordSimulado } from './discord'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -650,6 +651,7 @@ export function criarBackendSimulado(): BackendSimulado {
       mudar('online')
     },
     ...agenda,
+    ...criarDiscordSimulado(),
     escolherAoFechar: async (escolha) => {
       if (escolha !== 'bandeja' && escolha !== 'sair') {
         throw new ErroApi('backend', 'Escolha inválida para o fechar da janela.')

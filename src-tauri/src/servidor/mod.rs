@@ -10,6 +10,7 @@ pub mod chunky;
 pub mod comando;
 pub mod config;
 pub mod copia;
+pub mod discord;
 pub mod historico;
 pub mod itens;
 pub mod ledger;
