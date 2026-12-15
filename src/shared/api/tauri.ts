@@ -121,6 +121,7 @@ export function criarBackendTauri(): Backend {
     chunkyAcao: (acao: AcaoChunky) => chamar<ProgressoChunky>('chunky_acao', { acao }),
     estadoChunky: () => chamar<ProgressoChunky>('estado_chunky', {}),
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
+    abrirBlueMap: () => chamar<void>('abrir_bluemap', {}),
     listarPacotes: () => chamar<Pacote[]>('listar_pacotes', {}),
     acessoAmigos: () => chamar<AcessoAmigos>('acesso_amigos', {}),
     escolherAoFechar: (escolha: EscolhaFechar, lembrar: boolean) =>

@@ -63,6 +63,7 @@ describe('escolherBackend', () => {
     await expect(backend.chunkyAcao('pausar')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.estadoChunky()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.statusBlueMap()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.abrirBlueMap()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.listarPacotes()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.acessoAmigos()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.escolherAoFechar('bandeja', true)).rejects.toBeInstanceOf(ErroApi)

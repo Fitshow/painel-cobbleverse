@@ -79,6 +79,8 @@ export interface Backend {
   estadoChunky(): Promise<ProgressoChunky>
   /** `status_bluemap`: o mapa responde em 127.0.0.1:8100, quais mapas, renderização e endereços. */
   statusBlueMap(): Promise<StatusBlueMap>
+  /** `abrir_bluemap`: abre o BlueMap local no navegador (o endereço fica no Rust). */
+  abrirBlueMap(): Promise<void>
   /** `localizar` (O): `locate biome|structure` de um id do catálogo, do spawn ou de um jogador. */
   localizar(tipo: TipoLocalizar, id: string, origem: OrigemLocalizar): Promise<ResultadoLocalizar>
   /** `buscar_ledger` (O): por área (raio até 100) ou jogador, nas últimas 1 a 720 horas. */
