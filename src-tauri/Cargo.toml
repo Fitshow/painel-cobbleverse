@@ -28,6 +28,7 @@ sysinfo = { version = "0.38.4", default-features = false, features = ["system"] 
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 keyring = { version = "3", features = ["windows-native"] }
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
+tauri-plugin-notification = "2"
 
 [profile.release]
 codegen-units = 1
