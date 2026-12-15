@@ -82,6 +82,8 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("definir_webhook_discord", Nivel::A),
     ("salvar_avisos_discord", Nivel::A),
     ("testar_discord", Nivel::O),
+    ("obter_config_vigia", Nivel::V),
+    ("salvar_config_vigia", Nivel::A),
 ];
 
 /// Nível de um comando, se ele estiver na tabela.
@@ -132,6 +134,7 @@ mod testes {
     const COMANDOS_BANDEJA: &str = include_str!("../comandos/bandeja.rs");
     const COMANDOS_AGENDA: &str = include_str!("../comandos/agenda.rs");
     const COMANDOS_DISCORD: &str = include_str!("../comandos/discord.rs");
+    const COMANDOS_VIGIA: &str = include_str!("../comandos/vigia.rs");
 
     fn fontes() -> String {
         [
@@ -160,6 +163,7 @@ mod testes {
             COMANDOS_BANDEJA,
             COMANDOS_AGENDA,
             COMANDOS_DISCORD,
+            COMANDOS_VIGIA,
         ]
         .concat()
     }

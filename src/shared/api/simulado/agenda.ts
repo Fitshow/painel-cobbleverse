@@ -1,5 +1,5 @@
 import { ErroApi } from '../erros'
-import type { DiasTarefa, ExecucaoTarefa, Tarefa, TarefaNaTela } from '../tipos'
+import type { ConfigVigia, DiasTarefa, ExecucaoTarefa, Tarefa, TarefaNaTela } from '../tipos'
 
 /** Mesmos limites de `servidor::agenda` no Rust. */
 export const MAXIMO_TAREFAS = 50
@@ -121,6 +121,7 @@ export function proximaExecucao(tarefa: Tarefa, depois: Date): string | null {
 /** Agenda do modo simulado: guarda em memória, sem rodar nada. */
 export function criarAgendaSimulada(normalizar: (c: string) => string, agora = () => new Date()) {
   let tarefas: Tarefa[] = []
+  let vigia: ConfigVigia = { reiniciar: true, maximoPorHora: 3 }
   const execucoes: ExecucaoTarefa[] = [
     {
       quando: '2026-12-14T06:00',
@@ -169,5 +170,28 @@ export function criarAgendaSimulada(normalizar: (c: string) => string, agora = (
       const n = Number.isInteger(limite) ? Math.min(Math.max(limite, 1), 500) : 1
       return execucoes.slice(0, n).map((e) => ({ ...e }))
     },
+    obterConfigVigia: async () => ({ ...vigia }),
+    salvarConfigVigia: async (config: ConfigVigia) => {
+      vigia = validarConfigVigia(config)
+      return { ...vigia }
+    },
   }
+}
+
+/** Mesma faixa de `servidor::vigia::validar`. */
+export const TENTATIVAS_MINIMO = 1
+export const TENTATIVAS_MAXIMO = 10
+
+/** Valida como `servidor::vigia::validar`. */
+export function validarConfigVigia(config: ConfigVigia): ConfigVigia {
+  if (!inteiroEntre(config?.maximoPorHora, TENTATIVAS_MINIMO, TENTATIVAS_MAXIMO)) {
+    throw new ErroApi(
+      'backend',
+      `O máximo de tentativas por hora vai de ${TENTATIVAS_MINIMO} a ${TENTATIVAS_MAXIMO}.`,
+    )
+  }
+  if (typeof config.reiniciar !== 'boolean') {
+    throw new ErroApi('backend', 'Configuração inválida.')
+  }
+  return { reiniciar: config.reiniciar, maximoPorHora: config.maximoPorHora }
 }

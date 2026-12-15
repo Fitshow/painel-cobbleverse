@@ -14,6 +14,7 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   StatusDiscord,
+  ConfigVigia,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -99,6 +100,10 @@ export interface Backend {
   salvarAvisosDiscord(avisos: AvisosDiscord): Promise<StatusDiscord>
   /** `testar_discord` (O): manda a mensagem de teste agora. */
   testarDiscord(): Promise<void>
+  /** `obter_config_vigia`: reinício automático depois de um travamento. */
+  obterConfigVigia(): Promise<ConfigVigia>
+  /** `salvar_config_vigia` (A): liga ou desliga e muda o máximo por hora (1 a 10). */
+  salvarConfigVigia(config: ConfigVigia): Promise<ConfigVigia>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
