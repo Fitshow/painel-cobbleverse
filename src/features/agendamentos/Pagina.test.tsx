@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { ErroApi, obterBackend } from '@/shared/api'
@@ -6,7 +6,7 @@ import { criarBackendSimulado, type BackendSimulado } from '@/shared/api/simulad
 import { ProvedorToasts } from '@/shared/ui'
 
 import { Pagina } from './Pagina'
-import { EXECUCOES_NA_TELA } from './useAgendamentos'
+import { EXECUCOES_NA_TELA, INTERVALO_ATUALIZAR } from './useAgendamentos'
 
 vi.mock('@/shared/api', async (original) => ({
   ...(await original<typeof import('@/shared/api')>()),
@@ -135,6 +135,30 @@ describe('Página Agendamentos', () => {
         'Não foi possível salvar: A pasta de dados do painel não foi encontrada.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('mostra as execuções novas sem sair da tela', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+    try {
+      montar()
+      await screen.findByText('Nenhuma tarefa ainda')
+      vi.spyOn(backend, 'execucoesAgenda').mockResolvedValue([
+        {
+          quando: '2026-12-15T14:26',
+          tarefa: 1,
+          nome: 'Teste',
+          resultado: 'pulada',
+          detalhe: 'servidor desligado',
+        },
+      ])
+      expect(screen.queryByText('Pulada · servidor desligado')).not.toBeInTheDocument()
+      await act(async () => {
+        vi.advanceTimersByTime(INTERVALO_ATUALIZAR)
+      })
+      expect(await screen.findByText('Pulada · servidor desligado')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('erro ao carregar e tentar de novo', async () => {

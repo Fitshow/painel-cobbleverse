@@ -12,6 +12,8 @@ import { useToasts } from '@/shared/ui'
 
 /** Quantas execuções a tela mostra. */
 export const EXECUCOES_NA_TELA = 8
+/** De quanto em quanto tempo a tela relê as tarefas e as execuções. */
+export const INTERVALO_ATUALIZAR = 15_000
 
 export interface DadosAgendamentos {
   tarefas: TarefaNaTela[]
@@ -49,6 +51,10 @@ export function useAgendamentos() {
     void (async () => {
       await recarregar()
     })()
+    // O agendador roda no Rust; a tela confere de tempos em tempos para mostrar as execuções
+    // novas e a próxima de cada tarefa sem precisar sair e voltar.
+    const relogio = setInterval(() => void recarregar(), INTERVALO_ATUALIZAR)
+    return () => clearInterval(relogio)
   }, [recarregar])
 
   /** Cria ou altera; o erro volta para o formulário mostrar. */
