@@ -1,0 +1,145 @@
+/*
+ * A tela inteira cabe na janela: a linha de cima (Chunky e BlueMap) fica na altura natural, a de
+ * baixo (Localizar e Ledger) leva o resto, e só o resultado do Ledger rola por dentro.
+ */
+.mundo-grade {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: inherit;
+  min-height: 0;
+}
+
+.mundo-bloco {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mundo-bloco .card-acoes {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mundo-dica {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mundo-campos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.mundo-campos .field {
+  gap: var(--space-1);
+}
+
+/* Chunky: raio e centro ocupam metade cada; com coordenadas, X e Z dividem a outra metade. */
+.mundo-campos-chunky > .field:nth-child(-n + 2):nth-last-child(-n + 2) {
+  grid-column: span 2;
+}
+
+/* Localizar: tipo, origem e o nome (mais largo) numa linha só. */
+.mundo-campos-localizar {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+}
+
+/* Ledger: modo, período e X, Y, Z, raio (ou o jogador) numa linha só. */
+.mundo-campos-ledger {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) repeat(4, minmax(0, 1fr));
+}
+
+.mundo-campos-ledger > .mundo-ledger-jogador {
+  grid-column: span 4;
+}
+
+.mundo-progresso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mundo-progresso-texto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mundo-resultado {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.mundo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.mundo-acoes label {
+  white-space: nowrap;
+}
+
+.mundo-ledger {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  overflow: auto;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.mundo-ledger li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tela-compacta .mundo-perigo {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-color: var(--danger);
+}
+
+.mundo-perigo-texto {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mundo-perigo-texto .heading {
+  color: var(--danger);
+}
+
+/* Janela estreita: um bloco por linha, e a tela rola. */
+@media (max-width: 60rem) {
+  .mundo-grade {
+    flex: none;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mundo-bloco {
+    overflow: visible;
+  }
+
+  .mundo-ledger {
+    flex: none;
+    max-height: 12rem;
+  }
+}

@@ -211,7 +211,7 @@ mod testes {
         fs::write(s.join("mods/chunky.jar"), b"jar").unwrap();
         let g = Gerenciador::novo(Box::new(Mudo));
         alternar_em(&s, &g, TipoPacote::Mod, "chunky.jar", false).unwrap();
-        assert!(s.join("mods_removidos/chunky.jar").exists());
+        assert!(s.join("mods/removidos/chunky.jar").exists());
         alternar_em(&s, &g, TipoPacote::Mod, "chunky.jar", true).unwrap();
         assert!(s.join("mods/chunky.jar").exists());
         fs::remove_dir_all(s).unwrap();

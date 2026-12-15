@@ -1,6 +1,6 @@
 //! Mods e datapacks: lê o `fabric.mod.json` dos `.jar`, diz de onde cada um veio (modpack
 //! COBBLEVERSE ou servidor, pelos ids conhecidos e por uma lista base gravada na primeira vez) e
-//! liga/desliga movendo o arquivo entre `mods` e `mods_removidos` (ou entre as pastas de
+//! liga/desliga movendo o arquivo entre `mods` e `mods/removidos` (ou entre as pastas de
 //! [`pastas`], nos datapacks).
 
 use std::collections::BTreeSet;
@@ -158,7 +158,7 @@ pub fn pastas(base: &Path, tipo: TipoPacote, mundo: &str) -> (String, String) {
         TipoPacote::Mod => "mods".into(),
         TipoPacote::Datapack => pasta_datapacks(base, mundo),
     };
-    let desligados = format!("{ligados}_removidos");
+    let desligados = format!("{ligados}/removidos");
     (ligados, desligados)
 }
 
@@ -361,12 +361,12 @@ pub mod testes {
             &jar(r#"{"id":"loaders","name":"Chunk Loaders","version":"1.2.9"}"#),
         );
         t.arquivo(
-            "mods_removidos/velho.jar",
+            "mods/removidos/velho.jar",
             &jar(r#"{"id":"velho","version":"0.1"}"#),
         );
         t.arquivo("mods/leia.txt", b"x");
         t.arquivo("world/datapacks/Servidor-Regras.zip", b"zip");
-        t.arquivo("world/datapacks_removidos/antigo.zip", b"zip");
+        t.arquivo("world/datapacks/removidos/antigo.zip", b"zip");
         let base: BTreeSet<String> = ["cobblemon.jar", "Servidor-Regras.zip"]
             .map(String::from)
             .into();
@@ -417,7 +417,7 @@ pub mod testes {
         fs::remove_file(t.0.join("datapacks")).unwrap();
         fs::create_dir_all(t.0.join("world/datapacks")).unwrap();
         t.arquivo("datapacks/Servidor-Regras.zip", b"zip");
-        t.arquivo("datapacks_removidos/antigo.zip", b"zip");
+        t.arquivo("datapacks/removidos/antigo.zip", b"zip");
         let lista = listar(&t.0, "world", &BTreeSet::new()).unwrap();
         assert_eq!(
             lista
@@ -434,7 +434,7 @@ pub mod testes {
             false,
         )
         .unwrap();
-        assert!(t.0.join("datapacks_removidos/Servidor-Regras.zip").exists());
+        assert!(t.0.join("datapacks/removidos/Servidor-Regras.zip").exists());
         mover(&t.0, "world", TipoPacote::Datapack, "antigo.zip", true).unwrap();
         assert!(t.0.join("datapacks/antigo.zip").exists());
     }
@@ -444,13 +444,13 @@ pub mod testes {
         let t = Pasta::nova("mover");
         t.arquivo("mods/chunky.jar", b"jar");
         mover(&t.0, "world", TipoPacote::Mod, "chunky.jar", false).unwrap();
-        assert!(t.0.join("mods_removidos/chunky.jar").exists());
+        assert!(t.0.join("mods/removidos/chunky.jar").exists());
         assert!(!t.0.join("mods/chunky.jar").exists());
         mover(&t.0, "world", TipoPacote::Mod, "chunky.jar", true).unwrap();
         assert!(t.0.join("mods/chunky.jar").exists());
         t.arquivo("world/datapacks/a.zip", b"zip");
         mover(&t.0, "world", TipoPacote::Datapack, "a.zip", false).unwrap();
-        assert!(t.0.join("world/datapacks_removidos/a.zip").exists());
+        assert!(t.0.join("world/datapacks/removidos/a.zip").exists());
         assert!(mover(&t.0, "world", TipoPacote::Datapack, "a.zip", false).is_err());
         t.arquivo("world/datapacks/a.zip", b"outro");
         assert!(

@@ -156,7 +156,8 @@ pub fn run() {
             comandos::raids::obter_raids,
             comandos::raids::salvar_raids,
             comandos::avisos_spawn::obter_avisos_spawn,
-            comandos::avisos_spawn::salvar_avisos_spawn
+            comandos::avisos_spawn::salvar_avisos_spawn,
+            comandos::bluemap::abrir_bluemap
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

@@ -10,11 +10,11 @@ describe('reset do mundo no simulado', () => {
   it('reseta com o nome certo e o servidor desligado', async () => {
     const { resetarMundo } = criarMundoSimulado(() => true)
     await expect(resetarMundo(MUNDO_SIMULADO, { tipo: 'manter' })).resolves.toEqual({
-      mundoAntigo: 'world_antigo_simulado_1',
+      mundoAntigo: 'backups/mundos-antigos/resetados/world_antigo_simulado_1',
       monumentosGuardados: true,
     })
     const segundo = await resetarMundo(MUNDO_SIMULADO, { tipo: 'aleatoria' })
-    expect(segundo.mundoAntigo).toBe('world_antigo_simulado_2')
+    expect(segundo.mundoAntigo).toBe('backups/mundos-antigos/resetados/world_antigo_simulado_2')
   })
 
   it('segurança: recusa nome errado, inclusive caminhos maliciosos', async () => {

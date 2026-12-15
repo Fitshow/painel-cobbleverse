@@ -71,6 +71,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("chunky_acao", Nivel::O),
     ("estado_chunky", Nivel::V),
     ("status_bluemap", Nivel::V),
+    ("abrir_bluemap", Nivel::V),
     ("localizar", Nivel::O),
     ("buscar_ledger", Nivel::O),
     ("listar_pacotes", Nivel::V),

@@ -284,6 +284,8 @@ describe('criarBackendTauri', () => {
     vi.mocked(invoke).mockResolvedValueOnce({ respondendo: true })
     await backend.statusBlueMap()
     expect(invoke).toHaveBeenCalledWith('status_bluemap', {})
+    await backend.abrirBlueMap()
+    expect(invoke).toHaveBeenCalledWith('abrir_bluemap', {})
   })
 
   it('controla o Chunky', async () => {
