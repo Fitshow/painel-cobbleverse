@@ -147,10 +147,11 @@ describe('TelaDesempenho', () => {
       'https://spark.lucko.me.evil.com/x',
       ...maliciosas('urlsWebhook'),
     ]) {
+      // Sem os gráficos, que não mudam nada aqui e deixavam o teste lento.
       const { unmount } = render(
         <ProvedorToasts>
           <TelaDesempenho
-            situacao={{ tipo: 'pronto', dados }}
+            situacao={{ tipo: 'carregando' }}
             periodo="1h"
             aoMudarPeriodo={vi.fn()}
             relatorio={{ estado: 'pronto', link, em: 1 }}
