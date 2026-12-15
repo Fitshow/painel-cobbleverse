@@ -207,6 +207,8 @@ export interface ProgressoChunky {
 
 /** Status do BlueMap (`servidor::bluemap::StatusBlueMap` no Rust). */
 export interface StatusBlueMap {
+  /** O `.jar` do BlueMap está ligado em `mods`. Desligado, nada é consultado. */
+  instalado: boolean
   respondendo: boolean
   mapas: string[]
   renderizacao: 'renderizando' | 'parado' | 'desconhecido'

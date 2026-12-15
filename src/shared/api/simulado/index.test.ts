@@ -519,7 +519,7 @@ describe('restauração no modo simulado', () => {
     const progresso: number[] = []
     await backend.ouvir('backup://restauracao', (p) => progresso.push(p.feitoBytes / p.totalBytes))
     await expect(backend.restaurarBackup(primeiro.arquivo)).resolves.toEqual({
-      mundoAnterior: 'world_antes_restaurar_simulado',
+      mundoAnterior: 'backups/mundos-antigos/antes-de-restaurar/world_antes_restaurar_simulado',
     })
     expect(progresso).toEqual([0, 0.25, 0.5, 0.75, 1])
     await expect(backend.restaurarBackup('../server.properties')).rejects.toBeInstanceOf(ErroApi)
@@ -650,6 +650,7 @@ describe('BlueMap no modo simulado', () => {
   it('responde só com o servidor ligado; endereços fixos', async () => {
     const backend = criarBackendSimulado()
     expect(await backend.statusBlueMap()).toMatchObject({
+      instalado: true,
       respondendo: false,
       mapas: [],
       enderecoLocal: 'http://127.0.0.1:8100',
