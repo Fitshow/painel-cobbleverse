@@ -357,3 +357,45 @@ export interface ArquivosSoltos {
 }
 
 export type NomeEvento = keyof Eventos
+
+/** O que uma tarefa agendada faz (`servidor::agenda::TipoTarefa`). */
+export type TipoTarefa =
+  | { tipo: 'reiniciar' }
+  | { tipo: 'backup' }
+  | { tipo: 'mensagem'; texto: string }
+  | { tipo: 'comando'; comando: string }
+
+/** Dias em que a tarefa roda; em `escolhidos`, 0 = domingo … 6 = sábado. */
+export type DiasTarefa =
+  | { modo: 'todos' }
+  | { modo: 'uteis' }
+  | { modo: 'fimDeSemana' }
+  | { modo: 'escolhidos'; dias: number[] }
+
+/** Tarefa agendada. `id` 0 cria uma nova. */
+export type Tarefa = TipoTarefa & {
+  id: number
+  nome: string
+  hora: number
+  minuto: number
+  dias: DiasTarefa
+  /** Avisa no chat 5 e 1 min antes. */
+  avisar: boolean
+  pularComJogadores: boolean
+  ativa: boolean
+}
+
+/** Tarefa com a próxima execução (horário local `AAAA-MM-DDTHH:MM`; nada se pausada). */
+export type TarefaNaTela = Tarefa & { proxima: string | null }
+
+export type ResultadoExecucao = 'concluida' | 'pulada' | 'erro'
+
+/** Uma execução do agendador. */
+export interface ExecucaoTarefa {
+  /** Horário local `AAAA-MM-DDTHH:MM`. */
+  quando: string
+  tarefa: number
+  nome: string
+  resultado: ResultadoExecucao
+  detalhe: string
+}

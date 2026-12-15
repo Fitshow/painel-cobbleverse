@@ -18,6 +18,7 @@ import type {
   DestinoTeleporte,
   EnderecosRede,
   EscolhaFechar,
+  ExecucaoTarefa,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -45,6 +46,8 @@ import type {
   SerieMetricas,
   StatusBlueMap,
   StatusServidor,
+  Tarefa,
+  TarefaNaTela,
   TipoCatalogo,
   TipoLocalizar,
   TipoPacote,
@@ -116,6 +119,10 @@ export function criarBackendTauri(): Backend {
     escolherAoFechar: (escolha: EscolhaFechar, lembrar: boolean) =>
       chamar<void>('escolher_ao_fechar', { escolha, lembrar }),
     sairDoPainel: (pararServidor: boolean) => chamar<void>('sair_do_painel', { pararServidor }),
+    listarTarefas: () => chamar<TarefaNaTela[]>('listar_tarefas', {}),
+    salvarTarefa: (tarefa: Tarefa) => chamar<TarefaNaTela>('salvar_tarefa', { tarefa }),
+    apagarTarefa: (id: number) => chamar<void>('apagar_tarefa', { id }),
+    execucoesAgenda: (limite: number) => chamar<ExecucaoTarefa[]>('execucoes_agenda', { limite }),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     adicionarMod: (caminho: string, substituir: boolean) =>

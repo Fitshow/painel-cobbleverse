@@ -72,6 +72,7 @@ pub fn run() {
             let estado_inicial = gerenciador.estado();
             app.manage(gerenciador);
             comandos::bandeja::criar(app.handle(), estado_inicial)?;
+            app.manage(comandos::agenda::iniciar(app.handle()));
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
             if cfg!(debug_assertions) {
@@ -137,7 +138,11 @@ pub fn run() {
             comandos::mods::adicionar_mod,
             comandos::amigos::acesso_amigos,
             comandos::bandeja::escolher_ao_fechar,
-            comandos::bandeja::sair_do_painel
+            comandos::bandeja::sair_do_painel,
+            comandos::agenda::listar_tarefas,
+            comandos::agenda::salvar_tarefa,
+            comandos::agenda::apagar_tarefa,
+            comandos::agenda::execucoes_agenda
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");
