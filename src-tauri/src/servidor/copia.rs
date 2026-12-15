@@ -24,16 +24,40 @@ pub const PASTA_COPIAS: &str = "backups/painel";
 /// Pasta dos mundos guardados no reset e na restauração, relativa à pasta do servidor.
 pub const PASTA_MUNDOS_ANTIGOS: &str = "backups/mundos-antigos";
 
-/// Destino de um mundo guardado: `backups/mundos-antigos/<nome>` (relativo e absoluto).
-/// Cria a pasta `backups/mundos-antigos` se faltar; recusa se o destino já existir.
-pub fn destino_mundo_antigo(base: &Path, nome: &str) -> Result<(String, PathBuf), String> {
+/// Por qual processo o mundo foi guardado; cada um tem a sua subpasta.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoMundoAntigo {
+    /// Reset do mundo: `backups/mundos-antigos/resetados/`.
+    Resetado,
+    /// Mundo que estava no lugar antes de restaurar um backup:
+    /// `backups/mundos-antigos/antes-de-restaurar/`.
+    AntesDeRestaurar,
+}
+
+impl TipoMundoAntigo {
+    pub fn pasta(self) -> &'static str {
+        match self {
+            Self::Resetado => "resetados",
+            Self::AntesDeRestaurar => "antes-de-restaurar",
+        }
+    }
+}
+
+/// Destino de um mundo guardado: `backups/mundos-antigos/<tipo>/<nome>` (relativo e absoluto).
+/// Cria as pastas se faltarem; recusa se o destino já existir.
+pub fn destino_mundo_antigo(
+    base: &Path,
+    tipo: TipoMundoAntigo,
+    nome: &str,
+) -> Result<(String, PathBuf), String> {
     if nome.is_empty() || nome.contains(['/', '\\']) {
         return Err("Nome de pasta inválido para o mundo guardado.".into());
     }
-    let pasta = resolver_dentro(base, PASTA_MUNDOS_ANTIGOS)?;
+    let subpasta = format!("{PASTA_MUNDOS_ANTIGOS}/{}", tipo.pasta());
+    let pasta = resolver_dentro(base, &subpasta)?;
     fs::create_dir_all(&pasta)
-        .map_err(|_| String::from("Não foi possível criar a pasta backups/mundos-antigos."))?;
-    let relativo = format!("{PASTA_MUNDOS_ANTIGOS}/{nome}");
+        .map_err(|_| format!("Não foi possível criar a pasta {subpasta}."))?;
+    let relativo = format!("{subpasta}/{nome}");
     let destino = resolver_dentro(base, &relativo)?;
     if destino.symlink_metadata().is_ok() {
         return Err("Já existe uma pasta com o nome do mundo guardado. Tente de novo.".into());

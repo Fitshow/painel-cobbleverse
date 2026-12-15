@@ -828,7 +828,9 @@ export function criarBackendSimulado(): BackendSimulado {
       for (const parte of [0, 0.25, 0.5, 0.75, 1]) {
         emitir('backup://restauracao', { feitoBytes: Math.round(total * parte), totalBytes: total })
       }
-      return { mundoAnterior: 'backups/mundos-antigos/world_antes_restaurar_simulado' }
+      return {
+        mundoAnterior: 'backups/mundos-antigos/antes-de-restaurar/world_antes_restaurar_simulado',
+      }
     },
     obterConfigTextile: async () => ({ ...textile }),
     salvarConfigTextile: async (config) => {

@@ -42,7 +42,7 @@ describe('Página Mundo', () => {
     expect(resetar).toHaveBeenCalledWith('world', { tipo: 'manter' })
     expect(
       await screen.findByText(
-        /Mundo resetado\. O antigo ficou em backups\/mundos-antigos\/world_antigo_/,
+        /Mundo resetado\. O antigo ficou em backups\/mundos-antigos\/resetados\/world_antigo_/,
       ),
     ).toBeInTheDocument()
   })

@@ -49,7 +49,7 @@ describe('Página Backups', () => {
     await usuario.click(screen.getByRole('button', { name: 'Restaurar backup' }))
     expect(
       await screen.findByText(
-        /Backup restaurado. O mundo anterior ficou em backups\/mundos-antigos\/world_antes_restaurar_simulado/,
+        /Backup restaurado. O mundo anterior ficou em backups\/mundos-antigos\/antes-de-restaurar\/world_antes_restaurar_simulado/,
       ),
     ).toBeInTheDocument()
     await act(async () => backend.iniciarServidor())
