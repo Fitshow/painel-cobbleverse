@@ -15,6 +15,8 @@ import type {
   AvisosDiscord,
   StatusDiscord,
   ConfigVigia,
+  ChanceRaid,
+  CategoriaAviso,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -106,6 +108,14 @@ export interface Backend {
   obterConfigVigia(): Promise<ConfigVigia>
   /** `salvar_config_vigia` (A): liga ou desliga e muda o máximo por hora (1 a 10). */
   salvarConfigVigia(config: ConfigVigia): Promise<ConfigVigia>
+  /** `obter_raids`: chance de captura dos chefes de raid por estrela (0 a 100%). */
+  obterRaids(): Promise<ChanceRaid[]>
+  /** `salvar_raids` (A): grava a chance das estrelas enviadas; vale no próximo início. */
+  salvarRaids(chances: ChanceRaid[]): Promise<string>
+  /** `obter_avisos_spawn`: categorias do Spawn Notification, ligadas ou não, e a cor do rótulo. */
+  obterAvisosSpawn(): Promise<CategoriaAviso[]>
+  /** `salvar_avisos_spawn` (A): liga, desliga e troca cores; vale no próximo início. */
+  salvarAvisosSpawn(categorias: CategoriaAviso[]): Promise<string>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */

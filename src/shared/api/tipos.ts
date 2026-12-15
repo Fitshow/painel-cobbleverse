@@ -430,3 +430,20 @@ export interface ConfigVigia {
   /** De 1 a 10 reinícios automáticos por hora; depois o painel desiste e avisa. */
   maximoPorHora: number
 }
+
+/** Chance de captura do chefe de raid de uma estrela (`servidor::raids::ChanceRaid`). */
+export interface ChanceRaid {
+  /** De 1 a 7. */
+  estrelas: number
+  /** De 0 a 100. */
+  porcentagem: number
+}
+
+/** Categoria do aviso de spawn (`servidor::avisos_spawn::CategoriaAviso`). */
+export interface CategoriaAviso {
+  /** shiny, legendary, mythical, ultra_beast, paradox, pseudo, alpha ou ultra_rare. */
+  id: string
+  ligada: boolean
+  /** Código de cor do Minecraft (`0`–`f`); `null` no Shiny (arco-íris fixo) e sem rótulo. */
+  cor: string | null
+}

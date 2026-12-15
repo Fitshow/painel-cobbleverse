@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 pub const VERSAO_ATUAL: u32 = 1;
 /// Memória que fica para o Windows e o painel, fora do Xmx.
 pub const RESERVA_SISTEMA_MB: u32 = 2048;
-pub const MEMORIA_MINIMA_MB: u32 = 1024;
+pub const MEMORIA_MINIMA_MB: u32 = 2048;
+/// Teto da memória do servidor, mesmo em PCs com muita RAM.
+pub const MEMORIA_MAXIMA_MB: u32 = 16384;
 /// Versão do Java exigida pelo servidor.
 pub const JAVA_EXIGIDO: u32 = 21;
 
@@ -143,14 +145,14 @@ pub fn validar(config: &Config, ram_total_mb: u32) -> Result<Config, String> {
     validar_java(Path::new(&config.java))?;
     let maximo = ram_total_mb
         .saturating_sub(RESERVA_SISTEMA_MB)
-        .max(MEMORIA_MINIMA_MB);
+        .clamp(MEMORIA_MINIMA_MB, MEMORIA_MAXIMA_MB);
     if !(MEMORIA_MINIMA_MB..=maximo).contains(&config.xmx_mb) {
         return Err(format!(
             "A memória máxima precisa ficar entre {MEMORIA_MINIMA_MB} e {maximo} MB neste PC."
         ));
     }
     if !(MEMORIA_MINIMA_MB..=config.xmx_mb).contains(&config.xms_mb) {
-        return Err("A memória inicial precisa ficar entre 1024 MB e a memória máxima.".into());
+        return Err("A memória inicial precisa ficar entre 2048 MB e a memória máxima.".into());
     }
     if config.porta_rcon < 1024 {
         return Err("A porta do RCON precisa ficar entre 1024 e 65535.".into());
@@ -437,11 +439,26 @@ mod testes {
             .is_err()
         );
         let pouca = Config {
-            xmx_mb: 1024,
-            xms_mb: 1024,
+            xmx_mb: 2048,
+            xms_mb: 2048,
             ..config.clone()
         };
         assert!(validar(&pouca, 2048).is_ok());
+        let muita = Config {
+            xmx_mb: MEMORIA_MAXIMA_MB,
+            ..config.clone()
+        };
+        assert!(validar(&muita, 65536).is_ok());
+        let demais = Config {
+            xmx_mb: MEMORIA_MAXIMA_MB + 1,
+            ..config.clone()
+        };
+        assert!(validar(&demais, 65536).is_err());
+        let pouco_xms = Config {
+            xms_mb: MEMORIA_MINIMA_MB - 1,
+            ..config.clone()
+        };
+        assert!(validar(&pouco_xms, 16384).is_err());
         assert!(
             validar(
                 &Config {
