@@ -303,7 +303,7 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
             {dados.historico.length === 0 ? (
               <p className="muted">Nenhuma ação ainda.</p>
             ) : (
-              dados.historico.slice(0, 4).map((a, i) => (
+              dados.historico.slice(0, 8).map((a, i) => (
                 <div className="kv" key={`${a.quando}-${i}`}>
                   <span className="inicio-acao" title={a.acao}>
                     {a.acao}

@@ -18,7 +18,7 @@
 
 .inicio-corpo {
   display: grid;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 26%);
   gap: inherit;
@@ -42,9 +42,10 @@
   flex: none;
 }
 
-/* Só ele cede quando falta altura; uma linha por ação, com a hora alinhada. */
+/* Ocupa a altura que sobra e é o único que cede quando falta; uma linha por ação, com a hora
+   alinhada. */
 .inicio-lateral > .inicio-historico {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   overflow: auto;
 }
 
