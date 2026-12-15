@@ -116,6 +116,18 @@ As tarefas (reiniciar, backup, mensagem no chat ou comando) ficam em `painel/age
 
 A URL do webhook é um segredo: fica só no Gerenciador de Credenciais do Windows (crate `keyring`, serviço `br.dev.cobbleverse.painel`), nunca em arquivo, log, histórico ou resposta ao front. `definir_webhook_discord` (A) só aceita `https://discord.com/api/webhooks/<id>/<token>` ou `discordapp.com` (sem porta, usuário, consulta, fragmento ou outro caminho) e `null` apaga; `status_discord` (V) diz só se está configurado e quais avisos vão. Os avisos (ligou, desligou, travou), escolhidos em `painel/discord.json` (`salvar_avisos_discord`, A), saem das mudanças de estado do servidor e vão por uma fila numa thread: no máximo 5 envios por minuto e 20 esperando; um envio que falha é perdido, sem travar a fila. `testar_discord` (O) manda a mensagem de teste na hora e conta no mesmo limite. O envio é um POST HTTPS (crate `ureq`, com o TLS do sistema) com tempo limite de 10 s, sem seguir redirecionamentos, e com `allowed_mentions` vazio, para nenhum texto virar @everyone. Os erros só citam o status HTTP. Avisos de spawn raro não foram feitos: o mod Spawn Notification manda os avisos direto ao chat e não escreve nada no log do servidor.
 
+### Reinício após travamento e notificações (`servidor::vigia` e `comandos::vigia`)
+
+O servidor "travou" quando o processo iniciado pelo painel sai sem `stop` (estado `Travou`). Uma thread do vigia recebe as mudanças de estado por um canal (o `Emissor` roda com o lock do `Gerenciador` preso, então reiniciar dali travaria) e, 10 s depois do travamento, inicia de novo pelo mesmo caminho do `iniciar_servidor`. Cabem 3 reinícios automáticos por hora; no 4º travamento o servidor fica desligado. O reinício é cancelado se alguém mexer no servidor durante a espera. Cada tentativa e a desistência vão para o histórico como `reinicio_automatico`. As notificações do Windows saem do Rust (`tauri-plugin-notification`), sem permissão nova para o webview, e avisam:
+
+- que o servidor travou (vai reiniciar, ou desistiu);
+- que voltou a ficar online depois de um reinício automático;
+- que o reinício nem conseguiu iniciar;
+- que um backup do Textile falhou (no máximo um aviso a cada 10 min);
+- que o disco do servidor tem menos de 10 GB livres (conferido a cada 10 min; volta a avisar só depois de passar de 12 GB).
+
+Não há comando novo: o vigia não recebe nada do front.
+
 ### Log ao vivo (`servidor::log`, `servidor::log_vivo` e `comandos::log`)
 
 Quando o painel iniciou o servidor, as linhas vêm da saída do processo; senão, uma thread acompanha `logs/latest.log` a cada 250 ms (volta ao começo quando o arquivo é recriado ou fica menor; bytes inválidos em UTF-8 viram `�`). Cada linha passa por `log::classificar`: tira códigos de cor `§x`, sequências ANSI, caracteres de controle e invisíveis, corta em 4096 caracteres e classifica em `info`, `warn`, `error`, `chat`, `entrada`, `saida` ou `spawn`. HTML fica como texto. As últimas 5 mil linhas ficam guardadas (`linhas_recentes`) e vão ao front em lotes a cada 200 ms no evento `log://linhas`.

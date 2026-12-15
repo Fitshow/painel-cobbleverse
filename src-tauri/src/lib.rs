@@ -40,6 +40,7 @@ fn niveis_acoes() -> Result<BTreeMap<&'static str, Nivel>, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             if let Some(pastas) = comandos::config::localizar_pastas() {
                 servidor::historico::iniciar(&pastas.dados());
@@ -74,6 +75,7 @@ pub fn run() {
             comandos::bandeja::criar(app.handle(), estado_inicial)?;
             app.manage(comandos::agenda::iniciar(app.handle()));
             app.manage(comandos::discord::iniciar(app.handle()));
+            app.manage(comandos::vigia::iniciar(app.handle(), &log));
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
             if cfg!(debug_assertions) {

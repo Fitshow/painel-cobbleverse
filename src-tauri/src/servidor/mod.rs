@@ -32,6 +32,7 @@ pub mod resumo;
 pub mod spark;
 pub mod textile;
 pub mod validacao;
+pub mod vigia;
 
 #[cfg(test)]
 pub mod maliciosas;

@@ -25,3 +25,4 @@ pub mod servidor;
 pub mod sistema;
 pub mod spark;
 pub mod teleporte_itens;
+pub mod vigia;
