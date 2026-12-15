@@ -2,6 +2,7 @@
 
 pub mod agenda;
 pub mod amigos;
+pub mod avisos_spawn;
 pub mod backups;
 pub mod bandeja;
 pub mod bluemap;
@@ -24,6 +25,7 @@ pub mod novo_mod;
 pub mod pastas;
 pub mod processo;
 pub mod propriedades;
+pub mod raids;
 pub mod rcon;
 pub mod rede;
 pub mod regras;

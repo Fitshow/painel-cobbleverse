@@ -2,6 +2,7 @@
 
 pub mod agenda;
 pub mod amigos;
+pub mod avisos_spawn;
 pub mod backups;
 pub mod bandeja;
 pub mod bluemap;
@@ -20,6 +21,7 @@ pub mod metricas;
 pub mod mods;
 pub mod mundo;
 pub mod propriedades;
+pub mod raids;
 pub mod rede;
 pub mod regras;
 pub mod servidor;

@@ -152,7 +152,11 @@ pub fn run() {
             comandos::discord::testar_discord,
             comandos::vigia::obter_config_vigia,
             comandos::vigia::salvar_config_vigia,
-            comandos::mundo::resetar_mundo
+            comandos::mundo::resetar_mundo,
+            comandos::raids::obter_raids,
+            comandos::raids::salvar_raids,
+            comandos::avisos_spawn::obter_avisos_spawn,
+            comandos::avisos_spawn::salvar_avisos_spawn
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

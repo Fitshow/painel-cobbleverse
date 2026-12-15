@@ -77,6 +77,10 @@ describe('escolherBackend', () => {
       backend.salvarConfigVigia({ reiniciar: true, maximoPorHora: 3 }),
     ).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.resetarMundo('world', { tipo: 'manter' })).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.obterRaids()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.salvarRaids([])).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.obterAvisosSpawn()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.salvarAvisosSpawn([])).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.adicionarMod('/x/a.jar', false)).rejects.toBeInstanceOf(ErroApi)
     await expect(

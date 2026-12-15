@@ -22,6 +22,8 @@ import type {
   AvisosDiscord,
   StatusDiscord,
   ConfigVigia,
+  ChanceRaid,
+  CategoriaAviso,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -137,6 +139,11 @@ export function criarBackendTauri(): Backend {
     obterConfigVigia: () => chamar<ConfigVigia>('obter_config_vigia', {}),
     salvarConfigVigia: (config: ConfigVigia) =>
       chamar<ConfigVigia>('salvar_config_vigia', { config }),
+    obterRaids: () => chamar<ChanceRaid[]>('obter_raids', {}),
+    salvarRaids: (chances: ChanceRaid[]) => chamar<string>('salvar_raids', { chances }),
+    obterAvisosSpawn: () => chamar<CategoriaAviso[]>('obter_avisos_spawn', {}),
+    salvarAvisosSpawn: (categorias: CategoriaAviso[]) =>
+      chamar<string>('salvar_avisos_spawn', { categorias }),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     adicionarMod: (caminho: string, substituir: boolean) =>

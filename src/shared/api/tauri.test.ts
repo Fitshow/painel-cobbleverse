@@ -221,6 +221,20 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('salvar_config_vigia', { config })
   })
 
+  it('lê e salva raids e avisos de spawn', async () => {
+    vi.mocked(invoke).mockResolvedValue([])
+    await backend.obterRaids()
+    expect(invoke).toHaveBeenLastCalledWith('obter_raids', {})
+    const chances = [{ estrelas: 1, porcentagem: 90 }]
+    await backend.salvarRaids(chances)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_raids', { chances })
+    await backend.obterAvisosSpawn()
+    expect(invoke).toHaveBeenLastCalledWith('obter_avisos_spawn', {})
+    const categorias = [{ id: 'shiny', ligada: false, cor: null }]
+    await backend.salvarAvisosSpawn(categorias)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_avisos_spawn', { categorias })
+  })
+
   it('reseta o mundo mandando o nome digitado e a seed', async () => {
     vi.mocked(invoke).mockResolvedValue({
       mundoAntigo: 'world_antigo_x',

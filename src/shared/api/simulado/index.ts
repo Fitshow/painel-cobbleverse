@@ -41,6 +41,7 @@ import {
   resumoExemplo,
 } from './dados'
 import { criarAgendaSimulada } from './agenda'
+import { criarJogoSimulado } from './jogo'
 import { criarDiscordSimulado } from './discord'
 import { criarMundoSimulado } from './mundo'
 
@@ -91,7 +92,8 @@ function interpretar(linha: string): EventoLog | null {
 /** Memória do PC no modo simulado (16 GB), para limitar o Xmx como o Rust faz. */
 const RAM_SIMULADA_MB = 16384
 const RESERVA_SISTEMA_MB = 2048
-const MEMORIA_MINIMA_MB = 1024
+const MEMORIA_MINIMA_MB = 2048
+const MEMORIA_MAXIMA_MB = 16384
 
 /** Caminho absoluto que não é só a raiz (`D:\\x`, `/x`). */
 const ABSOLUTO = /^(?:[a-z]:[\\/]|\/)./i
@@ -103,7 +105,10 @@ function javaValido(java: string): boolean {
 
 /** Mesmas regras de `servidor::config::validar` no Rust (sem tocar no disco). */
 function validarConfig(config: ConfigPainel): ConfigPainel {
-  const maximo = RAM_SIMULADA_MB - RESERVA_SISTEMA_MB
+  const maximo = Math.min(
+    Math.max(RAM_SIMULADA_MB - RESERVA_SISTEMA_MB, MEMORIA_MINIMA_MB),
+    MEMORIA_MAXIMA_MB,
+  )
   const inteiro = (n: unknown) => typeof n === 'number' && Number.isInteger(n)
   if (!ABSOLUTO.test(config.pastaServidor)) {
     throw new ErroApi('backend', 'Escolha uma pasta do servidor que exista.')
@@ -118,7 +123,7 @@ function validarConfig(config: ConfigPainel): ConfigPainel {
   if (!inteiro(config.xmsMb) || config.xmsMb < MEMORIA_MINIMA_MB || config.xmsMb > config.xmxMb) {
     throw new ErroApi(
       'backend',
-      'A memória inicial precisa ficar entre 1024 MB e a memória máxima.',
+      'A memória inicial precisa ficar entre 2048 MB e a memória máxima.',
     )
   }
   if (!inteiro(config.portaRcon) || config.portaRcon < 1024 || config.portaRcon > 65535) {
@@ -652,6 +657,7 @@ export function criarBackendSimulado(): BackendSimulado {
       mudar('online')
     },
     ...agenda,
+    ...criarJogoSimulado(),
     ...criarDiscordSimulado(),
     ...criarMundoSimulado(() => estado === 'desligado' || estado === 'travou'),
     escolherAoFechar: async (escolha) => {

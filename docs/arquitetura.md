@@ -94,7 +94,7 @@ No build de desenvolvimento, `PAINEL_PASTA_BASE` (do ambiente ou do `.env.local`
 
 ### Configuração do painel (`servidor::config` e `comandos::config`)
 
-A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `versao`) fica em `painel/config.json`, fora do repositório e da pasta do servidor. `obter_config` lê o arquivo; se ele não existir, usa a pasta `servidor` ao lado do executável e um Java 21 baixado pelo app do Modrinth; se estiver corrompido, guarda o estragado como `config.json.corrompido` e usa o padrão; versão antiga é migrada. `salvar_config` valida no Rust (pasta absoluta que existe e não é a raiz do disco, `java.exe` existente, Xms ≤ Xmx ≤ RAM do PC − 2 GB, porta do RCON entre 1024 e 65535) e grava de forma atômica. `testar_config` confere o `.jar` do servidor e roda `java -version` direto, sem shell.
+A configuração (`pastaServidor`, `java`, `xmsMb`, `xmxMb`, `portaRcon` e `versao`) fica em `painel/config.json`, fora do repositório e da pasta do servidor. `obter_config` lê o arquivo; se ele não existir, usa a pasta `servidor` ao lado do executável e um Java 21 baixado pelo app do Modrinth; se estiver corrompido, guarda o estragado como `config.json.corrompido` e usa o padrão; versão antiga é migrada. `salvar_config` valida no Rust (pasta absoluta que existe e não é a raiz do disco, `java.exe` existente, memória de 2 a 16 GB, com 2 GB ≤ Xms ≤ Xmx ≤ RAM do PC − 2 GB (e nunca acima de 16 GB), porta do RCON entre 1024 e 65535) e grava de forma atômica. `testar_config` confere o `.jar` do servidor e roda `java -version` direto, sem shell.
 
 ### Níveis de ação (`seguranca::nivel`)
 
@@ -181,6 +181,14 @@ A pasta de backups é a do Textile Backup: `path` (Textile 3) ou `backupDirector
 ### server.properties (`servidor::propriedades` e `comandos::propriedades`)
 
 `salvar_propriedades` (A) grava só as chaves de `EDITAVEIS`, cada uma com sua validação: `difficulty` e `gamemode` (listas), `pvp` e `enable-command-block` (`true`/`false`), `max-players` (1 a 100), `view-distance` e `simulation-distance` (2 a 32) e `motd` (até 150 caracteres). Qualquer outra chave (como `enable-rcon`, `rcon.password`, `server-port` ou `level-name`) e qualquer valor com quebra de linha ou caractere de controle recusam a gravação inteira. A pasta vem da configuração do painel, não do front. A gravação troca só a linha das chaves que mudaram, mantém comentários, ordem e `\r\n`, acrescenta no fim as que faltam e escreve o valor só com ASCII (`\\`, `\:`, `\=` e `\uXXXX`, que o Minecraft lê de volta), sempre com `gravar_com_copia`. A resposta lista as chaves alteradas e as que só valem depois de reiniciar: com o servidor desligado nenhuma; com ele ligado pelo painel, dificuldade e modo padrão são aplicados na hora (`difficulty`, `defaultgamemode`) e o resto espera o reinício; ligado fora do painel, tudo espera.
+
+### Raids (`servidor::raids` e `comandos::raids`)
+
+`obter_raids` (V) lê a chance de captura dos chefes de raid em `config/cobblemonraiddens/tier_one.json5` … `tier_seven.json5` (uma estrela por arquivo; os que faltarem ficam de fora). O valor é a chave `"catch_rate"`, de 0 a 1, no começo de uma linha (comentários `//` não contam); a tela recebe a porcentagem inteira. `salvar_raids` (A) aceita de 1 a 7 estrelas, sem repetir, com porcentagem de 0 a 100, confere tudo antes de gravar e troca só o número dessa linha (comentários, tabulação e as outras chaves ficam como estão), com cópia em `backups/painel/`. Vale no próximo início do servidor.
+
+### Avisos de spawn (`servidor::avisos_spawn` e `comandos::avisos_spawn`)
+
+`obter_avisos_spawn` (V) devolve as categorias conhecidas do Spawn Notification (`shiny`, `legendary`, `mythical`, `ultra_beast`, `paradox`, `pseudo`, `alpha` e `ultra_rare`), cada uma ligada ou não, e a cor do rótulo. Uma categoria está desligada quando `disabledSituations` do `config/spawn_notification.json` tem `"spawn_notification:<categoria>/*"`. A cor é o código `§0`–`§f` do `message` do rótulo no datapack `Servidor-Avisos-Spawn.zip` (`segment/label/<categoria>.json`, e `segment/alpha.json` para Alfa); o Shiny é um arco-íris fixo e não tem cor editável, e `ultra_rare` não tem rótulo. `salvar_avisos_spawn` (A) só aceita categorias conhecidas, sem repetir, e cor só onde há rótulo. Troca só a lista `disabledSituations` no texto do JSON (a ordem e o formato do resto não mudam, e o resultado é conferido) e, no zip, só o código da cor, copiando as outras entradas sem recompactar; os dois arquivos ganham cópia em `backups/painel/`, e se a gravação do JSON falhar o datapack volta. Vale no próximo início do servidor.
 
 ### Game rules (`servidor::regras` e `comandos::regras`)
 
