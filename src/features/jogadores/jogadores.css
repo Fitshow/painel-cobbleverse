@@ -21,8 +21,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  flex: 1 1 auto;
+  /* Do tamanho da lista; se não couber na janela, encolhe e rola por dentro. */
+  flex: 0 1 auto;
   min-height: 0;
+}
+
+.jogadores-online > .tabela {
+  flex: 0 1 auto;
 }
 
 .jogadores-online {

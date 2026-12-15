@@ -2,9 +2,12 @@ import type { LinhaLog } from '@/shared/api'
 
 import {
   estaNoFim,
+  estimarAltura,
+  faixaPorPosicao,
   filtrarLinhas,
   LINHAS_ANTES_DO_ERRO,
   partesDestaque,
+  posicoesDasLinhas,
   trechoDoErro,
 } from './logVisao'
 
@@ -74,5 +77,26 @@ describe('visão do log', () => {
     expect(estaNoFim(9700, 10000, 300)).toBe(true)
     expect(estaNoFim(9680, 10000, 300)).toBe(true)
     expect(estaNoFim(5000, 10000, 300)).toBe(false)
+  })
+})
+
+describe('linhas com quebra de texto', () => {
+  it('estima a altura pelas letras que cabem na largura', () => {
+    expect(estimarAltura('abc', 10, 20, 22)).toBe(22)
+    expect(estimarAltura('', 10, 20, 22)).toBe(22)
+    expect(estimarAltura('a'.repeat(25), 10, 20, 22)).toBe(62)
+    // Antes de medir a caixa, conta como uma linha só.
+    expect(estimarAltura('a'.repeat(25), 0, 20, 22)).toBe(22)
+    expect(estimarAltura('a'.repeat(25), -5, 20, 22)).toBe(22)
+  })
+
+  it('soma as alturas e acha as linhas que aparecem', () => {
+    expect(posicoesDasLinhas([22, 62, 22])).toEqual([0, 22, 84, 106])
+    const posicoes = posicoesDasLinhas(Array.from({ length: 100 }, (_, i) => (i === 50 ? 500 : 20)))
+    expect(faixaPorPosicao(posicoes, 0, 100)).toEqual({ inicio: 0, fim: 16 })
+    // Dentro da linha alta: ela continua desenhada.
+    expect(faixaPorPosicao(posicoes, 1200, 100)).toEqual({ inicio: 40, fim: 61 })
+    expect(faixaPorPosicao(posicoes, 99_999, 100).fim).toBe(100)
+    expect(faixaPorPosicao([0], 0, 100)).toEqual({ inicio: 0, fim: 0 })
   })
 })

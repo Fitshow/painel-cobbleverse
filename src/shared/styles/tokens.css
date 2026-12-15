@@ -119,6 +119,11 @@
   --switch-height: 20px;
   --switch-thumb: 14px;
   --row-height: 44px;
+  --control-height-compact: 32px;
+  --control-height-sm-compact: 26px;
+  --row-height-compact: 36px;
+  --metric-size-compact: 22px;
+  --metric-line-compact: 26px;
   --modal-width: 440px;
   --modal-width-lg: 640px;
   --sidebar-width-collapsed: 68px;

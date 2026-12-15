@@ -48,7 +48,7 @@ export function Pagina() {
     [],
   )
   return (
-    <>
+    <div className="console-pagina tela-compacta">
       <VisualizadorLog linhas={linhas} />
       <CampoComando
         enviar={enviar}
@@ -58,6 +58,6 @@ export function Pagina() {
         }
       />
       <ComandosUteis />
-    </>
+    </div>
   )
 }

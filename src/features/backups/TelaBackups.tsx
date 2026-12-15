@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Backup, ConfigTextile, EspacoBackups, ProgressoRestauracao } from '@/shared/api'
 import {
@@ -9,6 +9,8 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  formatarNumero,
+  LineChart,
   LoadingState,
   ProgressBar,
   Select,
@@ -17,13 +19,20 @@ import {
 } from '@/shared/ui'
 
 import {
+  backupMaisRecente,
   formatarQuando,
   formatarTamanho,
+  haQuantoTempo,
   INTERVALOS,
+  lerVisao,
   nomeDoBackup,
+  numerarBackups,
   opcoesManter,
   ROTULO_ORIGEM,
+  salvarVisao,
+  serieDeTamanhos,
   TOM_ORIGEM,
+  VISOES,
 } from './formato'
 import { ModalApagar, ModalFazerBackup, ModalRestaurar } from './ModaisBackup'
 
@@ -51,6 +60,8 @@ export interface TelaBackupsProps {
   aoRestaurar: (arquivo: string) => Promise<void>
   aoSalvarTextile: (config: ConfigTextile) => Promise<void>
   aoTentarDeNovo?: () => void
+  /** Largura fixa do gráfico (nos testes). */
+  larguraGrafico?: number
 }
 
 type Aberto =
@@ -59,12 +70,58 @@ type Aberto =
   | { tipo: 'restaurar'; backup: Backup }
   | null
 
-function Espaco({ espaco }: { espaco: EspacoBackups }) {
+function Indicador({
+  rotulo,
+  valor,
+  className,
+  children,
+}: {
+  rotulo: string
+  valor: string
+  className?: string
+  children?: ReactNode
+}) {
+  return (
+    <div className="card kpi" role="group" aria-label={rotulo}>
+      <span className="caption muted">{rotulo}</span>
+      <span className={['metric', className].filter(Boolean).join(' ')}>{valor}</span>
+      {children}
+    </div>
+  )
+}
+
+function Indicadores({ dados, agora }: { dados: DadosBackups; agora: Date }) {
+  const { backups, espaco, textile } = dados
+  const ultimo = backupMaisRecente(backups)
   const { livreBytes: livre, totalBytes: total } = espaco
   const usadoDisco = livre !== null && total ? total - livre : null
   return (
-    <Card titulo="Espaço em disco">
-      <div className="backups-cartao">
+    <div className="backups-kpis">
+      <Indicador
+        rotulo="Último backup"
+        valor={ultimo ? haQuantoTempo(ultimo.criadoEm, agora) : '—'}
+      >
+        <span className="caption subtle">
+          {ultimo
+            ? `${formatarQuando(ultimo.criadoEm, agora)} · ${ROTULO_ORIGEM[ultimo.origem]}`
+            : 'Nenhum ainda'}
+        </span>
+      </Indicador>
+      <Indicador rotulo="Quantidade" valor={String(backups.length)}>
+        <span className="caption subtle">O Textile mantém até {textile.manter}</span>
+      </Indicador>
+      <Indicador rotulo="Usado pelos backups" valor={formatarTamanho(espaco.usadoBytes)}>
+        {total ? (
+          <span className="caption subtle">
+            {formatarNumero((espaco.usadoBytes / total) * 100)}% do disco
+          </span>
+        ) : null}
+      </Indicador>
+      <Indicador
+        rotulo="Livre no disco"
+        valor={formatarTamanho(livre)}
+        className={espaco.poucoEspaco ? 'kpi-danger' : undefined}
+      >
         <ProgressBar
           rotulo="Disco do servidor"
           valor={usadoDisco}
@@ -72,22 +129,70 @@ function Espaco({ espaco }: { espaco: EspacoBackups }) {
           textoValor={`${formatarTamanho(usadoDisco)} usados de ${formatarTamanho(total)}`}
           tom={espaco.poucoEspaco ? 'danger' : 'brand'}
         />
-        <div className="kv">
-          <span>Livre no disco</span>
-          <span className="body-strong">{formatarTamanho(livre)}</span>
-        </div>
-        <div className="kv">
-          <span>Usado pelos backups</span>
-          <span className="body-strong">{formatarTamanho(espaco.usadoBytes)}</span>
-        </div>
-        {espaco.poucoEspaco ? (
-          <p className="caption backups-alerta" role="alert">
-            Menos de 10 GB livres: apague backups antigos ou libere espaço no disco.
-          </p>
-        ) : (
-          <p className="caption subtle">Alerta quando o disco tiver menos de 10 GB livres.</p>
+        {espaco.poucoEspaco && (
+          <span className="caption backups-alerta" role="alert">
+            Menos de 10 GB livres: apague backups antigos.
+          </span>
         )}
-      </div>
+      </Indicador>
+    </div>
+  )
+}
+
+function Tamanhos({ backups, largura }: { backups: readonly Backup[]; largura?: number }) {
+  const [visao, setVisao] = useState(lerVisao)
+  const { pontos, numeros, descrever, unidade, marcas, casas, diferencaBytes } = serieDeTamanhos(
+    backups,
+    visao,
+  )
+  const emDiferenca = visao === 'diferenca'
+
+  function trocar(valor: string) {
+    const nova = VISOES.find((v) => v.valor === valor)?.valor
+    if (!nova) return
+    setVisao(nova)
+    salvarVisao(nova)
+  }
+
+  if (pontos.length < 2) {
+    return (
+      <Card titulo="Tamanho dos backups" className="backups-tamanhos">
+        <p className="small muted">O gráfico aparece a partir do segundo backup.</p>
+      </Card>
+    )
+  }
+  return (
+    <Card
+      titulo="Tamanho dos backups"
+      acoes={
+        <Select
+          aria-label="Visão do gráfico"
+          opcoes={VISOES}
+          value={visao}
+          onChange={(e) => trocar(e.target.value)}
+        />
+      }
+      className="backups-tamanhos"
+    >
+      <p className="caption subtle">
+        {emDiferenca
+          ? `Em ${unidade}, comparado ao backup anterior`
+          : `Em ${unidade} · varia ${formatarTamanho(diferencaBytes)}`}
+      </p>
+      <LineChart
+        titulo={emDiferenca ? 'Diferença para o backup anterior' : 'Tamanho dos backups'}
+        unidade={unidade}
+        serie={pontos}
+        dominioY={[marcas[0], marcas[marcas.length - 1]]}
+        marcasY={marcas}
+        referenciaY={emDiferenca ? 0 : undefined}
+        itens={numeros}
+        formatarInstante={descrever}
+        formatarValor={(n) => `${emDiferenca && n > 0 ? '+' : ''}${formatarNumero(n, casas)}`}
+        comPontos
+        preencher
+        largura={largura}
+      />
     </Card>
   )
 }
@@ -113,7 +218,19 @@ function Textile({
   }
 
   return (
-    <Card titulo="Textile Backup">
+    <Card
+      titulo="Textile Backup"
+      acoes={
+        <Button
+          tamanho="sm"
+          carregando={salvando}
+          motivoDesabilitado={salvando || mudou ? null : 'Nada mudou.'}
+          onClick={salvar}
+        >
+          Salvar configuração
+        </Button>
+      }
+    >
       <div className="backups-cartao">
         <div className="backups-campos">
           <Field rotulo="Intervalo entre backups">
@@ -150,15 +267,6 @@ function Textile({
             aoMudar={(ligado) => setConfig((c) => ({ ...c, pularSemJogadores: ligado }))}
           />
         </div>
-        <div>
-          <Button
-            carregando={salvando}
-            motivoDesabilitado={salvando || mudou ? null : 'Nada mudou.'}
-            onClick={salvar}
-          >
-            Salvar configuração
-          </Button>
-        </div>
       </div>
     </Card>
   )
@@ -175,11 +283,19 @@ function Lista({
   servidorDesligado: boolean
   aoAbrir: (aberto: Aberto) => void
 }) {
+  const numeros = numerarBackups(dados.backups)
   const colunas: readonly Coluna<Backup>[] = [
+    {
+      id: 'numero',
+      titulo: 'Nº',
+      largura: 'var(--backups-numero)',
+      valor: (b) => numeros.get(b.arquivo) ?? 0,
+      celula: (b) => <span className="muted">{numeros.get(b.arquivo)}</span>,
+    },
     {
       id: 'quando',
       titulo: 'Data e hora',
-      largura: '8rem',
+      largura: 'var(--backups-quando)',
       valor: (b) => b.criadoEm,
       celula: (b) => <span className="body-strong">{formatarQuando(b.criadoEm, agora)}</span>,
       ordenavel: true,
@@ -188,12 +304,16 @@ function Lista({
       id: 'nome',
       titulo: 'Nome',
       valor: (b) => nomeDoBackup(b),
-      celula: (b) => <span className="muted">{nomeDoBackup(b)}</span>,
+      celula: (b) => (
+        <span className="muted" title={nomeDoBackup(b)}>
+          {nomeDoBackup(b)}
+        </span>
+      ),
     },
     {
       id: 'origem',
       titulo: 'Origem',
-      largura: '8rem',
+      largura: 'var(--backups-origem)',
       valor: (b) => ROTULO_ORIGEM[b.origem],
       celula: (b) => (
         <Badge tom={TOM_ORIGEM[b.origem]} semPonto>
@@ -204,7 +324,7 @@ function Lista({
     {
       id: 'tamanho',
       titulo: 'Tamanho',
-      largura: '6rem',
+      largura: 'var(--backups-tamanho)',
       valor: (b) => b.tamanhoBytes,
       celula: (b) => <span className="muted">{formatarTamanho(b.tamanhoBytes)}</span>,
       ordenavel: true,
@@ -212,7 +332,7 @@ function Lista({
     {
       id: 'acoes',
       titulo: 'Ações',
-      largura: '12.75rem',
+      largura: 'var(--backups-acoes)',
       alinhar: 'fim',
       valor: () => '',
       celula: (b) => (
@@ -279,12 +399,13 @@ export function TelaBackups({
   aoRestaurar,
   aoSalvarTextile,
   aoTentarDeNovo,
+  larguraGrafico,
 }: TelaBackupsProps) {
   const [aberto, setAberto] = useState<Aberto>(null)
   const fechar = () => setAberto(null)
 
   return (
-    <div className="backups">
+    <div className="backups tela-compacta tela-arejada">
       <div className="backups-barra">
         <Button variante="ghost" onClick={aoAbrirPasta}>
           Abrir pasta
@@ -305,6 +426,7 @@ export function TelaBackups({
           aoTentarDeNovo={aoTentarDeNovo}
         />
       )}
+      {situacao.tipo === 'pronto' && <Indicadores dados={situacao.dados} agora={agora} />}
       {situacao.tipo === 'pronto' && (
         <div className="backups-conteudo">
           <Lista
@@ -314,7 +436,7 @@ export function TelaBackups({
             aoAbrir={setAberto}
           />
           <div className="backups-lateral">
-            <Espaco espaco={situacao.dados.espaco} />
+            <Tamanhos backups={situacao.dados.backups} largura={larguraGrafico} />
             <Textile
               key={JSON.stringify(situacao.dados.textile)}
               inicial={situacao.dados.textile}

@@ -24,8 +24,23 @@ export interface LineChartProps {
   marcadores?: readonly MarcadorGrafico[]
   /** Domínio do eixo Y; sem ele, o Recharts escolhe pelos dados. */
   dominioY?: [number, number]
+  /** Valores marcados no eixo Y; sem eles, o Recharts escolhe. A largura do eixo acompanha o texto. */
+  marcasY?: readonly number[]
+  /** Linha de referência na horizontal (ex.: o zero de uma diferença). */
+  referenciaY?: number
   formatarValor?: (valor: number) => string
+  /** Texto do instante no eixo, na dica e na tabela (padrão: só a hora). */
+  formatarInstante?: (instante: number) => string
+  /**
+   * Números do eixo X, quando ele conta itens em vez de tempo: o `instante` de cada ponto é o número
+   * do item, e `formatarInstante` diz o que ele é na dica e na tabela.
+   */
+  itens?: readonly number[]
+  /** Mostra cada ponto: para poucos dados, espaçados no tempo. */
+  comPontos?: boolean
   altura?: number
+  /** Ocupa a altura que sobra no cartão, em vez de `altura`. */
+  preencher?: boolean
   /** Largura fixa (nos testes); sem ela, o gráfico ocupa a largura do bloco. */
   largura?: number
 }
@@ -35,10 +50,17 @@ interface DicaProps {
   payload?: readonly { payload?: PontoGrafico }[]
   unidade?: string
   formatarValor: (valor: number) => string
+  formatarInstante?: (instante: number) => string
 }
 
 /** Dica do gráfico: valor e hora, sempre como texto. */
-export function DicaGrafico({ active, payload, unidade, formatarValor }: DicaProps) {
+export function DicaGrafico({
+  active,
+  payload,
+  unidade,
+  formatarValor,
+  formatarInstante = horaDoInstante,
+}: DicaProps) {
   const ponto = active ? payload?.[0]?.payload : undefined
   if (!ponto) return null
   const valor =
@@ -48,7 +70,7 @@ export function DicaGrafico({ active, payload, unidade, formatarValor }: DicaPro
   return (
     <div className="grafico-dica" role="status">
       <span className="body-strong">{valor}</span>
-      <span className="caption muted">{horaDoInstante(ponto.instante)}</span>
+      <span className="caption muted">{formatarInstante(ponto.instante)}</span>
     </div>
   )
 }
@@ -61,8 +83,14 @@ export function LineChart({
   faixas = [],
   marcadores = [],
   dominioY,
+  marcasY,
+  referenciaY,
   formatarValor = formatarNumero,
+  formatarInstante = horaDoInstante,
+  itens,
+  comPontos = false,
   altura = 240,
+  preencher = false,
   largura,
 }: LineChartProps) {
   const idTitulo = useId()
@@ -88,18 +116,23 @@ export function LineChart({
       <XAxis
         dataKey="instante"
         type="number"
-        scale="time"
-        domain={['dataMin', 'dataMax']}
-        tickFormatter={horaDoInstante}
+        scale={itens ? 'linear' : 'time'}
+        ticks={itens}
+        domain={itens?.length ? [itens[0], itens[itens.length - 1]] : ['dataMin', 'dataMax']}
+        tickFormatter={itens ? String : formatarInstante}
         className="grafico-eixo"
-        minTickGap={48}
+        minTickGap={itens ? 8 : 48}
       />
       <YAxis
         domain={dominioY ?? ['auto', 'auto']}
+        ticks={marcasY}
         tickFormatter={(v: number) => formatarValor(v)}
         className="grafico-eixo"
-        width={48}
+        width={marcasY ? 'auto' : 48}
       />
+      {referenciaY !== undefined && (
+        <ReferenceLine y={referenciaY} className="grafico-referencia" />
+      )}
       {marcadores.map((m) => (
         <ReferenceLine
           key={`${m.instante}-${m.rotulo}`}
@@ -114,7 +147,13 @@ export function LineChart({
         />
       ))}
       <Tooltip
-        content={<DicaGrafico unidade={unidade} formatarValor={formatarValor} />}
+        content={
+          <DicaGrafico
+            unidade={unidade}
+            formatarValor={formatarValor}
+            formatarInstante={formatarInstante}
+          />
+        }
         cursor={{ className: 'grafico-cursor' }}
         isAnimationActive={false}
       />
@@ -122,7 +161,7 @@ export function LineChart({
         dataKey="valor"
         className="grafico-linha"
         type="monotone"
-        dot={false}
+        dot={comPontos ? { r: 3, className: 'grafico-ponto' } : false}
         activeDot={{ r: 4, className: 'grafico-ponto' }}
         strokeWidth={2}
         connectNulls={false}
@@ -132,11 +171,14 @@ export function LineChart({
   )
 
   return (
-    <figure className="grafico" aria-labelledby={idTitulo}>
+    <figure
+      className={preencher ? 'grafico grafico-preencher' : 'grafico'}
+      aria-labelledby={idTitulo}
+    >
       <figcaption id={idTitulo} className="visually-hidden">
         {titulo}
       </figcaption>
-      <div className="grafico-area" style={{ height: altura }}>
+      <div className="grafico-area" style={preencher ? undefined : { height: altura }}>
         {largura ? (
           grafico
         ) : (
@@ -151,14 +193,14 @@ export function LineChart({
           <caption className="visually-hidden">{titulo}</caption>
           <thead>
             <tr>
-              <th scope="col">Hora</th>
+              <th scope="col">{itens ? 'Item' : 'Hora'}</th>
               <th scope="col">{unidade ? `Valor (${unidade})` : 'Valor'}</th>
             </tr>
           </thead>
           <tbody>
             {serie.map((p) => (
               <tr key={p.instante}>
-                <td>{horaDoInstante(p.instante)}</td>
+                <td>{formatarInstante(p.instante)}</td>
                 <td>{p.valor === null ? '—' : formatarValor(p.valor)}</td>
               </tr>
             ))}
@@ -168,7 +210,7 @@ export function LineChart({
           <ul className="grafico-eventos">
             {marcadores.map((m) => (
               <li key={`${m.instante}-${m.rotulo}`} className="small">
-                {horaDoInstante(m.instante)} · {m.rotulo}
+                {formatarInstante(m.instante)} · {m.rotulo}
               </li>
             ))}
           </ul>

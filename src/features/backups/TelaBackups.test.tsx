@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import type { Backup } from '@/shared/api'
@@ -57,6 +57,7 @@ function montar(props: Partial<TelaBackupsProps> = {}) {
         servidorDesligado
         backupEmAndamento={false}
         progressoRestauracao={null}
+        larguraGrafico={400}
         {...acoes}
         {...props}
       />
@@ -114,7 +115,65 @@ describe('TelaBackups', () => {
     expect(screen.getByText('Nenhum backup ainda')).toBeInTheDocument()
   })
 
-  it('espaço em disco e o alerta abaixo de 10 GB', () => {
+  it('indicadores: último backup, quantidade e espaço', () => {
+    montar()
+    const ultimo = screen.getByRole('group', { name: 'Último backup' })
+    expect(ultimo).toHaveTextContent('há 2 h')
+    expect(ultimo).toHaveTextContent('Hoje, 18:00 · Automático')
+    expect(screen.getByRole('group', { name: 'Quantidade' })).toHaveTextContent(
+      '3O Textile mantém até 12',
+    )
+    expect(screen.getByRole('group', { name: 'Usado pelos backups' })).toHaveTextContent(
+      '2,1% do disco',
+    )
+  })
+
+  it('gráfico do tamanho: precisa de dois backups e deixa de fora os de antes de reset', () => {
+    montar()
+    const grafico = screen.getByRole('figure', { name: 'Tamanho dos backups' })
+    const linhas = within(grafico).getAllByRole('row', { hidden: true }).slice(1)
+    expect(linhas.map((l) => l.textContent)).toEqual([
+      'Backup 2 · 10/12 16:121,5',
+      'Backup 3 · 11/12 18:001,6',
+    ])
+  })
+
+  it('troca a visão do gráfico e lembra a escolha', async () => {
+    localStorage.clear()
+    const usuario = userEvent.setup()
+    montar()
+    const visao = screen.getByRole('combobox', { name: 'Visão do gráfico' })
+    expect(visao).toHaveValue('ajustado')
+    await usuario.selectOptions(visao, 'Diferença')
+    const grafico = screen.getByRole('figure', { name: 'Diferença para o backup anterior' })
+    expect(within(grafico).getAllByRole('row', { hidden: true })[2]).toHaveTextContent(/\+10/)
+    expect(screen.getByText('Em MB, comparado ao backup anterior')).toBeInTheDocument()
+    expect(grafico.querySelector('.grafico-referencia')).not.toBeNull()
+    await usuario.selectOptions(visao, 'Do zero')
+    expect(screen.getByRole('figure', { name: 'Tamanho dos backups' })).toBeInTheDocument()
+    cleanup()
+    montar()
+    expect(screen.getByRole('combobox', { name: 'Visão do gráfico' })).toHaveValue('zero')
+    localStorage.clear()
+  })
+
+  it('a lista numera os backups, com o mais novo em cima', () => {
+    montar()
+    const tabela = screen.getByRole('table', { name: 'Backups salvos' })
+    const numeros = within(tabela)
+      .getAllByRole('row')
+      .slice(1)
+      .map((l) => within(l).getAllByRole('cell')[0].textContent)
+    expect(numeros).toEqual(['3', '2', '1'])
+  })
+
+  it('gráfico com um backup só explica quando aparece', () => {
+    montar({ situacao: { tipo: 'pronto', dados: { ...dados, backups: [backups[0]] } } })
+    expect(screen.getByText('O gráfico aparece a partir do segundo backup.')).toBeInTheDocument()
+    expect(screen.queryByRole('figure')).toBeNull()
+  })
+
+  it('espaço em disco sem alerta quando há folga', () => {
     montar()
     expect(screen.getByRole('progressbar', { name: 'Disco do servidor' })).toHaveAttribute(
       'aria-valuetext',
@@ -122,9 +181,7 @@ describe('TelaBackups', () => {
     )
     expect(screen.getByText('412 GB')).toBeInTheDocument()
     expect(screen.getByText('18,4 GB')).toBeInTheDocument()
-    expect(
-      screen.getByText('Alerta quando o disco tiver menos de 10 GB livres.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('pouco espaço mostra o alerta; disco não medido fica sem dados', () => {

@@ -64,7 +64,7 @@ function Graficos({ dados, largura }: { dados: DadosDesempenho; largura?: number
     ? [0, Math.ceil(memoriaMaxGb)]
     : undefined
   return (
-    <>
+    <div className="desempenho-graficos">
       <Card
         titulo="TPS"
         acoes={
@@ -80,6 +80,7 @@ function Graficos({ dados, largura }: { dados: DadosDesempenho; largura?: number
           dominioY={DOMINIO_TPS}
           marcadores={marcadores}
           largura={largura}
+          preencher
         />
       </Card>
       <Card
@@ -97,6 +98,7 @@ function Graficos({ dados, largura }: { dados: DadosDesempenho; largura?: number
           dominioY={dominioMemoria}
           marcadores={marcadores}
           largura={largura}
+          preencher
         />
       </Card>
       <Card
@@ -111,9 +113,10 @@ function Graficos({ dados, largura }: { dados: DadosDesempenho; largura?: number
           formatarValor={inteiro}
           marcadores={marcadores}
           largura={largura}
+          preencher
         />
       </Card>
-    </>
+    </div>
   )
 }
 
@@ -166,7 +169,7 @@ export function TelaDesempenho({
   larguraGraficos,
 }: TelaDesempenhoProps) {
   return (
-    <div className="desempenho">
+    <div className="desempenho tela-compacta">
       <div className="desempenho-barra">
         <div className="desempenho-periodos" role="group" aria-label="Período dos gráficos">
           {PERIODOS.map((p) => (
@@ -206,10 +209,10 @@ export function TelaDesempenho({
         />
       )}
       {situacao.tipo === 'pronto' && (
-        <>
+        <div className="desempenho-corpo">
           <Indicadores dados={situacao.dados} />
           <Graficos dados={situacao.dados} largura={larguraGraficos} />
-        </>
+        </div>
       )}
     </div>
   )
