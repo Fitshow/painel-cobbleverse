@@ -587,6 +587,7 @@ export function criarBackendSimulado(): BackendSimulado {
         comando,
       }
     },
+    abrirBlueMap: async () => {},
     statusBlueMap: async () => ({
       respondendo: ligado(),
       mapas: ligado() ? ['world', 'world_the_nether', 'world_the_end'] : [],

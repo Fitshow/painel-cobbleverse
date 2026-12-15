@@ -8,6 +8,7 @@ use tauri::{AppHandle, State};
 
 use crate::comandos::config::{arquivo, obter_em};
 use crate::comandos::console::enviar_com;
+use crate::comandos::sistema;
 use crate::seguranca::nivel;
 use crate::servidor::bluemap::{self, Renderizacao, StatusBlueMap, endereco, ler_renderizacao};
 use crate::servidor::comando::Comando;
@@ -59,6 +60,13 @@ pub async fn status_bluemap(
     })
     .await
     .unwrap_or_else(|_| Err("Não foi possível consultar o BlueMap.".into()))
+}
+
+/// Abre o BlueMap local (`http://127.0.0.1:8100`) no navegador. O endereço é fixo no Rust.
+#[tauri::command]
+pub fn abrir_bluemap() -> Result<(), String> {
+    nivel::exigir("abrir_bluemap")?;
+    sistema::abrir(endereco("127.0.0.1").as_ref())
 }
 
 #[cfg(test)]

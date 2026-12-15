@@ -1,0 +1,117 @@
+/* Grade 2×2 que ocupa a altura que sobra; a zona de perigo fica embaixo. */
+.mundo-grade {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: inherit;
+}
+
+.mundo-bloco {
+  min-width: 0;
+}
+
+.mundo-bloco > p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.mundo-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.mundo-largo {
+  grid-column: 1 / -1;
+}
+
+.mundo-area {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mundo-progresso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mundo-progresso-texto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mundo-resultado {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.mundo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mundo-acoes legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.mundo-ledger {
+  max-height: 10rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.mundo-ledger li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mundo-perigo {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-color: var(--danger);
+}
+
+.mundo-perigo-texto {
+  display: flex;
+  flex: 1 1 30rem;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mundo-perigo-texto .heading {
+  margin: 0;
+  color: var(--danger);
+}
+
+.mundo-perigo-texto p {
+  margin: 0;
+}
+
+@media (max-width: 60rem) {
+  .mundo-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
