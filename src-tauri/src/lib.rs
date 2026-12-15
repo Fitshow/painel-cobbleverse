@@ -69,7 +69,9 @@ pub fn run() {
             let ouvir_chunky = Arc::clone(&chunky);
             log.ao_receber(move |linha| ouvir_chunky.ver_linha(linha));
             app.manage(chunky);
+            let estado_inicial = gerenciador.estado();
             app.manage(gerenciador);
+            comandos::bandeja::criar(app.handle(), estado_inicial)?;
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
             if cfg!(debug_assertions) {
@@ -81,6 +83,7 @@ pub fn run() {
             }
             Ok(())
         })
+        .on_window_event(comandos::bandeja::ao_evento_da_janela)
         .invoke_handler(tauri::generate_handler![
             ler_propriedades,
             validar_comando,
@@ -132,7 +135,9 @@ pub fn run() {
             comandos::mods::listar_pacotes,
             comandos::mods::alternar_pacote,
             comandos::mods::adicionar_mod,
-            comandos::amigos::acesso_amigos
+            comandos::amigos::acesso_amigos,
+            comandos::bandeja::escolher_ao_fechar,
+            comandos::bandeja::sair_do_painel
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Painel COBBLEVERSE");

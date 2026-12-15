@@ -31,6 +31,8 @@ export interface TopbarProps {
   aoIniciar?: Acao
   aoReiniciar?: Acao
   aoParar?: Acao
+  /** Muda a cada "Parar servidor" da bandeja: abre a confirmação de Parar. */
+  pedidoParar?: number
 }
 
 /** Até a ligação com o backend (Fase 1), os botões ficam desabilitados com este motivo. */
@@ -71,12 +73,14 @@ export function Topbar({
   aoIniciar,
   aoReiniciar,
   aoParar,
+  pedidoParar = 0,
 }: TopbarProps) {
   const estado = estadoValido(estadoBruto)
   const { tema, alternar } = useTema()
   const [confirmar, setConfirmar] = useState<'reiniciar' | 'parar' | null>(null)
   const [iniciando, setIniciando] = useState(false)
   const emAndamento = useRef(false)
+  const [pedidoVisto, setPedidoVisto] = useState(pedidoParar)
 
   const rodando = estado === 'online' || estado === 'iniciando'
   const motivos = BOTOES_POR_ESTADO[estado]
@@ -84,6 +88,12 @@ export function Topbar({
   const tomTps = tomPorFaixa(numeroTps, FAIXAS_TPS)
   const online = jogadores?.online ?? 0
   const temaDestino = tema === 'dark' ? 'claro' : 'escuro'
+
+  // Pedido da bandeja: abre a mesma confirmação do botão Parar, se Parar for possível agora.
+  if (pedidoParar !== pedidoVisto) {
+    setPedidoVisto(pedidoParar)
+    if (!motivos.parar && aoParar) setConfirmar('parar')
+  }
 
   async function iniciar() {
     if (!aoIniciar || emAndamento.current) return

@@ -10,6 +10,7 @@ import type {
   ConfigTextile,
   DestinoTeleporte,
   EnderecosRede,
+  EscolhaFechar,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -73,6 +74,10 @@ export interface Backend {
   /** `buscar_ledger` (O): por área (raio até 100) ou jogador, nas últimas 1 a 720 horas. */
   /** `listar_pacotes`: mods e datapacks, ligados e desligados, com origem. */
   listarPacotes(): Promise<Pacote[]>
+  /** `escolher_ao_fechar` (O): resposta do X da janela (bandeja ou sair), salva com `lembrar`. */
+  escolherAoFechar(escolha: EscolhaFechar, lembrar: boolean): Promise<void>
+  /** `sair_do_painel` (A): sai; com `pararServidor`, para o servidor antes (até 60 s). */
+  sairDoPainel(pararServidor: boolean): Promise<void>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */

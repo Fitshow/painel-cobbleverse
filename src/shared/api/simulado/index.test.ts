@@ -813,3 +813,24 @@ describe('adicionar mod no modo simulado', () => {
     await expect(backend.adicionarMod('/tmp/novo.jar', false)).rejects.toThrow('Desligue')
   })
 })
+
+describe('bandeja no modo simulado', () => {
+  it('só aceita bandeja ou sair no X da janela', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.escolherAoFechar('bandeja', true)).resolves.toBeUndefined()
+    await expect(backend.escolherAoFechar('sair', false)).resolves.toBeUndefined()
+    for (const ruim of ['', 'Bandeja', 'parar', ...maliciosas('comandos')]) {
+      await expect(backend.escolherAoFechar(ruim as 'sair', true)).rejects.toBeInstanceOf(ErroApi)
+    }
+  })
+
+  it('sair só para o servidor quando pedido', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    await backend.sairDoPainel(false)
+    expect((await backend.estadoServidor()).estado).toBe('online')
+    await backend.sairDoPainel(true)
+    expect((await backend.estadoServidor()).estado).toBe('desligado')
+    await expect(backend.sairDoPainel(true)).resolves.toBeUndefined()
+  })
+})

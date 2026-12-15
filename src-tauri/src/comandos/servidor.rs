@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::comandos::config::{arquivo, obter_em, ram_total_mb};
 use crate::comandos::historico::registrar;
@@ -32,6 +32,7 @@ pub struct Emissor {
 impl Ouvinte for Emissor {
     fn estado(&self, estado: Estado) {
         let _ = self.app.emit("servidor://estado", estado);
+        crate::comandos::bandeja::atualizar(&self.app, estado);
     }
 
     fn linha(&self, linha: &str) {
@@ -105,8 +106,19 @@ pub fn iniciar_servidor(
     gerenciador: State<'_, Arc<Gerenciador>>,
 ) -> Result<(), String> {
     nivel::exigir("iniciar_servidor")?;
+    iniciar_registrando(&app, &gerenciador)
+}
+
+/// Iniciar pela bandeja: o mesmo caminho do comando, com o mesmo registro no histórico.
+pub fn iniciar_e_registrar(app: &AppHandle) -> Result<(), String> {
+    nivel::exigir("iniciar_servidor")?;
+    let gerenciador = app.state::<Arc<Gerenciador>>();
+    iniciar_registrando(app, &gerenciador)
+}
+
+fn iniciar_registrando(app: &AppHandle, gerenciador: &Arc<Gerenciador>) -> Result<(), String> {
     let resultado =
-        arquivo(&app).and_then(|a| iniciar_com(&gerenciador, &obter_em(&a), ram_total_mb()));
+        arquivo(app).and_then(|a| iniciar_com(gerenciador, &obter_em(&a), ram_total_mb()));
     registrar("iniciar_servidor", &resultado, "");
     resultado
 }
