@@ -1,0 +1,167 @@
+/*
+ * ConfiguraÃ§Ãµes cabe na janela: duas colunas de cartÃµes; as game rules levam a altura que sobra
+ * na coluna da esquerda e rolam por dentro.
+ */
+.config-barra {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.config-barra-acoes {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.config-pendentes {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+}
+
+.config-grade {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: inherit;
+  min-height: 0;
+}
+
+.config-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+  min-height: 0;
+}
+
+.config-bloco {
+  flex: none;
+  min-width: 0;
+}
+
+/* Na direita, os cartões dividem a altura que sobra, com o conteúdo no meio (como no artboard). */
+.config-coluna-direita > .config-bloco {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.config-linha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.config-linha .field,
+.config-raids .field {
+  gap: var(--space-1);
+}
+
+.config-linha-jogo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+}
+
+.config-linha-caminhos {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+/* Game rules: a lista ocupa o resto da coluna e rola. */
+.config-regras {
+  flex: 1 1 0;
+  min-height: 6.5rem;
+  overflow: hidden;
+}
+
+.config-lista-regras {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.config-regra {
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.config-regra-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-regra-numero {
+  flex: none;
+  width: 6rem;
+}
+
+.config-regra-numero .input {
+  text-align: right;
+}
+
+.config-regras .btn {
+  align-self: flex-start;
+}
+
+.config-raids {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.config-raid label,
+.config-raid .input {
+  text-align: center;
+}
+
+.config-raid .input {
+  padding-inline: var(--space-1);
+}
+
+/*
+ * Avisos: duas colunas de interruptor, nome e cor. A coluna dos nomes tem a largura do mais longo;
+ * sÃ³ a lista de cor encolhe.
+ */
+.config-avisos {
+  display: grid;
+  grid-template-columns: repeat(2, auto max-content minmax(4.5rem, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.config-avisos > :nth-child(6n + 3) {
+  margin-right: var(--space-2);
+}
+
+.config-ok {
+  color: var(--success);
+}
+
+.config-falha {
+  color: var(--danger);
+}
+
+/* Janela estreita: uma coluna, e a tela rola. */
+@media (max-width: 60rem) {
+  .config-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .config-regras {
+    flex: none;
+    max-height: 24rem;
+  }
+}

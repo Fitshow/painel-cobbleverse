@@ -1,5 +1,6 @@
-import { ConfiguracaoServidor } from './ConfiguracaoServidor'
+import { TelaConfiguracoes } from './TelaConfiguracoes'
+import { useConfiguracoes } from './useConfiguracoes'
 
 export function Pagina() {
-  return <ConfiguracaoServidor />
+  return <TelaConfiguracoes {...useConfiguracoes()} />
 }

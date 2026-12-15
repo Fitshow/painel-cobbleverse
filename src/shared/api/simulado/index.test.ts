@@ -142,6 +142,11 @@ describe('configuração do painel no modo simulado', () => {
       versaoJava: 21,
       problemas: [],
     })
+    await expect(backend.limitesMemoria()).resolves.toEqual({
+      ramTotalMb: 16384,
+      minimoMb: 2048,
+      maximoMb: 14336,
+    })
     const ruim = await backend.testarConfig({ ...valida, pastaServidor: '', java: 'calc.exe' })
     expect(ruim).toMatchObject({ pastaOk: false, jarServidor: null, versaoJava: null })
     expect(ruim.problemas).toHaveLength(2)

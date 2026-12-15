@@ -1,4 +1,5 @@
-//! Comandos da configuração do painel: `obter_config`, `salvar_config` e `testar_config`.
+//! Comandos da configuração do painel: `obter_config`, `salvar_config`, `testar_config` e
+//! `limites_memoria`.
 
 use std::path::{Path, PathBuf};
 
@@ -6,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
-use crate::servidor::config::{self, Config, Deteccao, ResultadoTeste};
+use crate::servidor::config::{self, Config, Deteccao, LimitesMemoria, ResultadoTeste};
 use crate::servidor::pastas::Pastas;
 
 /// Pastas do app, a partir de onde está o executável. No build de desenvolvimento, a variável
@@ -51,6 +52,13 @@ pub fn salvar_config(app: AppHandle, config: Config) -> Result<Config, String> {
     let resultado = arquivo(&app).and_then(|a| salvar_em(&a, &config, ram_total_mb()));
     registrar("salvar_config", &resultado, "");
     resultado
+}
+
+/// Limites da memória neste PC (mínimo, máximo e RAM total), para a tela Configurações.
+#[tauri::command]
+pub fn limites_memoria() -> Result<LimitesMemoria, String> {
+    nivel::exigir("limites_memoria")?;
+    Ok(config::limites_memoria(ram_total_mb()))
 }
 
 /// Confere a pasta (com o .jar do servidor) e o Java (`java -version` responde 21).

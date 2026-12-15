@@ -136,6 +136,30 @@ fn migrar(mut config: Config) -> Config {
     config
 }
 
+/// Limites da memória do servidor neste PC, para a tela Configurações.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LimitesMemoria {
+    pub ram_total_mb: u32,
+    pub minimo_mb: u32,
+    pub maximo_mb: u32,
+}
+
+/// O Xmx vai de 2 GB até a RAM do PC menos 2 GB, sem passar de 16 GB.
+pub fn limites_memoria(ram_total_mb: u32) -> LimitesMemoria {
+    LimitesMemoria {
+        ram_total_mb,
+        minimo_mb: MEMORIA_MINIMA_MB,
+        maximo_mb: maximo_xmx(ram_total_mb),
+    }
+}
+
+fn maximo_xmx(ram_total_mb: u32) -> u32 {
+    ram_total_mb
+        .saturating_sub(RESERVA_SISTEMA_MB)
+        .clamp(MEMORIA_MINIMA_MB, MEMORIA_MAXIMA_MB)
+}
+
 /// Confere a configuração antes de salvar. `ram_total_mb` é a memória do PC.
 pub fn validar(config: &Config, ram_total_mb: u32) -> Result<Config, String> {
     if config.versao > VERSAO_ATUAL {
@@ -143,9 +167,7 @@ pub fn validar(config: &Config, ram_total_mb: u32) -> Result<Config, String> {
     }
     validar_pasta(Path::new(&config.pasta_servidor))?;
     validar_java(Path::new(&config.java))?;
-    let maximo = ram_total_mb
-        .saturating_sub(RESERVA_SISTEMA_MB)
-        .clamp(MEMORIA_MINIMA_MB, MEMORIA_MAXIMA_MB);
+    let maximo = maximo_xmx(ram_total_mb);
     if !(MEMORIA_MINIMA_MB..=maximo).contains(&config.xmx_mb) {
         return Err(format!(
             "A memória máxima precisa ficar entre {MEMORIA_MINIMA_MB} e {maximo} MB neste PC."
@@ -271,6 +293,25 @@ pub fn versao_java(saida: &str) -> Option<u32> {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn limites_da_memoria_conforme_a_ram() {
+        assert_eq!(
+            limites_memoria(32_768),
+            LimitesMemoria {
+                ram_total_mb: 32_768,
+                minimo_mb: 2048,
+                maximo_mb: 16_384
+            }
+        );
+        assert_eq!(limites_memoria(8192).maximo_mb, 6144);
+        assert_eq!(limites_memoria(1024).maximo_mb, 2048);
+        assert_eq!(limites_memoria(0).maximo_mb, MEMORIA_MINIMA_MB);
+        assert_eq!(
+            serde_json::to_value(limites_memoria(8192)).unwrap(),
+            serde_json::json!({"ramTotalMb": 8192, "minimoMb": 2048, "maximoMb": 6144})
+        );
+    }
 
     struct Temp(PathBuf);
 

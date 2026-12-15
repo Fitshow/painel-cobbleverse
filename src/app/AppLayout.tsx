@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
+import type { ContextoServidor } from '@/shared/servidor'
 import { PerguntasDaBandeja } from './PerguntasDaBandeja'
 import { rotaPorCaminho, tituloDaJanela } from './rotas'
 import { Sidebar } from './Sidebar'
@@ -52,7 +53,7 @@ export function AppLayout() {
               <p className="muted">{rota.descricao}</p>
             </header>
           )}
-          <Outlet />
+          <Outlet context={{ reiniciar: servidor.reiniciar } satisfies ContextoServidor} />
         </main>
         <PerguntasDaBandeja aoPedirParar={pedirParar} />
       </div>

@@ -23,6 +23,7 @@ describe('escolherBackend', () => {
     const config = await (await escolherBackend({ tauri: false, dev: true })).obterConfig()
     await expect(backend.salvarConfig(config)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.testarConfig(config)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.limitesMemoria()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.niveisAcoes()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.iniciarServidor()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.pararServidor()).rejects.toBeInstanceOf(ErroApi)

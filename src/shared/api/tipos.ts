@@ -326,6 +326,13 @@ export interface ConfigPainel {
   portaRcon: number
 }
 
+/** Limites da memória do servidor neste PC (`servidor::config::LimitesMemoria` no Rust). */
+export interface LimitesMemoria {
+  ramTotalMb: number
+  minimoMb: number
+  maximoMb: number
+}
+
 /** Resultado de `testar_config` (`servidor::config::ResultadoTeste` no Rust). */
 export interface ResultadoTesteConfig {
   pastaOk: boolean

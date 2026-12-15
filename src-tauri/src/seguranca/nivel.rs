@@ -27,6 +27,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("obter_config", Nivel::V),
     ("salvar_config", Nivel::A),
     ("testar_config", Nivel::V),
+    ("limites_memoria", Nivel::V),
     ("niveis_acoes", Nivel::V),
     ("iniciar_servidor", Nivel::O),
     ("parar_servidor", Nivel::A),

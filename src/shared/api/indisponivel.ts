@@ -14,6 +14,7 @@ export function criarBackendIndisponivel(): Backend {
     obterConfig: falhar,
     salvarConfig: falhar,
     testarConfig: falhar,
+    limitesMemoria: falhar,
     niveisAcoes: falhar,
     iniciarServidor: falhar,
     pararServidor: falhar,

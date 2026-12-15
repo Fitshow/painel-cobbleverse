@@ -70,11 +70,9 @@ describe('rotas', () => {
     },
   )
 
-  it('carrega o conteúdo de cada tela (Configurações tem a leitura do server.properties)', async () => {
+  it('carrega o conteúdo de cada tela (Configurações com os blocos do artboard)', async () => {
     abrir('/configuracoes')
-    expect(
-      await screen.findByRole('heading', { name: 'Configuração do servidor' }, ESPERA),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Game rules' }, ESPERA)).toBeInTheDocument()
   })
 
   it('mostra o aviso de tela em construção nas telas vazias', async () => {
