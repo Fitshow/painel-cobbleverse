@@ -111,7 +111,7 @@ jobs:
         run: cargo llvm-cov report --html --output-dir target/cobertura
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: cobertura-rust
           path: src-tauri/target/cobertura/html
