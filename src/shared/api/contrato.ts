@@ -39,6 +39,8 @@ import type {
   ResultadoLocalizar,
   ResultadoPropriedades,
   ResultadoRestauracao,
+  NovaSeed,
+  ResultadoReset,
   ResultadoTesteConfig,
   ResumoInicio,
   SerieMetricas,
@@ -193,6 +195,11 @@ export interface Backend {
   salvarConfigTextile(config: ConfigTextile): Promise<string>
   /** `restaurar_backup` (A): só com o servidor desligado; progresso em `backup://restauracao`. */
   restaurarBackup(arquivo: string): Promise<ResultadoRestauracao>
+  /**
+   * `resetar_mundo` (A): `confirmacao` é o nome do mundo digitado; só com o servidor desligado.
+   * O mundo é renomeado para `<mundo>_antigo_<data>`, nunca apagado.
+   */
+  resetarMundo(confirmacao: string, seed: NovaSeed): Promise<ResultadoReset>
   /** Troca o título da janela nativa do app. */
   definirTituloJanela(titulo: string): Promise<void>
   /** Assina um evento emitido pelo backend. */

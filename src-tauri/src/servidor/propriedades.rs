@@ -196,6 +196,14 @@ pub fn aplicar(
     for (chave, valor) in mudancas {
         validadas.insert(chave.as_str(), validar(chave, valor)?);
     }
+    Ok(substituir(conteudo, &validadas))
+}
+
+/// Troca (ou acrescenta) as chaves já validadas, mantendo o resto do arquivo como está.
+pub(crate) fn substituir(
+    conteudo: &str,
+    validadas: &BTreeMap<&str, String>,
+) -> (String, Vec<String>) {
     let quebra = if conteudo.contains("\r\n") {
         "\r\n"
     } else {
@@ -220,7 +228,7 @@ pub fn aplicar(
             format!("{chave}={}", escapar(novo))
         })
         .collect();
-    for (chave, novo) in &validadas {
+    for (chave, novo) in validadas {
         if !vistas.iter().any(|v| v == chave) {
             alteradas.push((*chave).to_string());
             linhas.push(format!("{chave}={}", escapar(novo)));
@@ -231,7 +239,7 @@ pub fn aplicar(
         saida.push_str(quebra);
     }
     alteradas.sort();
-    Ok((saida, alteradas))
+    (saida, alteradas)
 }
 
 /// Comando que aplica a chave com o servidor ligado, se houver.

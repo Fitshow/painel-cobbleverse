@@ -59,6 +59,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("obter_config_textile", Nivel::V),
     ("salvar_config_textile", Nivel::A),
     ("restaurar_backup", Nivel::A),
+    ("resetar_mundo", Nivel::A),
     ("salvar_propriedades", Nivel::A),
     ("listar_game_rules", Nivel::V),
     ("salvar_game_rules", Nivel::A),
@@ -135,6 +136,7 @@ mod testes {
     const COMANDOS_AGENDA: &str = include_str!("../comandos/agenda.rs");
     const COMANDOS_DISCORD: &str = include_str!("../comandos/discord.rs");
     const COMANDOS_VIGIA: &str = include_str!("../comandos/vigia.rs");
+    const COMANDOS_MUNDO: &str = include_str!("../comandos/mundo.rs");
 
     fn fontes() -> String {
         [
@@ -164,6 +166,7 @@ mod testes {
             COMANDOS_AGENDA,
             COMANDOS_DISCORD,
             COMANDOS_VIGIA,
+            COMANDOS_MUNDO,
         ]
         .concat()
     }

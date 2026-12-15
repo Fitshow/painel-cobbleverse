@@ -221,6 +221,16 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('salvar_config_vigia', { config })
   })
 
+  it('reseta o mundo mandando o nome digitado e a seed', async () => {
+    vi.mocked(invoke).mockResolvedValue({
+      mundoAntigo: 'world_antigo_x',
+      monumentosGuardados: true,
+    })
+    const seed = { tipo: 'definir', valor: '42' } as const
+    await backend.resetarMundo('world', seed)
+    expect(invoke).toHaveBeenLastCalledWith('resetar_mundo', { confirmacao: 'world', seed })
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()

@@ -27,6 +27,7 @@ pub mod propriedades;
 pub mod rcon;
 pub mod rede;
 pub mod regras;
+pub mod resetar;
 pub mod restaurar;
 pub mod resumo;
 pub mod spark;

@@ -42,6 +42,7 @@ import {
 } from './dados'
 import { criarAgendaSimulada } from './agenda'
 import { criarDiscordSimulado } from './discord'
+import { criarMundoSimulado } from './mundo'
 
 const TAMANHO_MAXIMO_COMANDO = 256
 
@@ -652,6 +653,7 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     ...agenda,
     ...criarDiscordSimulado(),
+    ...criarMundoSimulado(() => estado === 'desligado' || estado === 'travou'),
     escolherAoFechar: async (escolha) => {
       if (escolha !== 'bandeja' && escolha !== 'sair') {
         throw new ErroApi('backend', 'Escolha inválida para o fechar da janela.')
