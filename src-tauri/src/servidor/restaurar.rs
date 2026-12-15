@@ -6,8 +6,9 @@
 //!    e precisa ter o `level.dat` do mundo.
 //! 2. Extrai numa pasta nova ao lado do mundo (`<mundo>_restaurando_<data>`), conferindo que cada
 //!    arquivo não passa do tamanho declarado.
-//! 3. Só então renomeia o mundo atual para `<mundo>_antes_restaurar_<data>` e põe a pasta nova no
-//!    lugar. Se algo falhar, a pasta nova é apagada e o mundo atual continua onde estava.
+//! 3. Só então guarda o mundo atual em
+//!    `backups/mundos-antigos/antes-de-restaurar/<mundo>_antes_restaurar_<data>` e põe a pasta
+//!    nova no lugar. Se algo falhar, a pasta nova é apagada e o mundo atual continua onde estava.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, Write};
@@ -18,7 +19,7 @@ use serde::Serialize;
 use zip::ZipArchive;
 
 use crate::seguranca::caminho::resolver_dentro;
-use crate::servidor::copia::carimbo;
+use crate::servidor::copia::{TipoMundoAntigo, carimbo, destino_mundo_antigo};
 
 /// Soma máxima dos tamanhos descompactados.
 pub const LIMITE_TOTAL_BYTES: u64 = 64 * 1024 * 1024 * 1024;
@@ -258,8 +259,12 @@ pub fn restaurar(
     extrair(&mut leitor, &plano, &temporario, progresso).map_err(desfazer)?;
 
     let anterior = if caminho_mundo.symlink_metadata().is_ok() {
-        let nome = format!("{mundo}_antes_restaurar_{marca}");
-        let destino = resolver_dentro(base, &nome).map_err(desfazer)?;
+        let (nome, destino) = destino_mundo_antigo(
+            base,
+            TipoMundoAntigo::AntesDeRestaurar,
+            &format!("{mundo}_antes_restaurar_{marca}"),
+        )
+        .map_err(desfazer)?;
         fs::rename(&caminho_mundo, &destino).map_err(|_| {
             desfazer(
                 "Não foi possível guardar o mundo atual (algum programa está com ele aberto?)."
@@ -358,7 +363,9 @@ mod testes {
         .unwrap();
         let anterior = r.mundo_anterior.unwrap();
         assert!(
-            anterior.starts_with("world_antes_restaurar_2026-"),
+            anterior.starts_with(
+                "backups/mundos-antigos/antes-de-restaurar/world_antes_restaurar_2026-"
+            ),
             "{anterior}"
         );
         assert_eq!(t.ler("world/level.dat"), "novo");
