@@ -196,6 +196,22 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('execucoes_agenda', { limite: 20 })
   })
 
+  it('chama os comandos do webhook do Discord', async () => {
+    vi.mocked(invoke).mockResolvedValue({ configurado: false, avisos: {} })
+    await backend.statusDiscord()
+    expect(invoke).toHaveBeenLastCalledWith('status_discord', {})
+    const url = 'https://discord.com/api/webhooks/1/TokenFalso'
+    await backend.definirWebhookDiscord(url)
+    expect(invoke).toHaveBeenLastCalledWith('definir_webhook_discord', { url })
+    await backend.definirWebhookDiscord(null)
+    expect(invoke).toHaveBeenLastCalledWith('definir_webhook_discord', { url: null })
+    const avisos = { ligou: true, desligou: false, travou: true }
+    await backend.salvarAvisosDiscord(avisos)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_avisos_discord', { avisos })
+    await backend.testarDiscord()
+    expect(invoke).toHaveBeenLastCalledWith('testar_discord', {})
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()

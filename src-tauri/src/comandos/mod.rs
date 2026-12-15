@@ -9,6 +9,7 @@ pub mod catalogo;
 pub mod chunky;
 pub mod config;
 pub mod console;
+pub mod discord;
 pub mod historico;
 pub mod inicio;
 pub mod jogadores;

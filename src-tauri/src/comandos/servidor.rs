@@ -33,6 +33,7 @@ impl Ouvinte for Emissor {
     fn estado(&self, estado: Estado) {
         let _ = self.app.emit("servidor://estado", estado);
         crate::comandos::bandeja::atualizar(&self.app, estado);
+        crate::comandos::discord::ao_mudar_estado(&self.app, estado);
     }
 
     fn linha(&self, linha: &str) {

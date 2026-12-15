@@ -6,15 +6,15 @@ Revisar a cada fase e na revisão de segurança da v1.0 (#77).
 
 ## Ativos
 
-| Ativo                                               | Onde fica                          | Por que importa                                                                              |
-| --------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| Mundo (`world/` e dimensões)                        | Pasta do servidor                  | Meses de jogo; perder ou corromper é o pior caso                                             |
-| Backups (`backups/`)                                | Pasta do servidor                  | Única volta atrás depois de um erro ou de um ataque                                          |
-| Configs (`server.properties`, `config/`, datapacks) | Pasta do servidor                  | Mudar errado quebra o servidor ou abre acesso (ex.: `online-mode`, `enable-rcon`)            |
-| Senha do RCON                                       | Só no `server.properties` (RNF-04) | Com ela, qualquer um na rede manda comandos como admin                                       |
-| URL do webhook do Discord                           | Configuração do painel (#72)       | Quem tem a URL posta em nome do servidor                                                     |
-| Lista de OPs, whitelist e banidos                   | Pasta do servidor                  | Define quem entra e quem manda no jogo                                                       |
-| O próprio PC                                        | —                                  | O painel roda com o usuário do Windows; um comando executado por engano roda com esse acesso |
+| Ativo                                               | Onde fica                                   | Por que importa                                                                              |
+| --------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Mundo (`world/` e dimensões)                        | Pasta do servidor                           | Meses de jogo; perder ou corromper é o pior caso                                             |
+| Backups (`backups/`)                                | Pasta do servidor                           | Única volta atrás depois de um erro ou de um ataque                                          |
+| Configs (`server.properties`, `config/`, datapacks) | Pasta do servidor                           | Mudar errado quebra o servidor ou abre acesso (ex.: `online-mode`, `enable-rcon`)            |
+| Senha do RCON                                       | Só no `server.properties` (RNF-04)          | Com ela, qualquer um na rede manda comandos como admin                                       |
+| URL do webhook do Discord                           | Gerenciador de Credenciais do Windows (#72) | Quem tem a URL posta em nome do servidor                                                     |
+| Lista de OPs, whitelist e banidos                   | Pasta do servidor                           | Define quem entra e quem manda no jogo                                                       |
+| O próprio PC                                        | —                                           | O painel roda com o usuário do Windows; um comando executado por engano roda com esse acesso |
 
 ## Entradas (por onde chegam dados)
 

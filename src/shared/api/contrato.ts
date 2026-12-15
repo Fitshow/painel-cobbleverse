@@ -12,6 +12,8 @@ import type {
   EnderecosRede,
   EscolhaFechar,
   ExecucaoTarefa,
+  AvisosDiscord,
+  StatusDiscord,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -89,6 +91,14 @@ export interface Backend {
   apagarTarefa(id: number): Promise<void>
   /** `execucoes_agenda`: últimas execuções (1 a 500), da mais nova para a mais antiga. */
   execucoesAgenda(limite: number): Promise<ExecucaoTarefa[]>
+  /** `status_discord`: se o webhook está configurado e quais avisos vão. Nunca a URL. */
+  statusDiscord(): Promise<StatusDiscord>
+  /** `definir_webhook_discord` (A): guarda a URL no Gerenciador de Credenciais; `null` apaga. */
+  definirWebhookDiscord(url: string | null): Promise<StatusDiscord>
+  /** `salvar_avisos_discord` (A). */
+  salvarAvisosDiscord(avisos: AvisosDiscord): Promise<StatusDiscord>
+  /** `testar_discord` (O): manda a mensagem de teste agora. */
+  testarDiscord(): Promise<void>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */

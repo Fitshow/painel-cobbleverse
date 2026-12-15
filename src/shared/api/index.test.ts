@@ -70,6 +70,8 @@ describe('escolherBackend', () => {
     await expect(backend.listarTarefas()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.apagarTarefa(1)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.execucoesAgenda(5)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.statusDiscord()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.testarDiscord()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.alternarPacote('mod', 'a.jar', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.adicionarMod('/x/a.jar', false)).rejects.toBeInstanceOf(ErroApi)
     await expect(

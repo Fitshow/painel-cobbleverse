@@ -399,3 +399,16 @@ export interface ExecucaoTarefa {
   resultado: ResultadoExecucao
   detalhe: string
 }
+
+/** Quais avisos vão para o Discord. */
+export interface AvisosDiscord {
+  ligou: boolean
+  desligou: boolean
+  travou: boolean
+}
+
+/** Situação do webhook do Discord. A URL nunca volta do backend. */
+export interface StatusDiscord {
+  configurado: boolean
+  avisos: AvisosDiscord
+}
