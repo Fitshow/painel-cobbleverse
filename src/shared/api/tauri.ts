@@ -17,6 +17,7 @@ import type {
   ConfigTextile,
   DestinoTeleporte,
   EnderecosRede,
+  EscolhaFechar,
   EspacoBackups,
   EstadoBackup,
   EstadoRelatorioSpark,
@@ -112,6 +113,9 @@ export function criarBackendTauri(): Backend {
     statusBlueMap: () => chamar<StatusBlueMap>('status_bluemap', {}),
     listarPacotes: () => chamar<Pacote[]>('listar_pacotes', {}),
     acessoAmigos: () => chamar<AcessoAmigos>('acesso_amigos', {}),
+    escolherAoFechar: (escolha: EscolhaFechar, lembrar: boolean) =>
+      chamar<void>('escolher_ao_fechar', { escolha, lembrar }),
+    sairDoPainel: (pararServidor: boolean) => chamar<void>('sair_do_painel', { pararServidor }),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
     adicionarMod: (caminho: string, substituir: boolean) =>

@@ -318,3 +318,12 @@ body {
   width: var(--icon-size);
   height: var(--icon-size);
 }
+
+/* Pergunta do X da janela (bandeja ou sair): interruptor com o texto ao lado. */
+.bandeja-lembrar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  cursor: pointer;
+}

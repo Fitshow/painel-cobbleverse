@@ -127,6 +127,26 @@ describe('Topbar', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('Parar da bandeja abre a mesma confirmação, sem parar sozinho', async () => {
+    const handlers = acoes()
+    const props = { estado: 'online' as const, ...handlers }
+    const { rerender } = render(<Topbar {...props} pedidoParar={0} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(<Topbar {...props} pedidoParar={1} />)
+    const dialogo = screen.getByRole('dialog', { name: 'Parar o servidor?' })
+    expect(handlers.aoParar).not.toHaveBeenCalled()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Parar' }))
+    expect(handlers.aoParar).toHaveBeenCalledTimes(1)
+  })
+
+  it('Parar da bandeja é ignorado se o servidor não pode parar agora', () => {
+    const handlers = acoes()
+    const props = { estado: 'desligado' as const, ...handlers }
+    const { rerender } = render(<Topbar {...props} pedidoParar={0} />)
+    rerender(<Topbar {...props} pedidoParar={1} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('segurança: Reiniciar só chama a ação depois da confirmação', async () => {
     const { aoReiniciar } = montar({ jogadores: { online: 1, maximo: 20 } })
     await userEvent.click(botao('Reiniciar'))

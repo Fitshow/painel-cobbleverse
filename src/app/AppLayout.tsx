@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
+import { PerguntasDaBandeja } from './PerguntasDaBandeja'
 import { rotaPorCaminho, tituloDaJanela } from './rotas'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
@@ -17,6 +18,8 @@ export function AppLayout() {
   const rota = rotaPorCaminho(pathname)
   const servidor = useServidor()
   useTelaCheia()
+  const [pedidoParar, setPedidoParar] = useState(0)
+  const pedirParar = useCallback(() => setPedidoParar((n) => n + 1), [])
 
   useEffect(() => {
     const titulo = tituloDaJanela(rota)
@@ -40,6 +43,7 @@ export function AppLayout() {
           aoIniciar={servidor.iniciar}
           aoReiniciar={servidor.reiniciar}
           aoParar={servidor.parar}
+          pedidoParar={pedidoParar}
         />
         <main className="app-conteudo">
           {rota && (
@@ -50,6 +54,7 @@ export function AppLayout() {
           )}
           <Outlet />
         </main>
+        <PerguntasDaBandeja aoPedirParar={pedirParar} />
       </div>
     </div>
   )

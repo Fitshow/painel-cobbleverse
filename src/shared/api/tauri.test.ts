@@ -162,6 +162,17 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenCalledWith('acesso_amigos', {})
   })
 
+  it('responde o X da janela e sai do painel', async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined)
+    await backend.escolherAoFechar('bandeja', true)
+    expect(invoke).toHaveBeenLastCalledWith('escolher_ao_fechar', {
+      escolha: 'bandeja',
+      lembrar: true,
+    })
+    await backend.sairDoPainel(false)
+    expect(invoke).toHaveBeenLastCalledWith('sair_do_painel', { pararServidor: false })
+  })
+
   it('lista e alterna mods e datapacks', async () => {
     vi.mocked(invoke).mockResolvedValue(undefined)
     await backend.listarPacotes()
