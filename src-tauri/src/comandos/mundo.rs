@@ -86,7 +86,10 @@ mod tests {
         let base = servidor("certo", 0);
         let g = Gerenciador::novo(Box::new(Mudo));
         let r = resetar_mundo_em(&base, &g, "Mundo1", &NovaSeed::Aleatoria).unwrap();
-        assert!(r.mundo_antigo.starts_with("Mundo1_antigo_"));
+        assert!(
+            r.mundo_antigo
+                .starts_with("backups/mundos-antigos/Mundo1_antigo_")
+        );
         assert!(!base.join("Mundo1").exists());
         assert!(base.join(&r.mundo_antigo).join("level.dat").is_file());
         fs::remove_dir_all(base).unwrap();

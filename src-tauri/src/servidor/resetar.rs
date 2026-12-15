@@ -2,8 +2,8 @@
 //!
 //! 1. Tudo é conferido antes de mexer em qualquer coisa: o nome do mundo, a seed nova e o
 //!    `server.properties` (lido e já com a seed trocada, ainda só na memória).
-//! 2. O mundo atual é renomeado para `<mundo>_antigo_<data>`. Ele inteiro continua no disco e
-//!    serve como backup: para voltar, basta renomear de novo.
+//! 2. O mundo atual vai para `backups/mundos-antigos/<mundo>_antigo_<data>`. Ele inteiro
+//!    continua no disco e serve como backup: para voltar, basta mover de volta.
 //! 3. Os dados do Legendary Monuments (`legendary-monuments-data/`, fora do mundo) são copiados
 //!    para dentro do mundo antigo, em `_legendary-monuments-data/`. O original fica onde está.
 //! 4. Se a seed mudou, o `server.properties` é gravado (com cópia de segurança).
@@ -19,7 +19,7 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 
 use crate::seguranca::caminho::resolver_dentro;
-use crate::servidor::copia::{carimbo, gravar_com_copia};
+use crate::servidor::copia::{carimbo, destino_mundo_antigo, gravar_com_copia};
 use crate::servidor::propriedades::{ARQUIVO, substituir};
 use crate::servidor::restaurar::validar_mundo;
 
@@ -176,11 +176,8 @@ pub(crate) fn resetar_com(
         return Err("O mundo não é uma pasta: não há o que resetar.".into());
     }
     let propriedades = novas_propriedades(base, seed)?;
-    let nome_antigo = format!("{mundo}_antigo_{}", carimbo(agora));
-    let antigo = resolver_dentro(base, &nome_antigo)?;
-    if antigo.symlink_metadata().is_ok() {
-        return Err("Já existe uma pasta com o nome do mundo antigo. Tente de novo.".into());
-    }
+    let (nome_antigo, antigo) =
+        destino_mundo_antigo(base, &format!("{mundo}_antigo_{}", carimbo(agora)))?;
     let monumentos = resolver_dentro(base, PASTA_MONUMENTOS)?;
     let guardar = monumentos
         .symlink_metadata()
@@ -264,7 +261,10 @@ mod tests {
             agora(),
         )
         .unwrap();
-        assert!(r.mundo_antigo.starts_with("world_antigo_"));
+        assert!(
+            r.mundo_antigo
+                .starts_with("backups/mundos-antigos/world_antigo_")
+        );
         assert!(r.monumentos_guardados);
         assert!(!base.join("world").exists());
         let antigo = base.join(&r.mundo_antigo);
@@ -305,7 +305,7 @@ mod tests {
         let r = resetar(&base, "world", &NovaSeed::Manter, agora()).unwrap();
         assert!(base.join(&r.mundo_antigo).join("level.dat").is_file());
         assert_eq!(propriedades(&base), antes);
-        assert!(!base.join("backups").exists());
+        assert!(!base.join("backups/painel").exists());
         fs::remove_dir_all(base).unwrap();
     }
 
@@ -342,7 +342,7 @@ mod tests {
             "antigo"
         );
         assert!(!base.join("world").join(COPIA_MONUMENTOS).exists());
-        let sobras: Vec<_> = fs::read_dir(&base)
+        let sobras: Vec<_> = fs::read_dir(base.join("backups/mundos-antigos"))
             .unwrap()
             .filter_map(|e| e.ok())
             .filter(|e| e.file_name().to_string_lossy().contains("_antigo_"))
@@ -406,7 +406,7 @@ mod tests {
     fn destino_existente_e_recusado() {
         let base = servidor("destino");
         let nome = format!("world_antigo_{}", carimbo(agora()));
-        fs::create_dir_all(base.join(&nome)).unwrap();
+        fs::create_dir_all(base.join("backups/mundos-antigos").join(&nome)).unwrap();
         assert!(resetar(&base, "world", &NovaSeed::Manter, agora()).is_err());
         assert!(base.join("world/level.dat").is_file());
         fs::remove_dir_all(base).unwrap();

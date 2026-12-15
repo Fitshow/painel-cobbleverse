@@ -34,7 +34,8 @@ export function ModalRestaurar({
         <p className="muted">
           O mundo volta para o backup de {formatarQuando(backup.criadoEm, agora)} (
           {nomeDoBackup(backup)}). O mundo atual é guardado como{' '}
-          <span className="code">world_antes_restaurar_&lt;data&gt;</span> antes da troca.
+          <span className="code">backups/mundos-antigos/world_antes_restaurar_&lt;data&gt;</span>{' '}
+          antes da troca.
         </p>
       }
       rotuloConfirmar="Restaurar backup"

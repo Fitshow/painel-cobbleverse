@@ -566,9 +566,9 @@ function ZonaDePerigo({
           Zona de perigo · Resetar mundo
         </h2>
         <p className="small muted">
-          Com o servidor desligado, guarda o mundo atual como{' '}
-          <span className="code">{mundo}_antigo_&lt;data&gt;</span>, com os dados do Legendary
-          Monuments, e gera um mapa novo no próximo início.
+          Com o servidor desligado, guarda <span className="code">{mundo}</span> em{' '}
+          <span className="code">backups/mundos-antigos</span>, com os dados do Legendary Monuments,
+          e gera um mapa novo no próximo início.
         </p>
       </div>
       <Button
@@ -584,8 +584,9 @@ function ZonaDePerigo({
         titulo="Resetar o mundo?"
         descricao={
           <>
-            O mundo atual vira <span className="code">{mundo}_antigo_&lt;data&gt;</span> e um mapa
-            novo é gerado no próximo início. Os jogadores começam do zero no mundo novo.
+            O mundo atual vai para{' '}
+            <span className="code">backups/mundos-antigos/{mundo}_antigo_&lt;data&gt;</span> e um
+            mapa novo é gerado no próximo início. Os jogadores começam do zero no mundo novo.
           </>
         }
         rotuloConfirmar="Resetar mundo"

@@ -445,7 +445,10 @@ export function TelaBackups({
             <Card titulo="Restaurar um backup" className="backups-aviso-restaurar">
               <p className="small muted">
                 Desligue o servidor primeiro. O mundo atual é guardado como{' '}
-                <span className="code">world_antes_restaurar_&lt;data&gt;</span> antes da troca.
+                <span className="code">
+                  backups/mundos-antigos/world_antes_restaurar_&lt;data&gt;
+                </span>{' '}
+                antes da troca.
               </p>
             </Card>
           </div>

@@ -41,14 +41,16 @@ describe('Página Mundo', () => {
     await usuario.click(within(modal).getByRole('button', { name: 'Resetar mundo' }))
     expect(resetar).toHaveBeenCalledWith('world', { tipo: 'manter' })
     expect(
-      await screen.findByText(/Mundo resetado\. O antigo ficou em world_antigo_/),
+      await screen.findByText(
+        /Mundo resetado\. O antigo ficou em backups\/mundos-antigos\/world_antigo_/,
+      ),
     ).toBeInTheDocument()
   })
 
   it('usa o level-name e o mundo padrão quando não dá para ler', async () => {
     vi.spyOn(backend, 'lerPropriedades').mockResolvedValue({ 'level-name': 'Mundo1' })
     montar()
-    expect(await screen.findByText('Mundo1_antigo_<data>')).toBeInTheDocument()
+    expect(await screen.findByText('Mundo1')).toBeInTheDocument()
   })
 
   it('cai no mundo padrão se o server.properties falhar', async () => {
@@ -56,7 +58,7 @@ describe('Página Mundo', () => {
     vi.spyOn(backend, 'statusBlueMap').mockRejectedValue(new Error('x'))
     montar()
     expect(await screen.findByText('Não foi possível consultar o BlueMap.')).toBeInTheDocument()
-    expect(screen.getByText('world_antigo_<data>')).toBeInTheDocument()
+    expect(screen.getByText('world')).toBeInTheDocument()
   })
 
   it('ligado: jogadores entram nas opções, o Chunky gera e o reset trava', async () => {

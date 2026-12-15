@@ -21,6 +21,26 @@ use crate::seguranca::caminho::resolver_dentro;
 
 /// Pasta das cópias, relativa à pasta do servidor.
 pub const PASTA_COPIAS: &str = "backups/painel";
+/// Pasta dos mundos guardados no reset e na restauração, relativa à pasta do servidor.
+pub const PASTA_MUNDOS_ANTIGOS: &str = "backups/mundos-antigos";
+
+/// Destino de um mundo guardado: `backups/mundos-antigos/<nome>` (relativo e absoluto).
+/// Cria a pasta `backups/mundos-antigos` se faltar; recusa se o destino já existir.
+pub fn destino_mundo_antigo(base: &Path, nome: &str) -> Result<(String, PathBuf), String> {
+    if nome.is_empty() || nome.contains(['/', '\\']) {
+        return Err("Nome de pasta inválido para o mundo guardado.".into());
+    }
+    let pasta = resolver_dentro(base, PASTA_MUNDOS_ANTIGOS)?;
+    fs::create_dir_all(&pasta)
+        .map_err(|_| String::from("Não foi possível criar a pasta backups/mundos-antigos."))?;
+    let relativo = format!("{PASTA_MUNDOS_ANTIGOS}/{nome}");
+    let destino = resolver_dentro(base, &relativo)?;
+    if destino.symlink_metadata().is_ok() {
+        return Err("Já existe uma pasta com o nome do mundo guardado. Tente de novo.".into());
+    }
+    Ok((relativo, destino))
+}
+
 /// Por quantos dias as cópias são guardadas, se a configuração não disser outro valor.
 pub const DIAS_PADRAO: u32 = 30;
 
