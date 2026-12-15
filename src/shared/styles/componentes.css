@@ -501,6 +501,8 @@
 
 /* DataTable: ocupa o que sobra no card e só o corpo rola */
 .tabela {
+  /* Prende aqui o texto só para leitor de tela das linhas; solto, ele faz a página rolar. */
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
   overflow: auto;
@@ -1079,6 +1081,33 @@
   width: 100%;
 }
 
+/* O gráfico acompanha a altura do cartão; absoluto para o desenho não esticar o cartão. */
+.grafico-preencher {
+  position: relative;
+  flex: 1 1 0;
+  gap: 0;
+  min-height: 0;
+}
+
+.grafico-preencher .grafico-area {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.grafico-preencher .grafico-area > * {
+  position: absolute;
+  inset: 0;
+}
+
+/* Sem altura sobrando embaixo, os dados abrem por cima do gráfico e rolam ali. */
+.grafico-preencher .grafico-dados[open] {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--surface-1);
+}
+
 .grafico-grade,
 .grafico-grade line {
   stroke: var(--border);
@@ -1122,6 +1151,10 @@
 
 .grafico-faixa-danger .recharts-reference-area-rect {
   fill: var(--danger);
+}
+
+.grafico-referencia .recharts-reference-line-line {
+  stroke: var(--border-strong);
 }
 
 .grafico-marcador .recharts-reference-line-line {

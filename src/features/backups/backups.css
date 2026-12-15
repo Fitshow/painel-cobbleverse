@@ -1,59 +1,110 @@
 .backups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
+  --backups-numero: 3.5rem;
+  --backups-quando: 9rem;
+  --backups-origem: 8rem;
+  --backups-tamanho: 6.5rem;
+  --backups-acoes: 12.75rem;
 }
 
+@media (max-width: 75rem) {
+  .backups {
+    --backups-numero: 2.75rem;
+    --backups-quando: 8rem;
+    --backups-origem: 7rem;
+    --backups-acoes: 10.5rem;
+  }
+
+  /* Sem largura para tudo: o tamanho fica no gráfico, e o nome continua legível. */
+  .backups-lista .tbl :is(col, th, td):nth-child(5) {
+    display: none;
+  }
+
+  .backups-lista .tbl :is(th, td) {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Os botões sobem para a altura do título: é uma linha a menos na tela. */
 .backups-barra {
   display: flex;
-  justify-content: flex-end;
+  flex: none;
+  align-self: flex-end;
+  margin: calc((var(--control-height) + var(--space-3) + var(--space-2)) * -1) 0 var(--space-2);
   gap: var(--space-2);
 }
 
+.backups-kpis {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: inherit;
+}
+
+.backups-kpis .bar {
+  margin: var(--space-1) 0;
+}
+
 .backups-conteudo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: stretch;
-  flex: 1 0 auto;
-}
-
-.backups-lista {
-  flex: 2 1 35rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Com a lateral embaixo (janela estreita), a lista não tem sobra para ocupar. */
-.backups-lista > .tabela {
-  min-height: calc(var(--control-height) + var(--row-height) * 5);
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 30%);
+  gap: inherit;
+  min-height: 0;
 }
 
 .backups-lateral {
-  flex: 1 1 20rem;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: inherit;
+  min-width: 0;
+  min-height: 0;
 }
 
 .backups-cartao {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: inherit;
+}
+
+.backups-lateral p {
+  text-wrap: pretty;
+}
+
+.backups-lateral > .card {
+  flex: none;
+}
+
+/* O gráfico fica com a altura que sobra, e as duas colunas vão até o fim da janela. */
+.backups-lateral > .backups-tamanhos {
+  flex: 1 1 0;
+  gap: var(--space-1);
+}
+
+.backups-tamanhos .card-acoes {
+  flex: none;
+}
+
+.backups-tamanhos .select {
+  height: var(--control-height-sm);
+  padding: 0 calc(var(--space-5) + var(--space-1)) 0 var(--space-2);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+}
+
+.backups-tamanhos .select-wrap .chev {
+  right: var(--space-2);
 }
 
 .backups-campos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  align-items: end;
+  gap: var(--space-2);
 }
 
-.backups-campos > .field {
-  flex: 1 1 8.75rem;
+.backups-campos .field {
+  gap: var(--space-1);
 }
 
 .backups-interruptor {
@@ -71,5 +122,28 @@
 
 .backups-aviso-restaurar {
   border-color: var(--warning);
-  flex: 1 1 auto;
+}
+
+/* Janela baixa: o espaço vai para o gráfico; o modal de restaurar traz o mesmo aviso. */
+@media (max-height: 47rem) {
+  .backups-lateral > .backups-aviso-restaurar {
+    display: none;
+  }
+}
+
+@media (max-height: 43.99rem) {
+  .backups-lateral > .card,
+  .backups-cartao {
+    gap: var(--space-1);
+  }
+
+  .backups-lateral .kv {
+    padding-top: var(--space-1);
+  }
+
+  .backups-lateral .kv,
+  .backups-lateral .small {
+    font-size: var(--caption-size);
+    line-height: var(--caption-line);
+  }
 }

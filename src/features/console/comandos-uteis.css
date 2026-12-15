@@ -1,8 +1,8 @@
 .comandos-uteis {
   display: flex;
   flex-direction: column;
-  min-height: 22.5rem;
-  flex: 1 1 0;
+  flex: 2 1 0;
+  min-height: 10rem;
 }
 
 .comandos-categorias {
@@ -12,10 +12,8 @@
 }
 
 .comandos-rolagem {
-  margin-top: var(--space-3);
   flex: 1 1 auto;
   min-height: 0;
-  max-height: 25rem;
   overflow-y: auto;
 }
 

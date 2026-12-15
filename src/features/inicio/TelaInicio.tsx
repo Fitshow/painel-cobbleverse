@@ -46,7 +46,7 @@ const COLUNAS: readonly Coluna<Jogador>[] = [
     valor: (j) => j.nome,
     celula: (j) => (
       <span className="inicio-jogador">
-        <PlayerAvatar nome={j.nome} tamanho={32} />
+        <PlayerAvatar nome={j.nome} tamanho={24} />
         <span className="body-strong">{j.nome}</span>
       </span>
     ),
@@ -138,7 +138,7 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
     memoria && memoria.maximaBytes > 0 ? memoria.usadaBytes / memoria.maximaBytes : null
 
   return (
-    <div className="inicio">
+    <div className="inicio tela-compacta tela-arejada">
       <div className="inicio-cabecalho">
         <p className="muted">{dados.versoes}</p>
         <Button variante="primary" motivoDesabilitado={motivoBackup} onClick={aoFazerBackup}>
@@ -305,7 +305,9 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
             ) : (
               dados.historico.slice(0, 4).map((a, i) => (
                 <div className="kv" key={`${a.quando}-${i}`}>
-                  <span>{a.acao}</span>
+                  <span className="inicio-acao" title={a.acao}>
+                    {a.acao}
+                  </span>
                   <span className="caption subtle">{horaCurta(a.quando)}</span>
                 </div>
               ))

@@ -2,21 +2,28 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from 
 
 import type { LinhaLog } from '@/shared/api'
 import { Button, CopyButton, Input } from '@/shared/ui'
-import { faixaVisivel } from '@/shared/ui/tabela'
 
 import {
   estaNoFim,
+  estimarAltura,
+  faixaPorPosicao,
   FILTROS,
   filtrarLinhas,
   partesDestaque,
+  posicoesDasLinhas,
   ROTULO_TIPO,
   trechoDoErro,
   type FiltroLog,
 } from './logVisao'
 import './console.css'
 
-/** Altura fixa de cada linha, para a lista virtualizada. */
+/** Altura de uma linha do log que cabe inteira na largura. */
 export const ALTURA_LINHA = 22
+/** O que cada quebra a mais acrescenta (`--console-line`). */
+const ALTURA_TEXTO = 20
+/** Largura de uma letra da fonte do console e da parte fixa da linha (hora, etiqueta e folgas). */
+const LARGURA_LETRA = 7.8
+const LARGURA_FIXA = 150
 /** Altura usada antes de medir a caixa (e em ambiente sem layout, como os testes). */
 const ALTURA_PADRAO = 300
 
@@ -37,7 +44,9 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
   const [busca, setBusca] = useState('')
   const [limpoAte, setLimpoAte] = useState<LinhaLog | null>(null)
   const [rolagem, setRolagem] = useState(0)
-  const [alturaVisivel, setAlturaVisivel] = useState(ALTURA_PADRAO)
+  const [caixaVisivel, setCaixaVisivel] = useState({ altura: ALTURA_PADRAO, largura: 0 })
+  // Alturas medidas das linhas já desenhadas; recomeçam quando a largura muda.
+  const [medidas, setMedidas] = useState(() => ({ mapa: new WeakMap<LinhaLog, number>() }))
   const [seguindo, setSeguindo] = useState(true)
   const [aviso, setAviso] = useState('')
   const caixa = useRef<HTMLDivElement>(null)
@@ -53,12 +62,50 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
     [desdeLimpar, filtro, busca],
   )
   const total = visiveis.length
-  const { inicio, fim } = faixaVisivel(total, rolagem, alturaVisivel, ALTURA_LINHA)
+  const posicoes = useMemo(() => {
+    const letras = Math.floor((caixaVisivel.largura - LARGURA_FIXA) / LARGURA_LETRA)
+    return posicoesDasLinhas(
+      visiveis.map(
+        ({ linha }) =>
+          medidas.mapa.get(linha) ?? estimarAltura(linha.texto, letras, ALTURA_TEXTO, ALTURA_LINHA),
+      ),
+    )
+  }, [visiveis, medidas, caixaVisivel.largura])
+  const { inicio, fim } = faixaPorPosicao(posicoes, rolagem, caixaVisivel.altura)
 
   useLayoutEffect(() => {
     const el = caixa.current
-    if (el && el.clientHeight > 0) setAlturaVisivel(el.clientHeight)
+    if (!el) return
+    let larguraAnterior = 0
+    const medir = () => {
+      if (el.clientHeight === 0) return
+      if (el.clientWidth !== larguraAnterior) setMedidas({ mapa: new WeakMap() })
+      larguraAnterior = el.clientWidth
+      setCaixaVisivel({ altura: el.clientHeight, largura: el.clientWidth })
+    }
+    medir()
+    if (typeof ResizeObserver === 'undefined') return
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
   }, [])
+
+  // Mede as linhas desenhadas: com a quebra de texto, cada uma pode ter uma altura.
+  useLayoutEffect(() => {
+    const novas: [LinhaLog, number][] = []
+    for (const el of caixa.current?.querySelectorAll<HTMLElement>('[data-posicao]') ?? []) {
+      const linha = visiveis[Number(el.dataset.posicao)]?.linha
+      const altura = el.offsetHeight
+      if (linha && altura > 0 && medidas.mapa.get(linha) !== altura) novas.push([linha, altura])
+    }
+    if (novas.length === 0) return
+    // A altura só existe depois de desenhar; aqui é corrigida antes de aparecer na tela.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMedidas(({ mapa }) => {
+      for (const [linha, altura] of novas) mapa.set(linha, altura)
+      return { mapa }
+    })
+  }, [visiveis, inicio, fim, medidas])
 
   useLayoutEffect(() => {
     const el = caixa.current
@@ -66,7 +113,7 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
       el.scrollTop = el.scrollHeight
       setRolagem(el.scrollTop)
     }
-  }, [total, seguindo])
+  }, [posicoes, seguindo, caixaVisivel])
 
   function aoRolar(e: UIEvent<HTMLDivElement>) {
     const el = e.currentTarget
@@ -90,54 +137,56 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
 
   return (
     <div className="console-visao">
-      <div className="console-acoes">
-        <Button variante="secondary" onClick={copiarSelecao}>
-          Copiar seleção
-        </Button>
-        <Button
-          variante="secondary"
-          onClick={() => {
-            setLimpoAte(linhas.at(-1) ?? null)
-            setAviso('Tela limpa. O log do servidor continua igual.')
-          }}
-        >
-          Limpar tela
-        </Button>
-        <Button
-          variante="ghost"
-          motivoDesabilitado="Abrir pastas chega com a tela de Configurações."
-        >
-          Abrir pasta de logs
-        </Button>
-        <span className="caption muted" role="status">
-          {aviso}
-        </span>
-      </div>
-
-      <div className="console-filtros">
-        <div className="console-tipos" role="group" aria-label="Filtrar o log">
-          {FILTROS.map((f) => (
-            <Button
-              key={f.valor}
-              tamanho="sm"
-              variante={filtro === f.valor ? 'primary' : 'secondary'}
-              aria-pressed={filtro === f.valor}
-              onClick={() => setFiltro(f.valor)}
-            >
-              {f.rotulo}
-            </Button>
-          ))}
+      <div className="console-barra">
+        <div className="console-acoes">
+          <Button variante="secondary" onClick={copiarSelecao}>
+            Copiar seleção
+          </Button>
+          <Button
+            variante="secondary"
+            onClick={() => {
+              setLimpoAte(linhas.at(-1) ?? null)
+              setAviso('Tela limpa. O log do servidor continua igual.')
+            }}
+          >
+            Limpar tela
+          </Button>
+          <Button
+            variante="ghost"
+            motivoDesabilitado="Abrir pastas chega com a tela de Configurações."
+          >
+            Abrir pasta de logs
+          </Button>
+          <span className="caption muted" role="status">
+            {aviso}
+          </span>
         </div>
-        <label htmlFor={idBusca} className="visually-hidden">
-          Buscar no log
-        </label>
-        <Input
-          id={idBusca}
-          placeholder="Buscar no log…"
-          value={busca}
-          maxLength={200}
-          onChange={(e) => setBusca(e.target.value)}
-        />
+
+        <div className="console-filtros">
+          <div className="console-tipos" role="group" aria-label="Filtrar o log">
+            {FILTROS.map((f) => (
+              <Button
+                key={f.valor}
+                tamanho="sm"
+                variante={filtro === f.valor ? 'primary' : 'secondary'}
+                aria-pressed={filtro === f.valor}
+                onClick={() => setFiltro(f.valor)}
+              >
+                {f.rotulo}
+              </Button>
+            ))}
+          </div>
+          <label htmlFor={idBusca} className="visually-hidden">
+            Buscar no log
+          </label>
+          <Input
+            id={idBusca}
+            placeholder="Buscar no log…"
+            value={busca}
+            maxLength={200}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </div>
       </div>
 
       <div className="console-moldura">
@@ -157,12 +206,17 @@ export function VisualizadorLog({ linhas, copiar = copiarPadrao }: VisualizadorL
               {desdeLimpar.length === 0 ? 'Nenhuma linha ainda.' : 'Nenhuma linha com esse filtro.'}
             </p>
           ) : (
-            <div style={{ height: total * ALTURA_LINHA, position: 'relative' }}>
+            <div
+              style={{
+                paddingTop: posicoes[inicio],
+                paddingBottom: posicoes[total] - posicoes[fim],
+              }}
+            >
               {visiveis.slice(inicio, fim).map(({ indice, linha }, i) => (
                 <div
                   key={`${indice}-${linha.hora}`}
                   className={`console-linha console-${linha.tipo}`}
-                  style={{ top: (inicio + i) * ALTURA_LINHA, height: ALTURA_LINHA }}
+                  data-posicao={inicio + i}
                   data-linha={indice}
                 >
                   <span className="console-hora">{linha.hora}</span>

@@ -95,6 +95,25 @@ describe('visualizador do log', () => {
     expect(textosNaTela()).toContain('linha 2000')
   })
 
+  it('linhas quebradas: usa a altura medida para reservar o espaço da rolagem', () => {
+    const altura = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(62)
+    const muitas = Array.from({ length: 200 }, (_, i) => l('info', `linha ${i}`))
+    render(<VisualizadorLog linhas={muitas} />)
+    const caixa = caixaDoLog()
+    const desenhadas = textosNaTela().length
+    medir(caixa, { topo: 5_000, total: 10_000, visivel: 300 })
+    const espaco = caixa.firstElementChild as HTMLElement
+    const primeira = Number(textosNaTela()[0]!.replace('linha ', ''))
+    const reservado = parseFloat(espaco.style.paddingTop)
+    expect(primeira).toBeGreaterThan(desenhadas)
+    // As que já apareceram contam 62; as outras, a altura de uma linha.
+    expect(reservado).toBeGreaterThanOrEqual(
+      desenhadas * 62 + (primeira - desenhadas) * ALTURA_LINHA,
+    )
+    expect(reservado).toBeLessThan(primeira * 62)
+    altura.mockRestore()
+  })
+
   it('Limpar tela esconde as linhas atuais, sem apagar o log, e mostra as novas', async () => {
     const usuario = userEvent.setup()
     const { rerender } = render(<VisualizadorLog linhas={LINHAS} />)

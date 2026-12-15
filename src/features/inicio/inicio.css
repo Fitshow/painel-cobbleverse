@@ -1,9 +1,3 @@
-.inicio {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .inicio-cabecalho {
   display: flex;
   flex-wrap: wrap;
@@ -14,36 +8,64 @@
 
 .inicio-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: inherit;
+}
+
+.inicio-kpis .bar {
+  margin-top: var(--space-1);
 }
 
 .inicio-corpo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-4);
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26%);
+  gap: inherit;
+  min-height: 0;
 }
 
-.inicio-jogadores {
-  flex: 3 1 40rem;
-  min-width: 0;
-}
-
-/* Com a lateral embaixo (janela estreita), a lista não tem sobra para ocupar. */
-.inicio-jogadores > .tabela {
-  min-height: calc(var(--control-height) + var(--row-height) * 5);
+/* Em janela estreita, a lista rola para o lado em vez de esmagar as colunas. */
+.inicio-jogadores .tbl {
+  min-width: 46rem;
 }
 
 .inicio-lateral {
-  flex: 1 1 20rem;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: inherit;
+  min-width: 0;
+  min-height: 0;
 }
 
-.inicio-historico {
+.inicio-lateral > .card {
+  flex: none;
+}
+
+/* Só ele cede quando falta altura; uma linha por ação, com a hora alinhada. */
+.inicio-lateral > .inicio-historico {
+  flex: 0 1 auto;
+  overflow: auto;
+}
+
+.inicio-lateral .kv {
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.inicio-lateral .kv > :last-child {
+  flex: none;
+}
+
+.inicio-acao {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Cresce com os jogadores, até o fim da janela. */
+.inicio-jogadores > .tabela {
   flex: 1 1 auto;
 }
 
@@ -52,11 +74,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
 }
 
 .inicio-filtros > .input {
-  flex: 1 1 12.5rem;
+  flex: 1 1 7rem;
   max-width: 17.5rem;
 }
 
@@ -76,4 +97,15 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+@media (max-height: 48.5rem) {
+  .inicio-lateral > .card {
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .inicio-lateral .kv {
+    padding-top: var(--space-1);
+  }
 }

@@ -91,6 +91,56 @@ export function trechoDoErro(linhas: readonly LinhaLog[], indice: number): strin
     .join('\n')
 }
 
+/** Linhas a mais desenhadas antes e depois do que aparece. */
+const FOLGA_LINHAS = 10
+
+/**
+ * Altura provável de uma linha ainda não desenhada, pelo número de letras que cabem na largura.
+ * É só para a barra de rolagem; a altura de verdade é medida quando a linha aparece.
+ */
+export function estimarAltura(
+  texto: string,
+  letrasPorLinha: number,
+  alturaTexto: number,
+  alturaLinha: number,
+): number {
+  if (letrasPorLinha < 1) return alturaLinha
+  const quebras = Math.max(1, Math.ceil(texto.length / letrasPorLinha)) - 1
+  return alturaLinha + quebras * alturaTexto
+}
+
+/** Onde cada linha começa; a última posição é a altura total. */
+export function posicoesDasLinhas(alturas: readonly number[]): number[] {
+  const posicoes = [0]
+  for (const altura of alturas) posicoes.push(posicoes[posicoes.length - 1] + altura)
+  return posicoes
+}
+
+/** Última linha que começa em `y` ou antes. */
+function linhaEm(posicoes: readonly number[], y: number): number {
+  let baixo = 0
+  let alto = Math.max(0, posicoes.length - 2)
+  while (baixo < alto) {
+    const meio = Math.ceil((baixo + alto) / 2)
+    if (posicoes[meio] <= y) baixo = meio
+    else alto = meio - 1
+  }
+  return baixo
+}
+
+/** Linhas a desenhar, quando cada uma pode ter uma altura. */
+export function faixaPorPosicao(
+  posicoes: readonly number[],
+  rolagem: number,
+  alturaVisivel: number,
+): { inicio: number; fim: number } {
+  const total = posicoes.length - 1
+  return {
+    inicio: Math.max(0, linhaEm(posicoes, rolagem) - FOLGA_LINHAS),
+    fim: Math.min(total, linhaEm(posicoes, rolagem + alturaVisivel) + 1 + FOLGA_LINHAS),
+  }
+}
+
 /** Folga, em pixels, para considerar que a rolagem está no fim. */
 export const FOLGA_FIM = 24
 

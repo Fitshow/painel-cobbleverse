@@ -72,12 +72,66 @@ body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-3);
   overflow: auto;
   /* Prende aqui o que é absoluto (ex.: .visually-hidden); sem isso, a página ganha outra rolagem. */
   position: relative;
+}
+
+/* Título colado na barra de cima, para sobrar altura para a tela. */
+.app-cabecalho {
+  flex: none;
+}
+
+.app-cabecalho > * {
+  margin: 0;
+}
+
+/*
+ * Telas que cabem inteiras na janela, sem rolar a página: ocupam a altura que sobra, com itens
+ * menores; só as listas e o log rolam por dentro. Abaixo da altura mínima, a área de conteúdo rola.
+ */
+.tela-compacta {
+  --control-height: var(--control-height-compact);
+  --control-height-sm: var(--control-height-sm-compact);
+  --row-height: var(--row-height-compact);
+  --metric-size: var(--metric-size-compact);
+  --metric-line: var(--metric-line-compact);
+  --heading-size: var(--body-strong-size);
+  --heading-line: var(--body-strong-line);
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 32rem;
+}
+
+.tela-compacta p {
+  margin: 0;
+}
+
+.tela-compacta .card {
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.tela-compacta .card.kpi {
+  gap: 0;
+}
+
+/* Com altura sobrando, os cartões respiram mais. */
+@media (min-height: 44rem) {
+  .tela-arejada {
+    gap: var(--space-3);
+  }
+
+  .tela-arejada .card {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
 }
 
 /* Sidebar */
@@ -214,7 +268,7 @@ body {
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--topbar-height);
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-1);
   border-bottom: 1px solid var(--border);
 }

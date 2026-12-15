@@ -56,6 +56,12 @@ describe('LineChart', () => {
     expect(container.querySelectorAll('.grafico-eixo').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('preencher: a altura vem do cartão, não do gráfico', () => {
+    const { container } = montar({ preencher: true })
+    expect(container.querySelector('.grafico')).toHaveClass('grafico-preencher')
+    expect(container.querySelector('.grafico-area')).not.toHaveAttribute('style')
+  })
+
   it('desenha as faixas ao fundo e os marcadores de eventos', () => {
     const { container } = montar({
       faixas: faixasDosLimites(FAIXAS_TPS, [0, 20]),
