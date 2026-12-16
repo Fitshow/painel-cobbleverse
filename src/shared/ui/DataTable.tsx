@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, type Direcao } from './tabela'
+import { faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, paginasVisiveis, type Direcao } from './tabela'
 
 export interface Coluna<T> {
   id: string
@@ -26,6 +26,8 @@ export interface DataTableProps<T> {
   vazio?: ReactNode
   /** Ordenação inicial. */
   ordemInicial?: { coluna: string; direcao: Direcao }
+  /** Mostra as linhas em páginas desse tamanho, com navegação embaixo, em vez de rolar. */
+  porPagina?: number
   className?: string
 }
 
@@ -51,18 +53,25 @@ export function DataTable<T>({
   erro,
   vazio = 'Nada por aqui ainda.',
   ordemInicial,
+  porPagina,
   className,
 }: DataTableProps<T>) {
   const [ordem, setOrdem] = useState(ordemInicial)
   const [rolagem, setRolagem] = useState(0)
   const [alturaVisivel, setAlturaVisivel] = useState(ALTURA_PADRAO)
   const [alturaLinha, setAlturaLinha] = useState(44)
+  const [pagina, setPagina] = useState(0)
   const caixa = useRef<HTMLDivElement>(null)
 
-  const ordenadas = useMemo(() => {
+  const todas = useMemo(() => {
     const coluna = ordem && colunas.find((c) => c.id === ordem.coluna && c.ordenavel)
     return coluna ? ordenar(linhas, coluna.valor, ordem.direcao) : linhas
   }, [linhas, colunas, ordem])
+  const paginas = porPagina ? Math.max(1, Math.ceil(todas.length / porPagina)) : 1
+  const paginaAtual = Math.min(pagina, paginas - 1)
+  const ordenadas = porPagina
+    ? todas.slice(paginaAtual * porPagina, (paginaAtual + 1) * porPagina)
+    : todas
 
   const virtualizar = ordenadas.length > LIMITE_VIRTUALIZAR
 
@@ -84,6 +93,7 @@ export function DataTable<T>({
   const visiveis = ordenadas.slice(inicio, fim)
 
   function alternarOrdem(id: string) {
+    setPagina(0)
     setOrdem((atual) =>
       atual?.coluna === id
         ? { coluna: id, direcao: atual.direcao === 'asc' ? 'desc' : 'asc' }
@@ -93,7 +103,7 @@ export function DataTable<T>({
 
   const estado = carregando ? 'carregando' : erro ? 'erro' : linhas.length === 0 ? 'vazio' : null
 
-  return (
+  const tabela = (
     <div
       ref={caixa}
       className={['tabela', className].filter(Boolean).join(' ')}
@@ -195,5 +205,57 @@ export function DataTable<T>({
         </tbody>
       </table>
     </div>
+  )
+  if (!porPagina || estado) return tabela
+
+  const primeira = paginaAtual * porPagina + 1
+  const ultima = paginaAtual * porPagina + ordenadas.length
+  return (
+    <>
+      {tabela}
+      <nav className="tbl-paginas" aria-label={`Páginas de ${rotulo}`}>
+        <span className="caption muted">
+          {primeira}–{ultima} de {todas.length}
+        </span>
+        <span className="tbl-paginas-botoes">
+          <button
+            type="button"
+            className="tbl-pagina"
+            aria-label="Página anterior"
+            disabled={paginaAtual === 0}
+            onClick={() => setPagina(paginaAtual - 1)}
+          >
+            ‹
+          </button>
+          {paginasVisiveis(paginas, paginaAtual).map((p, i) =>
+            p === null ? (
+              <span key={`pulo-${i}`} className="tbl-pagina-pulo" aria-hidden="true">
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                className="tbl-pagina"
+                aria-label={`Página ${p + 1}`}
+                aria-current={p === paginaAtual ? 'page' : undefined}
+                onClick={() => setPagina(p)}
+              >
+                {p + 1}
+              </button>
+            ),
+          )}
+          <button
+            type="button"
+            className="tbl-pagina"
+            aria-label="Próxima página"
+            disabled={paginaAtual === paginas - 1}
+            onClick={() => setPagina(paginaAtual + 1)}
+          >
+            ›
+          </button>
+        </span>
+      </nav>
+    </>
   )
 }

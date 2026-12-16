@@ -65,6 +65,9 @@ export interface TelaBackupsProps {
   larguraGrafico?: number
 }
 
+/** A lista mostra sempre 12 backups por página. */
+const BACKUPS_POR_PAGINA = 12
+
 type Aberto =
   | { tipo: 'fazer' }
   | { tipo: 'apagar'; backup: Backup }
@@ -376,6 +379,7 @@ function Lista({
         linhas={dados.backups}
         chave={(b) => b.arquivo}
         ordemInicial={{ coluna: 'quando', direcao: 'desc' }}
+        porPagina={BACKUPS_POR_PAGINA}
         vazio={
           <EmptyState
             titulo="Nenhum backup ainda"

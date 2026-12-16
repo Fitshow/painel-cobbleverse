@@ -596,6 +596,61 @@
   background: none;
 }
 
+/* Navegação de páginas embaixo da tabela. */
+.tbl-paginas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tbl-paginas-botoes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tbl-pagina {
+  min-width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  cursor: pointer;
+}
+
+.tbl-pagina:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tbl-pagina[aria-current='page'] {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.tbl-pagina:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tbl-pagina:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tbl-pagina-pulo {
+  padding: 0 var(--space-1);
+  color: var(--text-subtle);
+}
+
 /* Modal */
 .modal-fundo {
   position: fixed;
