@@ -9,6 +9,7 @@ import {
   Field,
   Input,
   LoadingState,
+  Modal,
   Select,
   Slider,
   Switch,
@@ -22,7 +23,6 @@ import {
   MOTD_MAXIMO,
   opcoesDistancia,
   ordenarRegras,
-  REGRAS_EM_DESTAQUE,
   ROTULO_AVISO,
   ROTULO_REGRA,
   textoPendentes,
@@ -69,6 +69,7 @@ export function TelaConfiguracoes(p: TelaConfiguracoesProps) {
             atualizar={atualizar}
             erros={p.erros}
             falha={p.falhas.regras}
+            alteradas={p.mudancas.filter((m) => m.grupo === 'regras').length}
           />
           <ServidorJava
             key={`java-${p.versao}`}
@@ -78,7 +79,7 @@ export function TelaConfiguracoes(p: TelaConfiguracoesProps) {
             aoTestar={p.testar}
           />
         </div>
-        <div className="config-coluna config-coluna-direita">
+        <div className="config-coluna">
           <Memoria form={form} atualizar={atualizar} limites={p.limites} />
           <Raids
             key={`raids-${p.versao}`}
@@ -273,16 +274,23 @@ function MundoJogadores({
   )
 }
 
-function GameRules({ form, atualizar, falha, erros }: Bloco & { erros: Record<string, string> }) {
-  const [todas, setTodas] = useState(false)
+function GameRules({
+  form,
+  atualizar,
+  falha,
+  erros,
+  alteradas,
+}: Bloco & { erros: Record<string, string>; alteradas: number }) {
+  const [aberto, setAberto] = useState(false)
   const regras = ordenarRegras(Object.keys(form.regras).map((nome) => ({ nome })))
-  const visiveis = todas ? regras : regras.slice(0, REGRAS_EM_DESTAQUE)
+  const ligadas = regras.filter((r) => form.regras[r.nome] === 'true').length
+  const comErro = regras.some((r) => erros[`regra:${r.nome}`])
   const mudar = (nome: string, valor: string) =>
     atualizar((f) => ({ ...f, regras: { ...f.regras, [nome]: valor } }))
   return (
     <Card
       titulo="Game rules"
-      className="config-bloco config-regras"
+      className="config-bloco"
       acoes={<span className="caption subtle">Datapack Servidor-Regras</span>}
     >
       {falha ? (
@@ -290,51 +298,70 @@ function GameRules({ form, atualizar, falha, erros }: Bloco & { erros: Record<st
       ) : regras.length === 0 ? (
         <p className="small muted">Nenhuma game rule no datapack.</p>
       ) : (
-        <>
-          <ul className="config-lista-regras">
-            {visiveis.map(({ nome }) => {
-              const valor = form.regras[nome]
-              const rotulo = ROTULO_REGRA[nome] ?? nome
-              const booleana = valor === 'true' || valor === 'false'
-              return (
-                <li key={nome} className="kv config-regra">
-                  <span className="config-regra-nome">
-                    {rotulo} <span className="code subtle">{nome}</span>
-                  </span>
-                  {booleana ? (
-                    <Switch
-                      rotulo={rotulo}
-                      ligado={valor === 'true'}
-                      aoMudar={(v) => mudar(nome, String(v))}
-                    />
-                  ) : (
-                    <span className="config-regra-numero">
-                      <Input
-                        aria-label={rotulo}
-                        aria-invalid={Boolean(erros[`regra:${nome}`]) || undefined}
-                        title={erros[`regra:${nome}`]}
-                        inputMode="numeric"
-                        value={valor}
-                        onChange={(e) => mudar(nome, e.target.value)}
-                      />
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          {regras.some((r) => erros[`regra:${r.nome}`]) && (
-            <p className="field-erro" role="alert">
-              Corrija os números das game rules: de 0 a 1.000.000.
-            </p>
+        <div className="config-regras-resumo">
+          <span className="small muted">
+            {regras.length} regras · {ligadas} ligadas
+            {alteradas > 0 && ` · ${alteradas} ${alteradas === 1 ? 'alterada' : 'alteradas'}`}
+          </span>
+          {comErro && (
+            <span className="field-erro" role="alert">
+              Corrija os números das game rules.
+            </span>
           )}
-          {regras.length > REGRAS_EM_DESTAQUE && (
-            <Button tamanho="sm" variante="ghost" onClick={() => setTodas((t) => !t)}>
-              {todas ? 'Mostrar menos' : `Ver todas (${regras.length})`}
-            </Button>
-          )}
-        </>
+          <Button tamanho="sm" variante="secondary" onClick={() => setAberto(true)}>
+            Ver e editar
+          </Button>
+        </div>
       )}
+      <Modal
+        aberto={aberto}
+        titulo="Game rules"
+        tamanho="lg"
+        aoFechar={() => setAberto(false)}
+        acoes={
+          <Button variante="primary" onClick={() => setAberto(false)}>
+            Concluir
+          </Button>
+        }
+      >
+        <p className="small muted">
+          As mudanças entram em &quot;Salvar alterações&quot;. Com o servidor ligado, o painel
+          recarrega os datapacks ao salvar.
+        </p>
+        <ul className="config-lista-regras">
+          {regras.map(({ nome }) => {
+            const valor = form.regras[nome]
+            const rotulo = ROTULO_REGRA[nome] ?? nome
+            const erro = erros[`regra:${nome}`]
+            const booleana = valor === 'true' || valor === 'false'
+            return (
+              <li key={nome} className="kv config-regra">
+                <span className="config-regra-nome">
+                  {rotulo} <span className="code subtle">{nome}</span>
+                  {erro && <span className="field-erro"> {erro}</span>}
+                </span>
+                {booleana ? (
+                  <Switch
+                    rotulo={rotulo}
+                    ligado={valor === 'true'}
+                    aoMudar={(v) => mudar(nome, String(v))}
+                  />
+                ) : (
+                  <span className="config-regra-numero">
+                    <Input
+                      aria-label={rotulo}
+                      aria-invalid={Boolean(erro) || undefined}
+                      inputMode="numeric"
+                      value={valor}
+                      onChange={(e) => mudar(nome, e.target.value)}
+                    />
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </Modal>
     </Card>
   )
 }

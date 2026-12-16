@@ -57,7 +57,6 @@ describe('rotas', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: rota.titulo }),
       ).toBeInTheDocument()
-      expect(screen.getByText(rota.descricao)).toBeInTheDocument()
       await vi.waitFor(() => expect(document.title).toBe(tituloDaJanela(rota)))
       await vi.waitFor(() =>
         expect(definirTituloJanela).toHaveBeenCalledWith(`${rota.titulo} · Painel COBBLEVERSE`),

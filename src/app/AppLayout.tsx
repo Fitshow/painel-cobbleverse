@@ -50,7 +50,6 @@ export function AppLayout() {
           {rota && (
             <header className="app-cabecalho">
               <h1 className="title">{rota.titulo}</h1>
-              <p className="muted">{rota.descricao}</p>
             </header>
           )}
           <Outlet context={{ reiniciar: servidor.reiniciar } satisfies ContextoServidor} />

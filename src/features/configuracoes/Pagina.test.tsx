@@ -51,10 +51,8 @@ describe('Página Configurações', () => {
     expect(screen.getByLabelText('Mensagem do servidor (MOTD)')).toHaveValue(
       'COBBLEVERSE dos amigos',
     )
-    expect(screen.getByRole('switch', { name: 'Manter inventário ao morrer' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    expect(within(bloco('Game rules')).getByText('9 regras · 5 ligadas')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Manter inventário ao morrer' })).toBeNull()
     expect(within(bloco('Memória do servidor')).getByText('PC com 16 GB.', { exact: false }))
     expect(screen.getByLabelText('Chance de captura com 7 estrelas (%)')).toHaveValue('15')
     expect(screen.getByLabelText('Cor do aviso Lendário')).toHaveValue('6')
@@ -93,11 +91,15 @@ describe('Página Configurações', () => {
     const avisos = vi.spyOn(backend, 'salvarAvisosSpawn')
     await carregada()
     await usuario.selectOptions(screen.getByLabelText('Distância de visão'), '12')
-    await usuario.click(screen.getByRole('switch', { name: 'Phantoms' }))
-    await usuario.click(screen.getByRole('button', { name: 'Ver todas (9)' }))
-    const dormir = screen.getByLabelText('% dormindo para pular a noite')
+    await usuario.click(screen.getByRole('button', { name: 'Ver e editar' }))
+    const modal = screen.getByRole('dialog', { name: 'Game rules' })
+    await usuario.click(within(modal).getByRole('switch', { name: 'Phantoms' }))
+    const dormir = within(modal).getByLabelText('% dormindo para pular a noite')
     await usuario.clear(dormir)
     await usuario.type(dormir, '30')
+    await usuario.click(within(modal).getByRole('button', { name: 'Concluir' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(within(bloco('Game rules')).getByText(/2 alteradas/)).toBeInTheDocument()
     const raid = screen.getByLabelText('Chance de captura com 3 estrelas (%)')
     await usuario.clear(raid)
     await usuario.type(raid, '60')
@@ -138,11 +140,14 @@ describe('Página Configurações', () => {
     expect(screen.getByText('Informe o caminho.')).toBeInTheDocument()
     expect(salvar()).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Testar' })).toBeDisabled()
-    await usuario.click(screen.getByRole('button', { name: 'Ver todas (9)' }))
-    const dormir = screen.getByLabelText('% dormindo para pular a noite')
+    await usuario.click(screen.getByRole('button', { name: 'Ver e editar' }))
+    const modal = screen.getByRole('dialog', { name: 'Game rules' })
+    const dormir = within(modal).getByLabelText('% dormindo para pular a noite')
     await usuario.clear(dormir)
     await usuario.type(dormir, '-5')
-    expect(screen.getByText(/Corrija os números das game rules/)).toBeInTheDocument()
+    expect(within(modal).getByText('Use um valor entre 0 e 1000000.')).toBeInTheDocument()
+    await usuario.keyboard('{Escape}')
+    expect(screen.getByText('Corrija os números das game rules.')).toBeInTheDocument()
     expect(props).not.toHaveBeenCalled()
   })
 
@@ -245,13 +250,19 @@ describe('Página Configurações', () => {
     expect(obter).toHaveBeenCalledTimes(2)
   })
 
-  it('sem game rules nem raids avisa; Ver todas mostra e esconde', async () => {
+  it('o modal lista todas as game rules com o nome em português', async () => {
     const usuario = userEvent.setup()
     await carregada()
-    await usuario.click(screen.getByRole('button', { name: 'Ver todas (9)' }))
-    expect(screen.getByLabelText('% dormindo para pular a noite')).toBeInTheDocument()
-    await usuario.click(screen.getByRole('button', { name: 'Mostrar menos' }))
-    expect(screen.queryByLabelText('% dormindo para pular a noite')).not.toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Ver e editar' }))
+    const modal = screen.getByRole('dialog', { name: 'Game rules' })
+    expect(within(modal).getAllByRole('listitem')).toHaveLength(9)
+    expect(
+      within(modal).getByRole('switch', { name: 'Manter inventário ao morrer' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await usuario.click(within(modal).getByRole('switch', { name: 'Wardens' }))
+    await usuario.click(within(modal).getByRole('button', { name: 'Concluir' }))
+    expect(within(bloco('Game rules')).getByText('9 regras · 4 ligadas · 1 alterada'))
+    expect(screen.getByText('1 alteração não salva.')).toBeInTheDocument()
   })
 
   it('listas vazias', async () => {

@@ -10,7 +10,6 @@ import {
   opcoesDistancia,
   ordenarAvisos,
   ordenarRegras,
-  REGRAS_EM_DESTAQUE,
   ROTULO_REGRA,
   textoPendentes,
   valorDaRegra,
@@ -182,7 +181,6 @@ describe('textos e listas', () => {
     ])
     expect(regras.map((r) => r.nome)).toEqual(['keepInventory', 'doInsomnia', 'aaa', 'zzz'])
     expect(Object.keys(ROTULO_REGRA)).toHaveLength(31)
-    expect(REGRAS_EM_DESTAQUE).toBe(8)
   })
 
   it('avisos na ordem da tela, desconhecidos no fim', () => {

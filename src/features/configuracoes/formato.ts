@@ -65,7 +65,7 @@ export const JOGADORES = { min: 1, max: 100, passo: 1 }
 export const REGRA_NUMERO = { min: 0, max: 1_000_000, passo: 1 }
 export const RAID = { min: 0, max: 100, passo: 1 }
 
-/** Game rules em português. As oito primeiras aparecem antes de "Ver todas". */
+/** Game rules em português, na ordem da lista (as mais usadas primeiro). */
 export const ROTULO_REGRA: Record<string, string> = {
   keepInventory: 'Manter inventário ao morrer',
   doMobSpawning: 'Monstros comuns aparecem',
@@ -99,7 +99,6 @@ export const ROTULO_REGRA: Record<string, string> = {
   spectatorsGenerateChunks: 'Espectadores geram chunks',
   universalAnger: 'Raiva universal',
 }
-export const REGRAS_EM_DESTAQUE = 8
 
 /** Regras na ordem da tela: as conhecidas na ordem dos rótulos, depois as outras por nome. */
 export function ordenarRegras<T extends Pick<GameRule, 'nome'>>(regras: readonly T[]): T[] {
