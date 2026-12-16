@@ -66,7 +66,7 @@ export interface TelaBackupsProps {
 }
 
 /** Backups por página na lista. */
-const BACKUPS_POR_PAGINA = 6
+const BACKUPS_POR_PAGINA = 10
 
 type Aberto =
   | { tipo: 'fazer' }
