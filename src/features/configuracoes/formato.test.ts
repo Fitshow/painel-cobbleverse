@@ -12,6 +12,7 @@ import {
   opcoesDistancia,
   ordenarAvisos,
   ordenarRegras,
+  porcentagem,
   ROTULO_REGRA,
   textoPendentes,
   valorDaRegra,
@@ -237,5 +238,24 @@ describe('grupos das game rules', () => {
     const todas = GRUPOS_REGRAS.flatMap((g) => g.regras)
     expect(new Set(todas).size).toBe(todas.length)
     expect([...todas].sort()).toEqual(Object.keys(ROTULO_REGRA).sort())
+  })
+})
+
+describe('porcentagem', () => {
+  it('limita a barra entre 0 e 100', () => {
+    expect(porcentagem('55')).toBe(55)
+    expect(porcentagem('150')).toBe(100)
+    expect(porcentagem('-5')).toBe(0)
+    expect(porcentagem('12.5')).toBe(12.5)
+  })
+
+  it('texto que não é número vira 0 e nada passa da faixa', () => {
+    for (const texto of ['', '  ', 'abc', 'NaN', 'Infinity', ...maliciosas('numeros')]) {
+      expect(porcentagem(texto)).toBeGreaterThanOrEqual(0)
+      expect(porcentagem(texto)).toBeLessThanOrEqual(100)
+    }
+    expect(porcentagem('abc')).toBe(0)
+    expect(porcentagem('Infinity')).toBe(0)
+    expect(porcentagem('')).toBe(0)
   })
 })

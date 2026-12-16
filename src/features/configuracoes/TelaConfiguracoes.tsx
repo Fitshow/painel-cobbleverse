@@ -1,8 +1,9 @@
-import { Fragment, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { CategoriaAviso, ResultadoTesteConfig } from '@/shared/api'
 import {
   AcoesDaTela,
+  Badge,
   Button,
   Card,
   ConfirmModal,
@@ -24,6 +25,7 @@ import {
   MOTD_MAXIMO,
   opcoesDistancia,
   ordenarRegras,
+  porcentagem,
   ROTULO_AVISO,
   ROTULO_REGRA,
   agruparRegras,
@@ -56,15 +58,23 @@ export function TelaConfiguracoes(p: TelaConfiguracoesProps) {
       <Barra {...p} />
       {p.pendentes.length > 0 && <Pendentes nomes={p.pendentes} aoReiniciar={p.reiniciarAgora} />}
       <div className="config-grade">
-        <div className="config-coluna">
-          <Jogo form={form} atualizar={atualizar} falha={p.falhas.propriedades} />
-          <MundoJogadores
-            key={`mundo-${p.versao}`}
-            form={form}
-            atualizar={atualizar}
-            erros={p.erros}
-            falha={p.falhas.propriedades}
-          />
+        <Jogo form={form} atualizar={atualizar} falha={p.falhas.propriedades} />
+        <Memoria form={form} atualizar={atualizar} limites={p.limites} />
+        <MundoJogadores
+          key={`mundo-${p.versao}`}
+          form={form}
+          atualizar={atualizar}
+          erros={p.erros}
+          falha={p.falhas.propriedades}
+        />
+        <Raids
+          key={`raids-${p.versao}`}
+          form={form}
+          atualizar={atualizar}
+          erros={p.erros}
+          falha={p.falhas.raids}
+        />
+        <div className="config-pilha">
           <GameRules
             key={`regras-${p.versao}`}
             form={form}
@@ -81,17 +91,7 @@ export function TelaConfiguracoes(p: TelaConfiguracoesProps) {
             aoTestar={p.testar}
           />
         </div>
-        <div className="config-coluna">
-          <Memoria form={form} atualizar={atualizar} limites={p.limites} />
-          <Raids
-            key={`raids-${p.versao}`}
-            form={form}
-            atualizar={atualizar}
-            erros={p.erros}
-            falha={p.falhas.raids}
-          />
-          <Avisos form={form} atualizar={atualizar} falha={p.falhas.avisos} />
-        </div>
+        <Avisos form={form} atualizar={atualizar} falha={p.falhas.avisos} />
       </div>
     </div>
   )
@@ -107,7 +107,11 @@ function Barra(p: TelaConfiguracoesProps) {
         : null
   return (
     <AcoesDaTela>
-      <span className="small muted" aria-live="polite">
+      <span
+        className={`small config-estado ${n === 0 ? 'config-salvo' : 'config-nao-salvo'}`}
+        aria-live="polite"
+      >
+        {n === 0 ? <Icone nome="ok" /> : <Icone nome="ponto" />}
         {n === 0
           ? 'Tudo salvo.'
           : `${n} ${n === 1 ? 'alteração não salva' : 'alterações não salvas'}.`}
@@ -141,7 +145,8 @@ function Pendentes({ nomes, aoReiniciar }: { nomes: string[]; aoReiniciar: () =>
   const texto = textoPendentes(nomes)
   return (
     <div className="config-pendentes" role="status">
-      <span>
+      <Icone nome="alerta" />
+      <span className="config-pendentes-texto">
         <span className="body-strong">{texto.titulo}</span> {texto.detalhe}
       </span>
       <Button
@@ -167,9 +172,93 @@ function Pendentes({ nomes, aoReiniciar }: { nomes: string[]; aoReiniciar: () =>
   )
 }
 
+type NomeIcone = 'ok' | 'ponto' | 'alerta' | 'erro'
+
+/** Ícones de traço da tela (decorativos: o texto ao lado já diz o estado). */
+function Icone({ nome }: { nome: NomeIcone }) {
+  if (nome === 'ponto')
+    return (
+      <svg className="config-icone" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" fill="currentColor" />
+      </svg>
+    )
+  return (
+    <svg
+      className="config-icone"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {nome === 'ok' && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8.5 12 2.5 2.5 4.5-5" />
+        </>
+      )}
+      {nome === 'alerta' && (
+        <>
+          <path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />
+          <path d="M12 9.5v4" />
+          <path d="M12 17h.01" />
+        </>
+      )}
+      {nome === 'erro' && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15 9-6 6" />
+          <path d="m9 9 6 6" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** Interruptor com nome e explicação, num bloco que inteiro liga e desliga. */
+function Opcao({
+  titulo,
+  descricao,
+  ligado,
+  aoMudar,
+}: {
+  titulo: string
+  descricao: string
+  ligado: boolean
+  aoMudar: (ligado: boolean) => void
+}) {
+  return (
+    <div className="config-opcao">
+      <span className="config-opcao-texto">
+        <span className="body-strong">{titulo}</span>
+        <span className="caption subtle">{descricao}</span>
+      </span>
+      <Switch rotulo={titulo} ligado={ligado} aoMudar={aoMudar} />
+    </div>
+  )
+}
+
+/** Unidade escrita dentro do campo, à direita (ex.: "jogadores", "%"). */
+function ComSufixo({ sufixo, children }: { sufixo: string; children: ReactNode }) {
+  return (
+    <div className="config-sufixo">
+      {children}
+      <span aria-hidden="true">{sufixo}</span>
+    </div>
+  )
+}
+
+/** Nota do fim do cartão, separada do conteúdo por uma linha. */
+function Nota({ children }: { children: ReactNode }) {
+  return <p className="caption subtle config-nota">{children}</p>
+}
+
 function Falha({ texto }: { texto: string }) {
   return (
-    <p className="small config-falha" role="alert">
+    <p className="small config-resultado config-falha" role="alert">
+      <Icone nome="erro" />
       {texto}
     </p>
   )
@@ -188,38 +277,46 @@ function mudarPropriedade(atualizar: Atualizar, chave: ChavePropriedade, valor: 
 function Jogo({ form, atualizar, falha }: Bloco) {
   const p = form.propriedades
   return (
-    <Card titulo="Jogo" className="config-bloco">
+    <Card
+      titulo="Jogo"
+      descricao="Dificuldade, modo e combate entre jogadores."
+      className="config-bloco"
+    >
       {falha ? (
         <Falha texto={falha} />
       ) : (
-        <div className="config-linha config-linha-jogo">
-          <Field rotulo="Dificuldade">
-            <Select
-              opcoes={DIFICULDADES}
-              value={p.difficulty}
-              onChange={(e) => mudarPropriedade(atualizar, 'difficulty', e.target.value)}
-            />
-          </Field>
-          <Field rotulo="Modo de jogo">
-            <Select
-              opcoes={MODOS_DE_JOGO}
-              value={p.gamemode}
-              onChange={(e) => mudarPropriedade(atualizar, 'gamemode', e.target.value)}
-            />
-          </Field>
-          <Field rotulo="PvP">
-            <Switch
+        <>
+          <div className="config-linha config-linha-2">
+            <Field rotulo="Dificuldade">
+              <Select
+                opcoes={DIFICULDADES}
+                value={p.difficulty}
+                onChange={(e) => mudarPropriedade(atualizar, 'difficulty', e.target.value)}
+              />
+            </Field>
+            <Field rotulo="Modo de jogo">
+              <Select
+                opcoes={MODOS_DE_JOGO}
+                value={p.gamemode}
+                onChange={(e) => mudarPropriedade(atualizar, 'gamemode', e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="config-opcoes">
+            <Opcao
+              titulo="PvP"
+              descricao="Jogadores podem se atacar."
               ligado={p.pvp === 'true'}
               aoMudar={(v) => mudarPropriedade(atualizar, 'pvp', String(v))}
             />
-          </Field>
-          <Field rotulo="Blocos de comando">
-            <Switch
+            <Opcao
+              titulo="Blocos de comando"
+              descricao="Libera os blocos de comando no mundo."
               ligado={p['enable-command-block'] === 'true'}
               aoMudar={(v) => mudarPropriedade(atualizar, 'enable-command-block', String(v))}
             />
-          </Field>
-        </div>
+          </div>
+        </>
       )}
     </Card>
   )
@@ -232,19 +329,26 @@ function MundoJogadores({
   erros,
 }: Bloco & { erros: Record<string, string> }) {
   const p = form.propriedades
+  const motd = [...p.motd].length
   return (
-    <Card titulo="Mundo e jogadores" className="config-bloco">
+    <Card
+      titulo="Mundo e jogadores"
+      descricao="Quantos entram e quanto do mundo fica carregado."
+      className="config-bloco"
+    >
       {falha ? (
         <Falha texto={falha} />
       ) : (
         <>
           <div className="config-linha">
             <Field rotulo="Máximo de jogadores" erro={erros['max-players']}>
-              <Input
-                inputMode="numeric"
-                value={p['max-players']}
-                onChange={(e) => mudarPropriedade(atualizar, 'max-players', e.target.value)}
-              />
+              <ComSufixo sufixo="jogadores">
+                <Input
+                  inputMode="numeric"
+                  value={p['max-players']}
+                  onChange={(e) => mudarPropriedade(atualizar, 'max-players', e.target.value)}
+                />
+              </ComSufixo>
             </Field>
             <Field rotulo="Distância de visão">
               <Select
@@ -261,7 +365,19 @@ function MundoJogadores({
               />
             </Field>
           </div>
-          <Field rotulo="Mensagem do servidor (MOTD)" erro={erros.motd}>
+          <Field
+            rotulo="Mensagem do servidor (MOTD)"
+            erro={erros.motd}
+            className="config-motd"
+            dica={
+              <>
+                <span>Aparece na lista de servidores do jogo.</span>
+                <span className={`config-contador${motd > MOTD_MAXIMO * 0.9 ? ' perto' : ''}`}>
+                  {motd}/{MOTD_MAXIMO}
+                </span>
+              </>
+            }
+          >
             <Input
               value={p.motd}
               maxLength={MOTD_MAXIMO}
@@ -290,8 +406,16 @@ function GameRules({
   return (
     <Card
       titulo="Game rules"
+      descricao="Do datapack Servidor-Regras: monstros, spawns, morte e noite."
       className="config-bloco"
-      acoes={<span className="caption subtle">Datapack Servidor-Regras</span>}
+      acoes={
+        regras.length > 0 &&
+        !falha && (
+          <Button tamanho="sm" variante="secondary" onClick={() => setAberto(true)}>
+            Ver e editar
+          </Button>
+        )
+      }
     >
       {falha ? (
         <Falha texto={falha} />
@@ -299,18 +423,28 @@ function GameRules({
         <p className="small muted">Nenhuma game rule no datapack.</p>
       ) : (
         <div className="config-regras-resumo">
-          <span className="small muted">
-            {regras.length} regras · {ligadas} ligadas
-            {alteradas > 0 && ` · ${alteradas} ${alteradas === 1 ? 'alterada' : 'alteradas'}`}
-          </span>
+          <div className="config-regras-numeros">
+            <span className="small muted">
+              {regras.length} regras · {ligadas} ligadas
+            </span>
+            {alteradas > 0 && (
+              <Badge tom="brand">
+                {alteradas} {alteradas === 1 ? 'alterada' : 'alteradas'}
+              </Badge>
+            )}
+          </div>
+          <div
+            className="bar config-regras-barra"
+            role="img"
+            aria-label={`${ligadas} de ${regras.length} regras ligadas`}
+          >
+            <span style={{ width: `${(ligadas / regras.length) * 100}%` }} />
+          </div>
           {comErro && (
             <span className="field-erro" role="alert">
               Corrija os números das game rules.
             </span>
           )}
-          <Button tamanho="sm" variante="secondary" onClick={() => setAberto(true)}>
-            Ver e editar
-          </Button>
         </div>
       )}
       <Modal
@@ -384,11 +518,13 @@ function Memoria({
 }: Bloco & { limites: TelaConfiguracoesProps['limites'] }) {
   const minimo = (limites?.minimoMb ?? 2048) / 1024
   const maximo = Math.max(minimo, Math.floor((limites?.maximoMb ?? 16384) / 1024))
+  const marcas = [4, 8, 12, 16].filter((m) => m > minimo && m < maximo)
   return (
     <Card
       titulo="Memória do servidor"
+      descricao="Quanto de RAM o servidor pode usar. Vale ao reiniciar."
       className="config-bloco"
-      acoes={<span className="body-strong">{gb(form.xmxMb)}</span>}
+      acoes={<span className="title config-memoria-valor">{gb(form.xmxMb)}</span>}
     >
       <Field rotulo="Memória máxima (Xmx)">
         <Slider
@@ -396,14 +532,15 @@ function Memoria({
           aoMudar={(v) => atualizar((f) => ({ ...f, xmxMb: v * 1024 }))}
           min={minimo}
           max={maximo}
+          marcas={marcas}
           unidade="GB"
           rotulo="Memória máxima"
         />
       </Field>
-      <p className="caption subtle">
+      <Nota>
         {limites ? `PC com ${gb(limites.ramTotalMb)}. ` : ''}
         Mais de 16 GB não acelera o servidor e pode causar travadas na coleta de lixo.
-      </p>
+      </Nota>
     </Card>
   )
 }
@@ -414,7 +551,11 @@ function Raids({ form, atualizar, falha, erros }: Bloco & { erros: Record<string
     .sort((a, b) => a - b)
   const erro = estrelas.map((e) => erros[`raid:${e}`]).find(Boolean)
   return (
-    <Card titulo="Chance de captura nas Raids" className="config-bloco">
+    <Card
+      titulo="Chance de captura nas Raids"
+      descricao="Chance de capturar o Pokémon da raid, por número de estrelas."
+      className="config-bloco"
+    >
       {falha ? (
         <Falha texto={falha} />
       ) : estrelas.length === 0 ? (
@@ -423,16 +564,30 @@ function Raids({ form, atualizar, falha, erros }: Bloco & { erros: Record<string
         <>
           <div className="config-raids">
             {estrelas.map((e) => (
-              <Field key={e} rotulo={`★${e}`} className="config-raid">
-                <Input
-                  inputMode="numeric"
-                  aria-label={`Chance de captura com ${e} estrelas (%)`}
-                  aria-invalid={Boolean(erros[`raid:${e}`]) || undefined}
-                  value={form.raids[e]}
-                  onChange={(ev) =>
-                    atualizar((f) => ({ ...f, raids: { ...f.raids, [e]: ev.target.value } }))
-                  }
-                />
+              <Field
+                key={e}
+                rotulo={
+                  <>
+                    <span className="config-estrela">★</span>
+                    {e}
+                  </>
+                }
+                className="config-raid"
+              >
+                <ComSufixo sufixo="%">
+                  <Input
+                    inputMode="numeric"
+                    aria-label={`Chance de captura com ${e} estrelas (%)`}
+                    aria-invalid={Boolean(erros[`raid:${e}`]) || undefined}
+                    value={form.raids[e]}
+                    onChange={(ev) =>
+                      atualizar((f) => ({ ...f, raids: { ...f.raids, [e]: ev.target.value } }))
+                    }
+                  />
+                </ComSufixo>
+                <div className="bar config-raid-barra" aria-hidden="true">
+                  <span style={{ width: `${porcentagem(form.raids[e])}%` }} />
+                </div>
               </Field>
             ))}
           </div>
@@ -441,6 +596,7 @@ function Raids({ form, atualizar, falha, erros }: Bloco & { erros: Record<string
               Chance em %: {erro.charAt(0).toLowerCase() + erro.slice(1)}
             </p>
           )}
+          <Nota>De 0 a 100% para cada nível de estrela.</Nota>
         </>
       )}
     </Card>
@@ -448,6 +604,7 @@ function Raids({ form, atualizar, falha, erros }: Bloco & { erros: Record<string
 }
 
 const OPCOES_COR = CORES_MINECRAFT.map((c) => ({ valor: c.codigo, rotulo: c.nome }))
+const CODIGOS_COR = new Set(CORES_MINECRAFT.map((c) => c.codigo))
 
 function Avisos({ form, atualizar, falha }: Bloco) {
   const mudar = (id: string, mudanca: Partial<CategoriaAviso>) =>
@@ -456,40 +613,56 @@ function Avisos({ form, atualizar, falha }: Bloco) {
       avisos: f.avisos.map((a) => (a.id === id ? { ...a, ...mudanca } : a)),
     }))
   return (
-    <Card titulo="Avisos de spawn no chat" className="config-bloco">
+    <Card
+      titulo="Avisos de spawn no chat"
+      descricao="Mensagem no chat quando um Pokémon raro aparece."
+      className="config-bloco"
+    >
       {falha ? (
         <Falha texto={falha} />
       ) : (
         <>
-          <div className="config-avisos">
+          <ul className="config-avisos">
             {form.avisos.map((a) => {
               const rotulo = ROTULO_AVISO[a.id] ?? a.id
               return (
-                <Fragment key={a.id}>
+                <li key={a.id} className={`config-aviso${a.ligada ? '' : ' desligado'}`}>
                   <Switch
                     rotulo={`Avisar ${rotulo}`}
                     ligado={a.ligada}
                     aoMudar={(ligada) => mudar(a.id, { ligada })}
                   />
-                  <span className={a.id === 'shiny' ? 'arco-iris' : undefined}>{rotulo}</span>
+                  <span
+                    className={`config-aviso-nome${a.id === 'shiny' && a.ligada ? ' arco-iris' : ''}`}
+                  >
+                    {rotulo}
+                  </span>
                   {a.cor === null ? (
-                    <span />
+                    <span className="caption subtle config-aviso-cor config-aviso-sem-cor">
+                      {a.id === 'shiny' ? 'Arco-íris' : 'Cor padrão'}
+                    </span>
                   ) : (
-                    <Select
-                      aria-label={`Cor do aviso ${rotulo}`}
-                      className="config-aviso-cor"
-                      opcoes={OPCOES_COR}
-                      value={a.cor}
-                      onChange={(e) => mudar(a.id, { cor: e.target.value })}
-                    />
+                    <span className="config-aviso-cor">
+                      {CODIGOS_COR.has(a.cor) && (
+                        <span
+                          className="config-amostra"
+                          aria-hidden="true"
+                          style={{ background: `var(--mc-cor-${a.cor})` }}
+                        />
+                      )}
+                      <Select
+                        aria-label={`Cor do aviso ${rotulo}`}
+                        opcoes={OPCOES_COR}
+                        value={a.cor}
+                        onChange={(e) => mudar(a.id, { cor: e.target.value })}
+                      />
+                    </span>
                   )}
-                </Fragment>
+                </li>
               )
             })}
-          </div>
-          <p className="caption subtle">
-            Mostra Pokémon, bioma e jogador mais próximo. Nunca as coordenadas.
-          </p>
+          </ul>
+          <Nota>Mostra Pokémon, bioma e jogador mais próximo. Nunca as coordenadas.</Nota>
         </>
       )}
     </Card>
@@ -512,6 +685,7 @@ function ServidorJava({
   return (
     <Card
       titulo="Servidor e Java"
+      descricao="Onde o painel encontra o servidor e o Java para ligá-lo."
       className="config-bloco"
       acoes={
         <Button
@@ -532,6 +706,7 @@ function ServidorJava({
         <Field rotulo="Pasta do servidor" erro={erros.pasta}>
           <Input
             mono
+            title={form.pasta}
             value={form.pasta}
             onChange={(e) => {
               setResultado(null)
@@ -542,6 +717,7 @@ function ServidorJava({
         <Field rotulo="Java 21 (java.exe)" erro={erros.java}>
           <Input
             mono
+            title={form.java}
             value={form.java}
             onChange={(e) => {
               setResultado(null)
@@ -551,7 +727,11 @@ function ServidorJava({
         </Field>
       </div>
       {resultado && (
-        <p className={`small ${tudoCerto ? 'config-ok' : 'config-falha'}`} role="status">
+        <p
+          className={`small config-resultado ${tudoCerto ? 'config-ok' : 'config-falha'}`}
+          role="status"
+        >
+          <Icone nome={tudoCerto ? 'ok' : 'erro'} />
           {tudoCerto
             ? `Tudo certo: ${resultado.jarServidor ?? 'servidor'} e Java ${resultado.versaoJava}.`
             : resultado.problemas.join(' ')}

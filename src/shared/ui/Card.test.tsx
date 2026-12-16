@@ -20,6 +20,18 @@ describe('Card', () => {
     expect(screen.getByText('Endereço para os amigos')).toBeInTheDocument()
   })
 
+  it('mostra a descrição abaixo do título só quando recebe uma', () => {
+    const { container, rerender } = render(<Card titulo="Memória">x</Card>)
+    expect(container.querySelector('.card-descricao')).toBeNull()
+    rerender(
+      <Card titulo="Memória" descricao="Quanto de RAM o servidor pode usar.">
+        x
+      </Card>,
+    )
+    expect(screen.getByText('Quanto de RAM o servidor pode usar.')).toHaveClass('card-descricao')
+    expect(screen.getByRole('heading', { name: 'Memória' })).toBeInTheDocument()
+  })
+
   it('só renderiza o rodapé quando recebe um', () => {
     const { container, rerender } = render(<Card titulo="A">x</Card>)
     expect(container.querySelector('.card-rodape')).toBeNull()

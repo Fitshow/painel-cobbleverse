@@ -264,7 +264,11 @@ describe('Página Configurações', () => {
     ).toHaveAttribute('aria-checked', 'true')
     await usuario.click(within(modal).getByRole('switch', { name: 'Wardens' }))
     await usuario.click(within(modal).getByRole('button', { name: 'Concluir' }))
-    expect(within(bloco('Game rules')).getByText('31 regras · 15 ligadas · 1 alterada'))
+    expect(within(bloco('Game rules')).getByText('31 regras · 15 ligadas')).toBeInTheDocument()
+    expect(within(bloco('Game rules')).getByText('1 alterada')).toBeInTheDocument()
+    expect(within(bloco('Game rules')).getByRole('img')).toHaveAccessibleName(
+      '15 de 31 regras ligadas',
+    )
     expect(screen.getByText('1 alteração não salva.')).toBeInTheDocument()
   })
 
@@ -274,5 +278,47 @@ describe('Página Configurações', () => {
     await carregada()
     expect(screen.getByText('Nenhuma game rule no datapack.')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma raid configurada.')).toBeInTheDocument()
+  })
+
+  it('cada bloco explica o que controla e o MOTD conta os caracteres', async () => {
+    const usuario = userEvent.setup()
+    await carregada()
+    expect(
+      within(bloco('Jogo')).getByText('Dificuldade, modo e combate entre jogadores.'),
+    ).toHaveClass('card-descricao')
+    expect(within(bloco('Jogo')).getByText('Jogadores podem se atacar.')).toBeInTheDocument()
+    const motd = screen.getByLabelText('Mensagem do servidor (MOTD)')
+    const tamanho = [...(motd as HTMLInputElement).value].length
+    expect(screen.getByText(`${tamanho}/150`)).not.toHaveClass('perto')
+    await usuario.clear(motd)
+    await usuario.type(motd, 'x'.repeat(140))
+    expect(screen.getByText('140/150')).toHaveClass('perto')
+  })
+
+  it('mostra a amostra da cor de cada aviso e acompanha a troca', async () => {
+    const usuario = userEvent.setup()
+    await carregada()
+    const linha = screen.getByRole('switch', { name: 'Avisar Mítico' }).closest('li') as HTMLElement
+    const amostra = () => linha.querySelector('.config-amostra') as HTMLElement
+    expect(amostra().style.background).toBe('var(--mc-cor-5)')
+    await usuario.selectOptions(screen.getByLabelText('Cor do aviso Mítico'), 'c')
+    expect(amostra().style.background).toBe('var(--mc-cor-c)')
+    const alfa = screen.getByRole('switch', { name: 'Avisar Alfa' }).closest('li')
+    expect(alfa).toHaveClass('desligado')
+  })
+
+  it('cor desconhecida vinda do arquivo não vira estilo na tela', async () => {
+    const avisos = await backend.obterAvisosSpawn()
+    vi.spyOn(backend, 'obterAvisosSpawn').mockResolvedValue(
+      avisos.map((a) =>
+        a.id === 'legendary' ? { ...a, cor: 'red) url(https://exemplo.invalido/x.png' } : a,
+      ),
+    )
+    await carregada()
+    const linha = screen
+      .getByRole('switch', { name: 'Avisar Lendário' })
+      .closest('li') as HTMLElement
+    expect(linha.querySelector('.config-amostra')).toBeNull()
+    expect(linha.innerHTML).not.toContain('url(')
   })
 })

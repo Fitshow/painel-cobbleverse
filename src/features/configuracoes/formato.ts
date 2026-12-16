@@ -344,3 +344,9 @@ export function agruparRegras(
     })
     .filter((g) => g.regras.length > 0)
 }
+
+/** Largura da barra de uma raid: o número digitado entre 0 e 100 (texto inválido conta 0). */
+export function porcentagem(texto: string): number {
+  const n = Number(texto)
+  return Number.isFinite(n) && texto.trim() !== '' ? Math.min(100, Math.max(0, n)) : 0
+}
