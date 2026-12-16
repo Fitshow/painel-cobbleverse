@@ -24,6 +24,45 @@ function montar(dados: Partial<DadosJogadores> = {}) {
 const aba = (nome: string | RegExp) => screen.getByRole('tab', { name: nome })
 
 describe('tela Jogadores', () => {
+  it('mostra 10 por página na lista e troca com os botões e as setas', async () => {
+    const usuario = userEvent.setup()
+    const whitelist = Array.from({ length: 23 }, (_, i) => ({ nome: `Jogador${i + 1}`, uuid: '' }))
+    montar({ listas: { ...dadosExemplo.listas, whitelist } })
+    await usuario.click(aba('Whitelist'))
+    const nav = screen.getByRole('navigation', { name: 'Páginas de Whitelist' })
+    expect(nav).toHaveTextContent('1–10 de 23')
+    expect(screen.getByText('Jogador10')).toBeInTheDocument()
+    expect(screen.queryByText('Jogador11')).toBeNull()
+
+    await usuario.click(within(nav).getByRole('button', { name: 'Próxima página' }))
+    expect(screen.getByText('Jogador11')).toBeInTheDocument()
+    await usuario.keyboard('{ArrowRight}')
+    expect(nav).toHaveTextContent('21–23 de 23')
+    await usuario.keyboard('{ArrowRight}')
+    expect(nav).toHaveTextContent('21–23 de 23')
+    await usuario.keyboard('{ArrowLeft}')
+    expect(nav).toHaveTextContent('11–20 de 23')
+
+    // Trocar de aba volta para a primeira página.
+    await usuario.click(aba('Histórico'))
+    await usuario.click(aba('Whitelist'))
+    expect(screen.getByRole('navigation', { name: 'Páginas de Whitelist' })).toHaveTextContent(
+      '1–10 de 23',
+    )
+  })
+
+  it('a tabela online também pagina de 10 em 10', () => {
+    const online = Array.from({ length: 12 }, (_, i) => ({
+      ...dadosExemplo.online[0],
+      nome: `Online${i + 1}`,
+    }))
+    montar({ online })
+    expect(
+      screen.getByRole('navigation', { name: 'Páginas de Jogadores online' }),
+    ).toHaveTextContent('1–10 de 12')
+    expect(screen.queryByText('Online11')).toBeNull()
+  })
+
   it('troca de abas', async () => {
     const usuario = userEvent.setup()
     montar()

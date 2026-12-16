@@ -249,6 +249,35 @@ describe('DataTable', () => {
     vi.unstubAllGlobals()
   })
 
+  it('paginada, as linhas crescem até a página encher a caixa', () => {
+    let avisar = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          avisar = cb
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    render(
+      <DataTable
+        rotulo="B"
+        colunas={COLUNAS}
+        linhas={JOGADORES}
+        chave={(j) => j.nome}
+        porPagina={6}
+      />,
+    )
+    const caixa = document.querySelector('.tabela-paginada') as HTMLElement
+    Object.defineProperty(caixa, 'clientHeight', { value: 640, configurable: true })
+    act(() => avisar())
+    // Sem cabeçalho medido no jsdom: 640 / 6.
+    expect(caixa.style.getPropertyValue('--altura-pagina')).toBe('106.6px')
+    vi.unstubAllGlobals()
+  })
+
   it('até o limite desenha todas as linhas', () => {
     const poucas = Array.from({ length: LIMITE_VIRTUALIZAR }, (_, i) => ({
       nome: `L${i}`,
@@ -282,7 +311,10 @@ describe('DataTable', () => {
     expect(nomes()).toHaveLength(12)
     expect(nomes()[0]).toBe('L1')
     expect(nav).toHaveTextContent('1–12 de 30')
-    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
     expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute('aria-current', 'page')
 
     await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }))
@@ -290,7 +322,10 @@ describe('DataTable', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Página 3' }))
     expect(nomes()).toEqual(['L25', 'L26', 'L27', 'L28', 'L29', 'L30'])
     expect(nav).toHaveTextContent('25–30 de 30')
-    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Página anterior' }))
     expect(nomes()[0]).toBe('L13')
 

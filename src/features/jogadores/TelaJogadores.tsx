@@ -4,12 +4,14 @@ import type { Jogador } from '@/shared/api'
 import {
   AcoesDaTela,
   Button,
+  contarPaginas,
   Card,
   ConfirmModal,
   DataTable,
   EmptyState,
   Input,
   PlayerAvatar,
+  Paginacao,
   Switch,
   Tabs,
   type Coluna,
@@ -17,6 +19,15 @@ import {
 
 import type { AbaJogadores, AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
 import './jogadores.css'
+
+/** Jogadores por página, no online e nas listas. */
+const JOGADORES_POR_PAGINA = 10
+const ROTULO_LISTA = {
+  whitelist: 'Whitelist',
+  ops: 'OPs',
+  banidos: 'Banidos',
+  historico: 'Histórico',
+} as const
 
 const NOME_VALIDO = /^[A-Za-z0-9_]{3,16}$/
 
@@ -55,6 +66,7 @@ export function TelaJogadores({
   aoRemover,
 }: TelaJogadoresProps) {
   const [aba, setAba] = useState<AbaJogadores>('online')
+  const [pagina, setPagina] = useState(0)
   const [novo, setNovo] = useState('')
   const [erro, setErro] = useState('')
   const [remover, setRemover] = useState<{ lista: ListaEditavel; jogador: string } | null>(null)
@@ -159,6 +171,8 @@ export function TelaJogadores({
           ? dados.listas.banidos.map((b) => ({ nome: b.nome, info: b.motivo ?? '' }))
           : dados.listas[aba].map((j) => ({ nome: j.nome, info: '' }))
     const editavel: ListaEditavel | null = aba === 'historico' ? null : aba
+    const atual = Math.min(pagina, contarPaginas(linhas.length, JOGADORES_POR_PAGINA) - 1)
+    const visiveis = linhas.slice(atual * JOGADORES_POR_PAGINA, (atual + 1) * JOGADORES_POR_PAGINA)
     return (
       <Card className="jogadores-lista">
         {editavel && (
@@ -188,7 +202,7 @@ export function TelaJogadores({
           <EmptyState titulo={VAZIO[aba]} />
         ) : (
           <ul className="jogadores-linhas">
-            {linhas.map((l) => (
+            {visiveis.map((l) => (
               <li className="kv" key={l.nome}>
                 <span className="body-strong">{l.nome}</span>
                 <span className="jogadores-linha-fim">
@@ -220,6 +234,15 @@ export function TelaJogadores({
             ))}
           </ul>
         )}
+        {linhas.length > 0 && (
+          <Paginacao
+            pagina={atual}
+            porPagina={JOGADORES_POR_PAGINA}
+            total={linhas.length}
+            rotulo={ROTULO_LISTA[aba]}
+            aoMudar={setPagina}
+          />
+        )}
       </Card>
     )
   }
@@ -239,6 +262,7 @@ export function TelaJogadores({
         ativa={aba}
         aoMudar={(id) => {
           setAba(id as AbaJogadores)
+          setPagina(0)
           setErro('')
         }}
         rotulo="Seções de jogadores"
@@ -251,6 +275,7 @@ export function TelaJogadores({
               colunas={colunas}
               linhas={dados.online}
               chave={(j) => j.nome}
+              porPagina={JOGADORES_POR_PAGINA}
               vazio={<EmptyState titulo="Ninguém online agora." />}
             />
           </Card>

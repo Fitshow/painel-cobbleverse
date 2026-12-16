@@ -1,20 +1,33 @@
 /*
- * A tela inteira cabe na janela: a linha de cima (Chunky e BlueMap) fica na altura natural, a de
- * baixo (Localizar e Ledger) leva o resto, e só o resultado do Ledger rola por dentro.
+ * A tela inteira cabe na janela. Cada bloco tem quatro faixas (título, dica, campos e registro),
+ * compartilhadas com o vizinho pelo subgrid: os campos ficam alinhados e os quatro registros têm
+ * a mesma altura, com o que sobra da janela.
  */
 .mundo-grade {
   display: grid;
   flex: 1 1 0;
-  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  grid-template-rows: repeat(2, auto auto auto minmax(4.5rem, 1fr));
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: inherit;
   min-height: 0;
 }
 
 .mundo-bloco {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.mundo-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .mundo-bloco .card-acoes {
@@ -66,43 +79,82 @@
 
 .mundo-progresso-texto {
   display: flex;
+  color: var(--text-muted);
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
-.mundo-resultado {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--info-soft);
-  color: var(--info);
-}
-
+/* Ações do Ledger: o título em cima, como nos campos, e as cinco caixas numa linha só. */
 .mundo-acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.mundo-acoes-titulo {
+  flex: 0 0 100%;
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .mundo-acoes label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
   white-space: nowrap;
 }
 
-.mundo-ledger {
-  flex: 1 1 0;
-  min-height: 2.5rem;
+.mundo-acoes input {
   margin: 0;
-  padding: var(--space-1) var(--space-3);
-  overflow: auto;
-  list-style: none;
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
 }
 
-.mundo-ledger li {
+.mundo-registro {
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+}
+
+.mundo-registro-vazio {
+  margin: 0;
+  color: var(--text-subtle);
+}
+
+.mundo-registro-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+
+.mundo-registro-lista li {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.mundo-registro-novo {
+  color: var(--text);
+}
+
+.mundo-registro-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-muted);
 }
 
 .tela-compacta .mundo-perigo {
@@ -135,11 +187,12 @@
   }
 
   .mundo-bloco {
+    grid-row: auto;
+    grid-template-rows: none;
     overflow: visible;
   }
 
-  .mundo-ledger {
-    flex: none;
-    max-height: 12rem;
+  .mundo-registro {
+    height: 8rem;
   }
 }

@@ -596,6 +596,11 @@
   background: none;
 }
 
+/* Tabela paginada: as linhas crescem até a página encher a caixa (--altura-pagina vem do JS). */
+.tabela-paginada .tbl td:not(.tbl-estado) {
+  height: max(var(--row-height), var(--altura-pagina, 0rem));
+}
+
 /* Navegação de páginas embaixo da tabela. */
 .tbl-paginas {
   display: flex;
@@ -625,7 +630,7 @@
   cursor: pointer;
 }
 
-.tbl-pagina:hover:not(:disabled) {
+.tbl-pagina:hover:not([aria-disabled='true']) {
   background: var(--surface-2);
   color: var(--text);
 }
@@ -636,7 +641,7 @@
   font-weight: 600;
 }
 
-.tbl-pagina:disabled {
+.tbl-pagina[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }

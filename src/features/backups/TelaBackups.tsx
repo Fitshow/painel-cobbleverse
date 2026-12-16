@@ -65,8 +65,8 @@ export interface TelaBackupsProps {
   larguraGrafico?: number
 }
 
-/** A lista mostra sempre 12 backups por página. */
-const BACKUPS_POR_PAGINA = 12
+/** Backups por página na lista. */
+const BACKUPS_POR_PAGINA = 6
 
 type Aberto =
   | { tipo: 'fazer' }

@@ -45,3 +45,8 @@ export function paginasVisiveis(total: number, atual: number): (number | null)[]
   lista.push(total - 1)
   return lista
 }
+
+/** Quantas páginas cabem `total` itens, no mínimo 1. */
+export function contarPaginas(total: number, porPagina: number): number {
+  return Math.max(1, Math.ceil(total / porPagina))
+}

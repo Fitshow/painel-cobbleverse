@@ -29,6 +29,10 @@
   flex: 0 1 auto;
 }
 
+.jogadores-online > .tbl-paginas {
+  padding: var(--space-2) var(--space-3);
+}
+
 .jogadores-online {
   --jogadores-nome: 12rem;
   --jogadores-sessao: auto;

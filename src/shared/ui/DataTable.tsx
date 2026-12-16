@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, paginasVisiveis, type Direcao } from './tabela'
+import { Paginacao } from './Paginacao'
+import { contarPaginas, faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, type Direcao } from './tabela'
 
 export interface Coluna<T> {
   id: string
@@ -67,13 +68,27 @@ export function DataTable<T>({
     const coluna = ordem && colunas.find((c) => c.id === ordem.coluna && c.ordenavel)
     return coluna ? ordenar(linhas, coluna.valor, ordem.direcao) : linhas
   }, [linhas, colunas, ordem])
-  const paginas = porPagina ? Math.max(1, Math.ceil(todas.length / porPagina)) : 1
-  const paginaAtual = Math.min(pagina, paginas - 1)
+  const paginaAtual = porPagina ? Math.min(pagina, contarPaginas(todas.length, porPagina) - 1) : 0
   const ordenadas = porPagina
     ? todas.slice(paginaAtual * porPagina, (paginaAtual + 1) * porPagina)
     : todas
 
   const virtualizar = ordenadas.length > LIMITE_VIRTUALIZAR
+
+  // Paginada, as linhas crescem até a página ocupar a altura da caixa: sem sobra embaixo.
+  useLayoutEffect(() => {
+    const el = caixa.current
+    if (!el || !porPagina || typeof ResizeObserver === 'undefined') return
+    const medir = () => {
+      const cabecalho = el.querySelector('thead')?.getBoundingClientRect().height ?? 0
+      const altura = Math.floor(((el.clientHeight - cabecalho) / porPagina) * 10) / 10
+      el.style.setProperty('--altura-pagina', `${Math.max(0, altura)}px`)
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [porPagina])
 
   useLayoutEffect(() => {
     const el = caixa.current
@@ -106,7 +121,7 @@ export function DataTable<T>({
   const tabela = (
     <div
       ref={caixa}
-      className={['tabela', className].filter(Boolean).join(' ')}
+      className={['tabela', porPagina && 'tabela-paginada', className].filter(Boolean).join(' ')}
       onScroll={virtualizar ? (e) => setRolagem(e.currentTarget.scrollTop) : undefined}
       aria-busy={carregando || undefined}
     >
@@ -208,54 +223,16 @@ export function DataTable<T>({
   )
   if (!porPagina || estado) return tabela
 
-  const primeira = paginaAtual * porPagina + 1
-  const ultima = paginaAtual * porPagina + ordenadas.length
   return (
     <>
       {tabela}
-      <nav className="tbl-paginas" aria-label={`Páginas de ${rotulo}`}>
-        <span className="caption muted">
-          {primeira}–{ultima} de {todas.length}
-        </span>
-        <span className="tbl-paginas-botoes">
-          <button
-            type="button"
-            className="tbl-pagina"
-            aria-label="Página anterior"
-            disabled={paginaAtual === 0}
-            onClick={() => setPagina(paginaAtual - 1)}
-          >
-            ‹
-          </button>
-          {paginasVisiveis(paginas, paginaAtual).map((p, i) =>
-            p === null ? (
-              <span key={`pulo-${i}`} className="tbl-pagina-pulo" aria-hidden="true">
-                …
-              </span>
-            ) : (
-              <button
-                key={p}
-                type="button"
-                className="tbl-pagina"
-                aria-label={`Página ${p + 1}`}
-                aria-current={p === paginaAtual ? 'page' : undefined}
-                onClick={() => setPagina(p)}
-              >
-                {p + 1}
-              </button>
-            ),
-          )}
-          <button
-            type="button"
-            className="tbl-pagina"
-            aria-label="Próxima página"
-            disabled={paginaAtual === paginas - 1}
-            onClick={() => setPagina(paginaAtual + 1)}
-          >
-            ›
-          </button>
-        </span>
-      </nav>
+      <Paginacao
+        pagina={paginaAtual}
+        porPagina={porPagina}
+        total={todas.length}
+        rotulo={rotulo}
+        aoMudar={setPagina}
+      />
     </>
   )
 }

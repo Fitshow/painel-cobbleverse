@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 
 import type {
   AcaoChunky,
@@ -87,6 +87,25 @@ export interface TelaMundoProps {
 }
 
 const MOTIVO_OFFLINE = 'Ligue o servidor primeiro.'
+/** Quantos resultados do Localizar ficam no registro. */
+const MAXIMO_RESULTADOS = 20
+
+/** Área de registro no fim de cada bloco: a mesma altura nos quatro, rolando por dentro. */
+function Registro({
+  rotulo,
+  vazio,
+  children,
+}: {
+  rotulo: string
+  vazio: string
+  children?: ReactNode
+}) {
+  return (
+    <div className="mundo-registro" role="log" aria-label={rotulo}>
+      {children || <p className="mundo-registro-vazio">{vazio}</p>}
+    </div>
+  )
+}
 
 function Chunky({
   progresso,
@@ -215,19 +234,21 @@ function Chunky({
           </>
         )}
       </div>
-      {progresso && texto && progresso.situacao !== 'ocioso' && (
-        <div className="mundo-progresso">
-          <ProgressBar
-            valor={progresso.porcentagem}
-            rotulo="Progresso da pré-geração"
-            textoValor={texto.feito}
-          />
-          <div className="small muted mundo-progresso-texto">
-            <span>{texto.feito}</span>
-            {texto.ritmo && <span>{texto.ritmo}</span>}
+      <Registro rotulo="Registro do Chunky" vazio="O progresso da pré-geração aparece aqui.">
+        {progresso && texto && progresso.situacao !== 'ocioso' && (
+          <div className="mundo-progresso">
+            <ProgressBar
+              valor={progresso.porcentagem}
+              rotulo="Progresso da pré-geração"
+              textoValor={texto.feito}
+            />
+            <div className="mundo-progresso-texto">
+              <span>{texto.feito}</span>
+              {texto.ritmo && <span>{texto.ritmo}</span>}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Registro>
     </Card>
   )
 }
@@ -290,14 +311,18 @@ function BlueMap({
             <span>Mapas</span>
             <span className="muted">{info.mapas}</span>
           </div>
-          <div className="kv">
-            <span>Renderização</span>
-            <span className="muted">{info.renderizacao}</span>
-          </div>
         </div>
       ) : (
         <p className="small muted">Não foi possível consultar o BlueMap.</p>
       )}
+      <Registro rotulo="Registro do BlueMap" vazio="O andamento da renderização aparece aqui.">
+        {status?.instalado && info && (
+          <div className="mundo-registro-linha">
+            <span>Renderização</span>
+            <span>{info.renderizacao}</span>
+          </div>
+        )}
+      </Registro>
     </Card>
   )
 }
@@ -317,6 +342,7 @@ function Localizar({
   const [de, setDe] = useState('spawn')
   const [id, setId] = useState('')
   const [ultimo, setUltimo] = useState<{ texto: string; copiar: string | null } | null>(null)
+  const [resultados, setResultados] = useState<{ id: number; texto: string }[]>([])
   const origem = origemValida(de, jogadores)
   const opcoes = useCallback(() => catalogo(tipo), [catalogo, tipo])
   const localizar = useAcao({
@@ -330,10 +356,11 @@ function Localizar({
     if (!texto || !online) return
     const r = await localizar.rodar(texto)
     if (r.ok) {
-      setUltimo({
-        texto: descreverLocalizar(r.valor, texto, origemLocalizar(origem)),
-        copiar: coordenadas(r.valor),
-      })
+      const descricao = descreverLocalizar(r.valor, texto, origemLocalizar(origem))
+      setUltimo({ texto: descricao, copiar: coordenadas(r.valor) })
+      setResultados((atual) =>
+        [{ id: (atual[0]?.id ?? 0) + 1, texto: descricao }, ...atual].slice(0, MAXIMO_RESULTADOS),
+      )
     }
   }
 
@@ -389,11 +416,20 @@ function Localizar({
           />
         </Field>
       </div>
-      {ultimo && (
-        <p className="mundo-resultado small" role="status">
-          Último resultado · {ultimo.texto}
-        </p>
-      )}
+      <Registro
+        rotulo="Resultados do Localizar"
+        vazio="Os resultados aparecem aqui, o mais novo em cima."
+      >
+        {resultados.length > 0 && (
+          <ul className="mundo-registro-lista">
+            {resultados.map((r, i) => (
+              <li key={r.id} className={i === 0 ? 'mundo-registro-novo' : undefined}>
+                {r.texto}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Registro>
     </Card>
   )
 }
@@ -451,101 +487,103 @@ function Ledger({
       <p className="small muted mundo-dica">
         Mostra quem quebrou, colocou ou pegou blocos e itens.
       </p>
-      <div className="mundo-campos mundo-campos-ledger">
-        <Field rotulo="Buscar por">
-          <Select
-            value={form.modo}
-            opcoes={[
-              { valor: 'area', rotulo: 'Área' },
-              { valor: 'jogador', rotulo: 'Jogador' },
-            ]}
-            onChange={(e) => setForm((f) => ({ ...f, modo: e.target.value as ModoLedger }))}
-          />
-        </Field>
-        <Field rotulo="Período">
-          <Select
-            value={form.horas}
-            opcoes={PERIODOS_LEDGER}
-            onChange={(e) => mudar('horas')(e.target.value)}
-          />
-        </Field>
-        {form.modo === 'jogador' ? (
-          <Field
-            rotulo="Jogador"
-            erro={form.jogador ? erros.jogador : null}
-            className="mundo-ledger-jogador"
-          >
-            <Autocomplete
-              valor={form.jogador}
-              aoMudar={mudar('jogador')}
-              opcoes={jogadores}
-              placeholder="Nome do jogador"
+      <div className="mundo-corpo">
+        <div className="mundo-campos mundo-campos-ledger">
+          <Field rotulo="Buscar por">
+            <Select
+              value={form.modo}
+              opcoes={[
+                { valor: 'area', rotulo: 'Área' },
+                { valor: 'jogador', rotulo: 'Jogador' },
+              ]}
+              onChange={(e) => setForm((f) => ({ ...f, modo: e.target.value as ModoLedger }))}
             />
           </Field>
-        ) : (
-          <>
-            <Field rotulo="X" erro={erros.x}>
-              <Input
-                inputMode="numeric"
-                value={form.x}
-                onChange={(e) => mudar('x')(e.target.value)}
+          <Field rotulo="Período">
+            <Select
+              value={form.horas}
+              opcoes={PERIODOS_LEDGER}
+              onChange={(e) => mudar('horas')(e.target.value)}
+            />
+          </Field>
+          {form.modo === 'jogador' ? (
+            <Field
+              rotulo="Jogador"
+              erro={form.jogador ? erros.jogador : null}
+              className="mundo-ledger-jogador"
+            >
+              <Autocomplete
+                valor={form.jogador}
+                aoMudar={mudar('jogador')}
+                opcoes={jogadores}
+                placeholder="Nome do jogador"
               />
             </Field>
-            <Field rotulo="Y" erro={erros.y}>
-              <Input
-                inputMode="numeric"
-                value={form.y}
-                onChange={(e) => mudar('y')(e.target.value)}
-              />
-            </Field>
-            <Field rotulo="Z" erro={erros.z}>
-              <Input
-                inputMode="numeric"
-                value={form.z}
-                onChange={(e) => mudar('z')(e.target.value)}
-              />
-            </Field>
-            <Field rotulo="Raio" erro={erros.raio}>
-              <Input
-                inputMode="numeric"
-                value={form.raio}
-                onChange={(e) => mudar('raio')(e.target.value)}
-              />
-            </Field>
-          </>
-        )}
+          ) : (
+            <>
+              <Field rotulo="X" erro={erros.x}>
+                <Input
+                  inputMode="numeric"
+                  value={form.x}
+                  onChange={(e) => mudar('x')(e.target.value)}
+                />
+              </Field>
+              <Field rotulo="Y" erro={erros.y}>
+                <Input
+                  inputMode="numeric"
+                  value={form.y}
+                  onChange={(e) => mudar('y')(e.target.value)}
+                />
+              </Field>
+              <Field rotulo="Z" erro={erros.z}>
+                <Input
+                  inputMode="numeric"
+                  value={form.z}
+                  onChange={(e) => mudar('z')(e.target.value)}
+                />
+              </Field>
+              <Field rotulo="Raio" erro={erros.raio}>
+                <Input
+                  inputMode="numeric"
+                  value={form.raio}
+                  onChange={(e) => mudar('raio')(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+        </div>
+        <div className="mundo-acoes" role="group" aria-labelledby="mundo-acoes-titulo">
+          <span id="mundo-acoes-titulo" className="mundo-acoes-titulo">
+            Ações
+          </span>
+          {ACOES_LEDGER.map((a) => (
+            <label key={a.valor}>
+              <input
+                type="checkbox"
+                checked={acoes.includes(a.valor)}
+                onChange={(e) =>
+                  setAcoes((atual) =>
+                    e.target.checked ? [...atual, a.valor] : atual.filter((v) => v !== a.valor),
+                  )
+                }
+              />{' '}
+              {a.rotulo}
+            </label>
+          ))}
+        </div>
       </div>
-      <div className="mundo-acoes" role="group" aria-labelledby="mundo-acoes-titulo">
-        <span id="mundo-acoes-titulo" className="caption subtle">
-          Ações
-        </span>
-        {ACOES_LEDGER.map((a) => (
-          <label key={a.valor} className="small">
-            <input
-              type="checkbox"
-              checked={acoes.includes(a.valor)}
-              onChange={(e) =>
-                setAcoes((atual) =>
-                  e.target.checked ? [...atual, a.valor] : atual.filter((v) => v !== a.valor),
-                )
-              }
-            />{' '}
-            {a.rotulo}
-          </label>
-        ))}
-      </div>
-      {linhas &&
-        (linhas.length ? (
-          <ul className="mundo-ledger" aria-label="Resultado do Ledger">
-            {linhas.map((linha, i) => (
-              <li key={i} className="code">
-                {linha}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="small muted">Nada registrado nesse período.</p>
-        ))}
+      <Registro rotulo="Registro do Ledger" vazio="O resultado da busca aparece aqui.">
+        {linhas &&
+          (linhas.length ? (
+            <ul className="mundo-registro-lista code" aria-label="Resultado do Ledger">
+              {linhas.map((linha, i) => (
+                <li key={i}>{linha}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mundo-registro-vazio">Nada registrado nesse período.</p>
+          ))}
+      </Registro>
     </Card>
   )
 }

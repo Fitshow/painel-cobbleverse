@@ -139,10 +139,3 @@
     line-height: var(--caption-line);
   }
 }
-
-/* Janela baixa: linhas mais baixas, para as 12 de cada página caberem sem rolar. */
-@media (max-height: 48rem) {
-  .backups-lista {
-    --row-height: 1.875rem;
-  }
-}

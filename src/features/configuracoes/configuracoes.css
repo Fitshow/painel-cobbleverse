@@ -36,10 +36,16 @@
   min-width: 0;
 }
 
-/* Os cartões dividem a altura que sobra, com o conteúdo no meio (como no artboard). */
+/*
+ * Os cartões dividem a altura que sobra. O título fica no alto, à esquerda, e o conteúdo se
+ * distribui por igual no espaço abaixo dele.
+ */
 .config-coluna > .config-bloco {
   flex: 1 1 auto;
-  justify-content: center;
+}
+
+.config-coluna > .config-bloco > :not(.card-head) {
+  margin-block: auto;
 }
 
 .config-linha {
