@@ -19,7 +19,7 @@ export interface ModalProps {
   acoes?: ReactNode
   /** Durante uma ação: Esc e o botão de fechar são ignorados. */
   travado?: boolean
-  tamanho?: 'md' | 'lg'
+  tamanho?: 'md' | 'lg' | 'xl'
   /** Elemento que recebe o foco ao abrir (padrão: o primeiro focável). */
   focoInicial?: RefObject<HTMLElement | null>
 }
@@ -121,7 +121,7 @@ function ModalAberto({
         aria-describedby={`${id}-corpo`}
         aria-busy={travado || undefined}
         tabIndex={-1}
-        className={['modal', tamanho === 'lg' && 'modal-lg'].filter(Boolean).join(' ')}
+        className={['modal', tamanho !== 'md' && `modal-${tamanho}`].filter(Boolean).join(' ')}
         onKeyDown={aoTeclar}
       >
         <div className="modal-head">

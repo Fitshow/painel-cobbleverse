@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 
 import type { CategoriaAviso, ResultadoTesteConfig } from '@/shared/api'
 import {
+  AcoesDaTela,
   Button,
   Card,
   ConfirmModal,
@@ -25,6 +26,7 @@ import {
   ordenarRegras,
   ROTULO_AVISO,
   ROTULO_REGRA,
+  agruparRegras,
   textoPendentes,
   type ChavePropriedade,
   type FormConfig,
@@ -104,30 +106,28 @@ function Barra(p: TelaConfiguracoesProps) {
         ? 'Corrija os campos marcados antes de salvar.'
         : null
   return (
-    <div className="config-barra">
+    <AcoesDaTela>
       <span className="small muted" aria-live="polite">
         {n === 0
           ? 'Tudo salvo.'
           : `${n} ${n === 1 ? 'alteração não salva' : 'alterações não salvas'}.`}
       </span>
-      <div className="config-barra-acoes">
-        <Button
-          variante="ghost"
-          motivoDesabilitado={n === 0 ? 'Nenhuma alteração para descartar.' : null}
-          onClick={p.descartar}
-        >
-          Descartar
-        </Button>
-        <Button
-          variante="primary"
-          carregando={p.salvando}
-          motivoDesabilitado={motivo}
-          onClick={() => void p.salvar()}
-        >
-          Salvar alterações
-        </Button>
-      </div>
-    </div>
+      <Button
+        variante="ghost"
+        motivoDesabilitado={n === 0 ? 'Nenhuma alteração para descartar.' : null}
+        onClick={p.descartar}
+      >
+        Descartar
+      </Button>
+      <Button
+        variante="primary"
+        carregando={p.salvando}
+        motivoDesabilitado={motivo}
+        onClick={() => void p.salvar()}
+      >
+        Salvar alterações
+      </Button>
+    </AcoesDaTela>
   )
 }
 
@@ -316,51 +316,62 @@ function GameRules({
       <Modal
         aberto={aberto}
         titulo="Game rules"
-        tamanho="lg"
+        tamanho="xl"
         aoFechar={() => setAberto(false)}
         acoes={
-          <Button variante="primary" onClick={() => setAberto(false)}>
-            Concluir
-          </Button>
+          <>
+            <span className="small muted config-regras-nota">
+              As mudanças entram em &quot;Salvar alterações&quot;. Com o servidor ligado, o painel
+              recarrega os datapacks ao salvar.
+            </span>
+            <Button variante="primary" onClick={() => setAberto(false)}>
+              Concluir
+            </Button>
+          </>
         }
       >
-        <p className="small muted">
-          As mudanças entram em &quot;Salvar alterações&quot;. Com o servidor ligado, o painel
-          recarrega os datapacks ao salvar.
-        </p>
-        <ul className="config-lista-regras">
-          {regras.map(({ nome }) => {
-            const valor = form.regras[nome]
-            const rotulo = ROTULO_REGRA[nome] ?? nome
-            const erro = erros[`regra:${nome}`]
-            const booleana = valor === 'true' || valor === 'false'
-            return (
-              <li key={nome} className="kv config-regra">
-                <span className="config-regra-nome">
-                  {rotulo} <span className="code subtle">{nome}</span>
-                  {erro && <span className="field-erro"> {erro}</span>}
-                </span>
-                {booleana ? (
-                  <Switch
-                    rotulo={rotulo}
-                    ligado={valor === 'true'}
-                    aoMudar={(v) => mudar(nome, String(v))}
-                  />
-                ) : (
-                  <span className="config-regra-numero">
-                    <Input
-                      aria-label={rotulo}
-                      aria-invalid={Boolean(erro) || undefined}
-                      inputMode="numeric"
-                      value={valor}
-                      onChange={(e) => mudar(nome, e.target.value)}
-                    />
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        {agruparRegras(form.regras).map((grupo) => (
+          <section key={grupo.titulo} className="config-grupo-regras" aria-label={grupo.titulo}>
+            <h3 className="caption subtle config-grupo-titulo">{grupo.titulo}</h3>
+            <ul className="config-lista-regras">
+              {grupo.regras.map((nome) => {
+                const valor = form.regras[nome]
+                const rotulo = ROTULO_REGRA[nome] ?? nome
+                const erro = erros[`regra:${nome}`]
+                const booleana = valor === 'true' || valor === 'false'
+                return (
+                  <li key={nome} className="config-regra">
+                    <span className="config-regra-nome" title={nome}>
+                      {rotulo}
+                    </span>
+                    {booleana ? (
+                      <Switch
+                        rotulo={rotulo}
+                        ligado={valor === 'true'}
+                        aoMudar={(v) => mudar(nome, String(v))}
+                      />
+                    ) : (
+                      <Input
+                        className="config-regra-numero"
+                        aria-label={rotulo}
+                        aria-invalid={Boolean(erro) || undefined}
+                        title={erro}
+                        inputMode="numeric"
+                        value={valor}
+                        onChange={(e) => mudar(nome, e.target.value)}
+                      />
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+        {comErro && (
+          <p className="field-erro" role="alert">
+            Números das game rules: use valores inteiros de 0 a 1.000.000.
+          </p>
+        )}
       </Modal>
     </Card>
   )

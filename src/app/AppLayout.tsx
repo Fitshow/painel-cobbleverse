@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router'
 
 import { obterBackend } from '@/shared/api'
 import type { ContextoServidor } from '@/shared/servidor'
+import { EncaixeAcoesDaTela } from '@/shared/ui'
 import { PerguntasDaBandeja } from './PerguntasDaBandeja'
 import { rotaPorCaminho, tituloDaJanela } from './rotas'
 import { Sidebar } from './Sidebar'
@@ -21,6 +22,8 @@ export function AppLayout() {
   useTelaCheia()
   const [pedidoParar, setPedidoParar] = useState(0)
   const pedirParar = useCallback(() => setPedidoParar((n) => n + 1), [])
+  // Onde cada tela põe as próprias ações, à direita do título.
+  const [encaixe, setEncaixe] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const titulo = tituloDaJanela(rota)
@@ -50,9 +53,12 @@ export function AppLayout() {
           {rota && (
             <header className="app-cabecalho">
               <h1 className="title">{rota.titulo}</h1>
+              <div ref={setEncaixe} className="app-cabecalho-acoes" />
             </header>
           )}
-          <Outlet context={{ reiniciar: servidor.reiniciar } satisfies ContextoServidor} />
+          <EncaixeAcoesDaTela.Provider value={encaixe}>
+            <Outlet context={{ reiniciar: servidor.reiniciar } satisfies ContextoServidor} />
+          </EncaixeAcoesDaTela.Provider>
         </main>
         <PerguntasDaBandeja aoPedirParar={pedirParar} />
       </div>

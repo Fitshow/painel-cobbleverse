@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 
 import type { Jogador } from '@/shared/api'
 import {
+  AcoesDaTela,
   Button,
   Card,
   ConfirmModal,
@@ -225,12 +226,14 @@ export function TelaJogadores({
 
   return (
     <div className="jogadores">
-      <div className="jogadores-whitelist">
-        <span className="small muted" aria-hidden="true">
-          Whitelist
+      <AcoesDaTela>
+        <span className="jogadores-whitelist">
+          <span className="small muted" aria-hidden="true">
+            Whitelist
+          </span>
+          <Switch ligado={dados.whitelistLigada} aoMudar={aoAlternarWhitelist} rotulo="Whitelist" />
         </span>
-        <Switch ligado={dados.whitelistLigada} aoMudar={aoAlternarWhitelist} rotulo="Whitelist" />
-      </div>
+      </AcoesDaTela>
       <Tabs
         abas={abas}
         ativa={aba}

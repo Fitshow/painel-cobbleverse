@@ -626,6 +626,11 @@
   max-width: var(--modal-width-lg);
 }
 
+/* Listas longas em duas colunas (ex.: game rules). */
+.modal-xl {
+  max-width: 60rem;
+}
+
 .modal-head {
   display: flex;
   align-items: flex-start;

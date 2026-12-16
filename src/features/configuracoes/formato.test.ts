@@ -1,7 +1,9 @@
 import { maliciosas } from '@/test/maliciosas'
 
 import {
+  agruparRegras,
   CHAVES_PROPRIEDADES,
+  GRUPOS_REGRAS,
   errosDo,
   formularioDe,
   gb,
@@ -211,5 +213,29 @@ describe('textos e listas', () => {
   it('memória em GB', () => {
     expect(gb(8192)).toBe('8 GB')
     expect(gb(6656)).toBe('6,5 GB')
+  })
+})
+
+describe('grupos das game rules', () => {
+  it('agrupa só as que existem, interruptores antes dos números, desconhecidas em Outras', () => {
+    const grupos = agruparRegras({
+      spawnRadius: '10',
+      keepInventory: 'true',
+      fallDamage: 'false',
+      zRegraNova: 'true',
+      aRegraNova: '3',
+    })
+    expect(grupos).toEqual([
+      { titulo: 'Jogadores', regras: ['keepInventory', 'spawnRadius'] },
+      { titulo: 'Dano', regras: ['fallDamage'] },
+      { titulo: 'Outras', regras: ['zRegraNova', 'aRegraNova'] },
+    ])
+    expect(agruparRegras({})).toEqual([])
+  })
+
+  it('cada regra conhecida está em um grupo só', () => {
+    const todas = GRUPOS_REGRAS.flatMap((g) => g.regras)
+    expect(new Set(todas).size).toBe(todas.length)
+    expect([...todas].sort()).toEqual(Object.keys(ROTULO_REGRA).sort())
   })
 })

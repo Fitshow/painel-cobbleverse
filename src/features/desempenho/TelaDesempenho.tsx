@@ -1,5 +1,6 @@
 import type { EstadoRelatorioSpark, PontoMetricas, SerieMetricas } from '@/shared/api'
 import {
+  AcoesDaTela,
   Button,
   Card,
   ErrorState,
@@ -184,6 +185,8 @@ export function TelaDesempenho({
             </Button>
           ))}
         </div>
+      </div>
+      <AcoesDaTela>
         <RelatorioSpark
           relatorio={relatorio}
           faltam={faltam}
@@ -193,7 +196,7 @@ export function TelaDesempenho({
             situacao.tipo === 'pronto' ? null : 'O relatório precisa do servidor ligado.'
           }
         />
-      </div>
+      </AcoesDaTela>
       {situacao.tipo === 'carregando' && <LoadingState rotulo="Carregando as métricas" />}
       {situacao.tipo === 'desligado' && (
         <ServerOffline

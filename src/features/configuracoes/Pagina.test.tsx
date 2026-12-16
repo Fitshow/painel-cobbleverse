@@ -51,7 +51,7 @@ describe('Página Configurações', () => {
     expect(screen.getByLabelText('Mensagem do servidor (MOTD)')).toHaveValue(
       'COBBLEVERSE dos amigos',
     )
-    expect(within(bloco('Game rules')).getByText('9 regras · 5 ligadas')).toBeInTheDocument()
+    expect(within(bloco('Game rules')).getByText('31 regras · 16 ligadas')).toBeInTheDocument()
     expect(screen.queryByRole('switch', { name: 'Manter inventário ao morrer' })).toBeNull()
     expect(within(bloco('Memória do servidor')).getByText('PC com 16 GB.', { exact: false }))
     expect(screen.getByLabelText('Chance de captura com 7 estrelas (%)')).toHaveValue('15')
@@ -145,7 +145,10 @@ describe('Página Configurações', () => {
     const dormir = within(modal).getByLabelText('% dormindo para pular a noite')
     await usuario.clear(dormir)
     await usuario.type(dormir, '-5')
-    expect(within(modal).getByText('Use um valor entre 0 e 1000000.')).toBeInTheDocument()
+    expect(dormir).toHaveAttribute('aria-invalid', 'true')
+    expect(within(modal).getByRole('alert')).toHaveTextContent(
+      'Números das game rules: use valores inteiros de 0 a 1.000.000.',
+    )
     await usuario.keyboard('{Escape}')
     expect(screen.getByText('Corrija os números das game rules.')).toBeInTheDocument()
     expect(props).not.toHaveBeenCalled()
@@ -255,13 +258,13 @@ describe('Página Configurações', () => {
     await carregada()
     await usuario.click(screen.getByRole('button', { name: 'Ver e editar' }))
     const modal = screen.getByRole('dialog', { name: 'Game rules' })
-    expect(within(modal).getAllByRole('listitem')).toHaveLength(9)
+    expect(within(modal).getAllByRole('listitem')).toHaveLength(31)
     expect(
       within(modal).getByRole('switch', { name: 'Manter inventário ao morrer' }),
     ).toHaveAttribute('aria-checked', 'true')
     await usuario.click(within(modal).getByRole('switch', { name: 'Wardens' }))
     await usuario.click(within(modal).getByRole('button', { name: 'Concluir' }))
-    expect(within(bloco('Game rules')).getByText('9 regras · 4 ligadas · 1 alterada'))
+    expect(within(bloco('Game rules')).getByText('31 regras · 15 ligadas · 1 alterada'))
     expect(screen.getByText('1 alteração não salva.')).toBeInTheDocument()
   })
 

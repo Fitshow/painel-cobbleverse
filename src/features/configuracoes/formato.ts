@@ -276,3 +276,71 @@ export function gb(mb: number): string {
   const valor = mb / 1024
   return `${Number.isInteger(valor) ? valor : valor.toFixed(1).replace('.', ',')} GB`
 }
+
+/** Game rules agrupadas por assunto, como nas telas de configuração de jogos. */
+export const GRUPOS_REGRAS: { titulo: string; regras: readonly string[] }[] = [
+  {
+    titulo: 'Jogadores',
+    regras: [
+      'keepInventory',
+      'accessories.keepAccessoryInventory',
+      'naturalRegeneration',
+      'doImmediateRespawn',
+      'enderPearlsVanishOnDeath',
+      'locatorBar',
+      'doLimitedCrafting',
+      'spectatorsGenerateChunks',
+      'disableElytraMovementCheck',
+      'playersSleepingPercentage',
+      'spawnRadius',
+      'playersNetherPortalDefaultDelay',
+      'playersNetherPortalCreativeDelay',
+    ],
+  },
+  {
+    titulo: 'Criaturas e Pokémon',
+    regras: [
+      'doMobSpawning',
+      'doPokemonSpawning',
+      'doPokemonPredation',
+      'doInsomnia',
+      'doPatrolSpawning',
+      'doWardenSpawning',
+      'doTraderSpawning',
+      'disableRaids',
+      'mobGriefing',
+      'mobTargetInBattle',
+      'battleInvulnerability',
+      'forgiveDeadPlayers',
+      'universalAnger',
+      'maxEntityCramming',
+    ],
+  },
+  {
+    titulo: 'Dano',
+    regras: ['fallDamage', 'fireDamage', 'drowningDamage', 'freezeDamage'],
+  },
+]
+
+/**
+ * Regras do formulário por grupo (só as que existem no arquivo; as desconhecidas vão para
+ * "Outras"). Em cada grupo, os interruptores vêm antes dos números, para as linhas ficarem iguais.
+ */
+export function agruparRegras(
+  regras: Readonly<Record<string, string>>,
+): { titulo: string; regras: string[] }[] {
+  const conhecidas = new Set(GRUPOS_REGRAS.flatMap((g) => g.regras))
+  const outras = Object.keys(regras)
+    .filter((nome) => !conhecidas.has(nome))
+    .sort((a, b) => a.localeCompare(b))
+  const booleana = (nome: string) => regras[nome] === 'true' || regras[nome] === 'false'
+  return [...GRUPOS_REGRAS, { titulo: 'Outras', regras: outras }]
+    .map((g) => {
+      const existentes = g.regras.filter((nome) => Object.hasOwn(regras, nome))
+      return {
+        titulo: g.titulo,
+        regras: [...existentes.filter(booleana), ...existentes.filter((n) => !booleana(n))],
+      }
+    })
+    .filter((g) => g.regras.length > 0)
+}

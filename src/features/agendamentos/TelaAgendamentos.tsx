@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { normalizarErro, type ConfigVigia, type Tarefa, type TarefaNaTela } from '@/shared/api'
 import {
+  AcoesDaTela,
   Badge,
   Button,
   Card,
@@ -483,7 +484,7 @@ export function TelaAgendamentos({
 
   return (
     <div className="agenda tela-compacta tela-arejada">
-      <div className="agenda-barra">
+      <AcoesDaTela>
         <Button
           variante="primary"
           motivoDesabilitado={situacao.tipo === 'pronto' ? null : 'Carregando as tarefas.'}
@@ -491,7 +492,7 @@ export function TelaAgendamentos({
         >
           Nova tarefa
         </Button>
-      </div>
+      </AcoesDaTela>
       {situacao.tipo === 'carregando' && <LoadingState rotulo="Carregando os agendamentos" />}
       {situacao.tipo === 'erro' && (
         <ErrorState

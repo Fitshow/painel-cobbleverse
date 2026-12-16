@@ -2,19 +2,6 @@
  * ConfiguraÃ§Ãµes cabe na janela: duas colunas de cartÃµes; as game rules levam a altura que sobra
  * na coluna da esquerda e rolam por dentro.
  */
-.config-barra {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.config-barra-acoes {
-  display: flex;
-  gap: var(--space-2);
-}
-
 .config-pendentes {
   display: flex;
   flex: none;
@@ -83,19 +70,38 @@
   gap: var(--space-2) var(--space-3);
 }
 
-/* Game rules no modal: a lista rola por dentro. */
+/*
+ * Game rules no modal: grupos por assunto, cada um em duas colunas de linhas da mesma altura
+ * (nome à esquerda, controle à direita, com uma linha fina entre elas).
+ */
+.config-grupo-regras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.config-grupo-titulo {
+  margin: 0;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .config-lista-regras {
-  max-height: min(60vh, 36rem);
-  margin-top: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-6);
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
 .config-regra {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
+  height: 2.125rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .config-regra-nome {
@@ -105,13 +111,23 @@
   white-space: nowrap;
 }
 
-.config-regra-numero {
+.config-regra .config-regra-numero {
   flex: none;
-  width: 6rem;
+  width: 5rem;
+  height: 1.75rem;
+  text-align: right;
 }
 
-.config-regra-numero .input {
-  text-align: right;
+.config-regras-nota {
+  margin-right: auto;
+  align-self: center;
+}
+
+/* Janela estreita: uma coluna. */
+@media (max-width: 48rem) {
+  .config-lista-regras {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .config-raids {
