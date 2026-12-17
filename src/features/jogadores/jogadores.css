@@ -1,53 +1,41 @@
 .jogadores {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  flex: 1 1 auto;
+  gap: var(--space-3);
+  /* Ocupa a altura da janela; as listas mostram quantas linhas couberem nela. */
+  flex: 1 1 0;
   min-height: 0;
 }
 
-.jogadores-whitelist {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.jogadores-abas {
-  flex: 1 1 auto;
-}
-
-.jogadores-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  /* Do tamanho da lista; se não couber na janela, encolhe e rola por dentro. */
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-.jogadores-online > .tabela {
-  flex: 0 1 auto;
-}
-
+/* Online agora: a tabela encosta nas bordas do cartão, como nas outras telas. */
 .jogadores-online {
   --jogadores-nome: 12rem;
   --jogadores-sessao: auto;
   --jogadores-dimensao: auto;
   --jogadores-ping: auto;
   --jogadores-acoes: 24rem;
+  flex: none;
+  gap: 0;
   padding: 0;
 }
 
-.jogadores-nome {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+/* Sempre na altura de uma página cheia (cabeçalho + 8 ou 5), mesmo com menos gente online. */
+.jogadores-online > .tabela {
+  flex: none;
+  min-height: calc(var(--row-height) * 9);
 }
 
-.jogadores-acoes {
-  display: inline-flex;
-  gap: var(--space-1);
+.jogadores-online-5 > .tabela {
+  min-height: calc(var(--row-height) * 6);
+}
+
+.jogadores-online > .card-head {
+  padding: var(--space-2) var(--space-4);
+}
+
+.jogadores-online > .tbl-paginas {
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 /* Janela estreita: os botões encolhem para a sessão e a dimensão aparecerem inteiras. */
@@ -63,29 +51,165 @@
   .jogadores-acoes > .btn {
     min-width: 0;
   }
+
+  /* O histórico ganha espaço para o nome. */
+  .jogadores .jogadores-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.75fr);
+    gap: var(--space-2);
+  }
+}
+
+.jogadores-acoes {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* Os quatro cartões das listas, na altura que sobra. */
+.jogadores-grade {
+  flex: 1 1 0;
+  /* Janela muito baixa: os cartões não somem; a tela rola. */
+  min-height: 15rem;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  /* Whitelist, Blacklist, Histórico e Operadores; o histórico tem três botões e é o mais largo. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 0.85fr);
+  gap: var(--space-3);
+}
+
+.jogadores-whitelist {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .jogadores-adicionar {
   display: flex;
   gap: var(--space-2);
-  max-width: 32.5rem;
 }
 
 .jogadores-adicionar > .input {
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.jogadores-vazio {
+  margin: 0;
+}
+
+/* O espaço da lista: a altura que sobra no cartão, medida para saber quantas linhas cabem. */
+.jogadores-area {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .jogadores-linhas {
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
 }
 
-.jogadores-linha-fim {
+.jogadores-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* Esticada para as linhas encherem o cartão sem sobra (useMedidaLista). */
+  min-height: var(--jogadores-linha-altura, var(--row-height));
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--border);
+}
+
+/* As páginas ficam no pé do cartão, alinhadas entre os cartões lado a lado. */
+.jogadores-cartao > .tbl-paginas {
+  margin-top: auto;
+}
+
+.jogadores-cartao {
+  container-type: inline-size;
+}
+
+.jogadores-cartao .tbl-paginas > .caption {
+  white-space: nowrap;
+}
+
+/*
+ * Botões das páginas mais justos nos cartões; quantos números aparecem depende da largura
+ * (useMedidaLista), para nunca saírem do cartão.
+ */
+.jogadores-cartao .tbl-pagina {
+  min-width: var(--control-height-sm-compact);
+  padding: 0 var(--space-1);
+}
+
+.jogadores-cartao .tbl-paginas-botoes {
+  gap: calc(var(--space-1) / 2);
+}
+
+/* Cartão estreito: só os botões das páginas, centralizados. */
+@container (max-width: 26rem) {
+  .jogadores-cartao .tbl-paginas > .caption {
+    display: none;
+  }
+
+  .jogadores-cartao .tbl-paginas {
+    justify-content: center;
+  }
+}
+
+.jogadores-nome {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
+  /* Na tabela online, centraliza na linha (pela base do texto, ficava 3 px acima). */
+  vertical-align: middle;
+}
+
+.jogadores-nome-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Nome e detalhe (motivo, tempo) cabem na altura de uma linha compacta. */
+.jogadores-nome-texto > span {
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Histórico: o nome encolhe e os botões de permissão ficam inteiros à direita. */
+.jogadores-linha > .jogadores-nome {
+  flex: 1 1 auto;
+}
+
+.jogadores-linha > .jogadores-acoes {
+  flex: none;
+}
+
+/* Botões das listas justos, para sobrar espaço para o nome. */
+.jogadores-linha .btn {
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.jogadores-linha .jogadores-acoes {
+  gap: 0;
+}
+
+/* Ação que não vale para o jogador (ex.: Promote em quem já é operador): cinza escuro. */
+.jogadores-acoes .btn:disabled {
+  color: var(--text-subtle);
+  opacity: 0.4;
+}
+
+/* Whitelist desligada: as linhas ficam apagadas, porque não barram ninguém. */
+.jogadores-inativo .jogadores-linhas,
+.jogadores-inativo .jogadores-adicionar {
+  opacity: 0.45;
+  filter: grayscale(1);
 }
 
 .jogadores-modal {
@@ -110,4 +234,34 @@
   height: auto;
   padding: var(--space-2) var(--space-3);
   white-space: normal;
+}
+
+/*
+ * Janela até 896 px de altura (1536x816 maximizada com zoom de 125%, 1440x868...): linhas e
+ * campos compactos, para as listas mostrarem mais nomes sem rolar.
+ */
+@media (max-height: 56rem) {
+  .jogadores {
+    --row-height: var(--row-height-compact);
+    --control-height: var(--control-height-compact);
+    --control-height-sm: var(--control-height-sm-compact);
+    gap: var(--space-2);
+  }
+
+  .jogadores .card {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .jogadores-online.card {
+    padding: 0;
+  }
+
+  .jogadores-online > .card-head {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .jogadores-linha {
+    padding: 0;
+  }
 }

@@ -34,6 +34,38 @@ export function sugerir(lista: readonly string[], texto: string): Sugestao[] {
   return saida
 }
 
+/** Quantas trocas, inclusões ou exclusões de letra levam `a` a `b`. */
+function distancia(a: string, b: string): number {
+  let anterior = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const linha = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const troca = anterior[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      linha.push(Math.min(troca, anterior[j] + 1, linha[j - 1] + 1))
+    }
+    anterior = linha
+  }
+  return anterior[b.length]
+}
+
+const nomeSemNamespace = (id: string) => id.slice(id.indexOf(':') + 1)
+
+/**
+ * Para quando `sugerir` não acha nada: ids com o nome parecido com o digitado (até uma letra
+ * errada a cada 4, ex.: `sheers` → `shears`), do mais parecido ao menos, sem trecho marcado.
+ */
+export function parecidos(lista: readonly string[], texto: string, maximo = 5): Sugestao[] {
+  const q = nomeSemNamespace(texto.trim().toLowerCase())
+  if (q.length < 3) return []
+  const limite = Math.max(1, Math.floor(q.length / 4))
+  return lista
+    .map((id) => ({ id, d: distancia(q, nomeSemNamespace(id.toLowerCase())) }))
+    .filter((p) => p.d <= limite)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, maximo)
+    .map(({ id }) => ({ id, inicio: id.length, tamanho: 0 }))
+}
+
 /** Resto do id que falta digitar, mostrado em cinza dentro do campo. */
 export function restoDoNome(id: string, texto: string): string {
   const q = texto.toLowerCase()

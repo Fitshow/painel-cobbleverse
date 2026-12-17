@@ -1,0 +1,418 @@
+/*
+ * Configurações: cartões em duas colunas. Cada um tem o cabeçalho (título, descrição e ação), o
+ * conteúdo no alto e, quando tem, uma nota colada no fim.
+ */
+
+/* Ícones de traço da tela, do tamanho do texto ao lado. */
+.config-icone {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Estado das alterações, ao lado de Descartar e Salvar. */
+.config-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.config-salvo {
+  color: var(--text-muted);
+}
+
+.config-salvo .config-icone {
+  color: var(--success);
+}
+
+.config-nao-salvo {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* Faixa de alterações que só valem depois de reiniciar. */
+.config-pendentes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+}
+
+.config-pendentes > .config-icone {
+  color: var(--warning);
+}
+
+.config-pendentes-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * Cartões em linhas de dois: os vizinhos de linha têm a mesma altura, e as linhas crescem até o
+ * fim da tela, como nas outras telas. Game rules e Servidor dividem a última linha, um sobre o outro, ao lado dos avisos.
+ */
+.config-grade {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: stretch;
+  gap: inherit;
+}
+
+.config-pilha {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.config-bloco {
+  min-width: 0;
+}
+
+.config-pilha > .config-bloco {
+  flex: 1 1 auto;
+}
+
+/* Nota do fim do cartão: fica embaixo mesmo quando o vizinho de linha é mais alto. */
+.config-bloco .config-nota {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.config-linha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.config-linha-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.config-linha .field {
+  gap: var(--space-1);
+}
+
+.config-linha-caminhos {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+/* Interruptores com explicação, lado a lado, cada um num bloco. */
+.config-opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.config-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.config-opcao-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Unidade dentro do campo, à direita. */
+.config-sufixo {
+  position: relative;
+}
+
+.config-sufixo > span {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--text-subtle);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  pointer-events: none;
+}
+
+.config-sufixo .input {
+  padding-right: 5.5rem;
+}
+
+/* MOTD: dica à esquerda e contador de caracteres à direita. */
+.config-motd .field-dica {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.config-contador {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.config-contador.perto {
+  color: var(--warning);
+}
+
+/* Game rules: números, uma barra de quantas estão ligadas e o botão no cabeçalho. */
+.config-regras-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.config-regras-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.config-regras-barra {
+  height: var(--space-1);
+}
+
+/*
+ * Game rules no modal: grupos por assunto, cada um em duas colunas de linhas da mesma altura
+ * (nome à esquerda, controle à direita, com uma linha fina entre elas).
+ */
+.config-grupo-regras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.config-grupo-titulo {
+  margin: 0;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.config-lista-regras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.config-regra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 2.125rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.config-regra-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-regra .config-regra-numero {
+  flex: none;
+  width: 5rem;
+  height: 1.75rem;
+  text-align: right;
+}
+
+.config-regras-nota {
+  margin-right: auto;
+  align-self: center;
+}
+
+/* Memória: o valor escolhido em destaque no cabeçalho. */
+.config-memoria-valor {
+  color: var(--brand-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Raids: sete campos iguais, com a estrela e o % dentro do campo. O grupo fica no meio do
+ * espaço entre a descrição e a nota, com a mesma distância para cima e para baixo.
+ */
+.config-raids {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block: auto;
+}
+
+.config-raids .field {
+  gap: var(--space-2);
+}
+
+.config-raids ~ .config-nota {
+  margin-top: 0;
+}
+
+.config-raid > label {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.config-estrela {
+  margin-right: 0.125rem;
+  color: var(--brand-text);
+}
+
+.config-raid .config-sufixo .input {
+  padding-inline: var(--space-1) 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.config-raid-barra {
+  height: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.config-raid .config-sufixo > span {
+  right: var(--space-2);
+}
+
+/*
+ * Avisos: linhas com interruptor, nome e cor; a lista de cor mostra sempre a amostra e o nome.
+ * Duas colunas quando cabem; com o cartão estreito, uma coluna só, para nada ser cortado.
+ */
+.config-bloco-avisos {
+  container-type: inline-size;
+}
+
+.config-avisos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.config-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-height) + var(--space-2));
+  border-bottom: 1px solid var(--border);
+}
+
+.config-aviso-nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.config-aviso.desligado .config-aviso-nome {
+  color: var(--text-subtle);
+  font-weight: 400;
+}
+
+.config-aviso-cor {
+  position: relative;
+  flex: none;
+  width: 7rem;
+}
+
+/* Lista menor que a linha, para não encostar nos traços entre as linhas. */
+.config-aviso-cor .select {
+  height: var(--control-height-sm);
+  padding-left: 1.375rem;
+  padding-right: 1.125rem;
+  font-size: var(--small-size);
+}
+
+.config-aviso-cor .chev {
+  right: var(--space-1);
+}
+
+.config-aviso-sem-cor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-aviso.desligado .config-aviso-cor {
+  opacity: 0.6;
+}
+
+/* Amostra da cor do chat, dentro da lista, à esquerda. */
+.config-amostra {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  transform: translateY(-50%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+
+/* Resultado do teste e falhas de leitura: ícone e texto na cor do estado. */
+.config-resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.config-resultado > .config-icone {
+  margin-top: 0.125rem;
+}
+
+.config-ok {
+  color: var(--success);
+}
+
+.config-falha {
+  color: var(--danger);
+}
+
+/* Janela estreita: uma coluna nas game rules do modal. */
+@media (max-width: 48rem) {
+  .config-lista-regras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Janela estreita: uma coluna de cartões, e a tela rola. */
+@media (max-width: 60rem) {
+  .config-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Janela baixa: as descrições das opções saem; as dos cartões ficam sempre. */
+@media (max-height: 56rem) {
+  .config-opcao .caption {
+    display: none;
+  }
+
+  .config-aviso {
+    min-height: calc(var(--control-height-sm) + var(--space-2));
+  }
+}
+
+/* Cartão dos avisos estreito: uma coluna, para os nomes e as cores aparecerem inteiros. */
+@container (max-width: 36rem) {
+  .config-avisos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

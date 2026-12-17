@@ -96,6 +96,7 @@ pub fn run() {
             comandos::config::obter_config,
             comandos::config::salvar_config,
             comandos::config::testar_config,
+            comandos::config::limites_memoria,
             comandos::servidor::iniciar_servidor,
             comandos::servidor::parar_servidor,
             comandos::servidor::forcar_parada,

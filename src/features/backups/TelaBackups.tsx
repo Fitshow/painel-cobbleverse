@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 
 import type { Backup, ConfigTextile, EspacoBackups, ProgressoRestauracao } from '@/shared/api'
 import {
+  AcoesDaTela,
   Badge,
   Button,
   Card,
@@ -63,6 +64,9 @@ export interface TelaBackupsProps {
   /** Largura fixa do gráfico (nos testes). */
   larguraGrafico?: number
 }
+
+/** Backups por página na lista. */
+const BACKUPS_POR_PAGINA = 10
 
 type Aberto =
   | { tipo: 'fazer' }
@@ -375,6 +379,7 @@ function Lista({
         linhas={dados.backups}
         chave={(b) => b.arquivo}
         ordemInicial={{ coluna: 'quando', direcao: 'desc' }}
+        porPagina={BACKUPS_POR_PAGINA}
         vazio={
           <EmptyState
             titulo="Nenhum backup ainda"
@@ -406,7 +411,7 @@ export function TelaBackups({
 
   return (
     <div className="backups tela-compacta tela-arejada">
-      <div className="backups-barra">
+      <AcoesDaTela>
         <Button variante="ghost" onClick={aoAbrirPasta}>
           Abrir pasta
         </Button>
@@ -417,7 +422,7 @@ export function TelaBackups({
         >
           {backupEmAndamento ? 'Fazendo backup…' : 'Fazer backup agora'}
         </Button>
-      </div>
+      </AcoesDaTela>
       {situacao.tipo === 'carregando' && <LoadingState rotulo="Carregando os backups" />}
       {situacao.tipo === 'erro' && (
         <ErrorState

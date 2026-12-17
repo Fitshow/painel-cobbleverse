@@ -73,6 +73,28 @@
   background: var(--danger-soft);
 }
 
+/* Confirma algo que tira alguém por um tempo, sem ser permanente (ex.: Expulsar). */
+.btn-warning {
+  background: transparent;
+  color: var(--warning);
+  border-color: var(--warning);
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: var(--warning-soft);
+}
+
+/* Confirma algo que dá permissão ou acesso (ex.: Promover). */
+.btn-success {
+  background: transparent;
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--success-soft);
+}
+
 .btn-sm {
   height: var(--control-height-sm);
   min-width: var(--button-min-width-sm);
@@ -245,6 +267,25 @@
 
 .card-head .heading {
   margin: 0;
+}
+
+/* Título com descrição: o bloco de texto fica à esquerda e as ações alinham pelo título. */
+.card-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.card-head:has(.card-descricao) {
+  align-items: flex-start;
+}
+
+.card-descricao {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: var(--caption-size);
+  line-height: var(--caption-line);
 }
 
 .card-acoes {
@@ -596,6 +637,66 @@
   background: none;
 }
 
+/* Tabela paginada: as linhas crescem até a página encher a caixa (--altura-pagina vem do JS). */
+.tabela-paginada .tbl td:not(.tbl-estado) {
+  height: max(var(--row-height), var(--altura-pagina, 0rem));
+}
+
+/* Navegação de páginas embaixo da tabela. */
+.tbl-paginas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tbl-paginas-botoes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tbl-pagina {
+  min-width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  cursor: pointer;
+}
+
+.tbl-pagina:hover:not([aria-disabled='true']) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tbl-pagina[aria-current='page'] {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.tbl-pagina[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tbl-pagina:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tbl-pagina-pulo {
+  padding: 0 var(--space-1);
+  color: var(--text-subtle);
+}
+
 /* Modal */
 .modal-fundo {
   position: fixed;
@@ -624,6 +725,11 @@
 
 .modal-lg {
   max-width: var(--modal-width-lg);
+}
+
+/* Listas longas em duas colunas (ex.: game rules). */
+.modal-xl {
+  max-width: 60rem;
 }
 
 .modal-head {

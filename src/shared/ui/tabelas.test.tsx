@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { comparar, DataTable, LIMITE_VIRTUALIZAR, ordenar, Tabs, type Coluna } from '.'
-import { faixaVisivel } from './tabela'
+import { faixaVisivel, paginasVisiveis } from './tabela'
 
 const ABAS = [
   { id: 'online', rotulo: 'Online' },
@@ -249,6 +249,35 @@ describe('DataTable', () => {
     vi.unstubAllGlobals()
   })
 
+  it('paginada, as linhas crescem até a página encher a caixa', () => {
+    let avisar = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          avisar = cb
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    render(
+      <DataTable
+        rotulo="B"
+        colunas={COLUNAS}
+        linhas={JOGADORES}
+        chave={(j) => j.nome}
+        porPagina={6}
+      />,
+    )
+    const caixa = document.querySelector('.tabela-paginada') as HTMLElement
+    Object.defineProperty(caixa, 'clientHeight', { value: 640, configurable: true })
+    act(() => avisar())
+    // Sem cabeçalho medido no jsdom: 640 / 6.
+    expect(caixa.style.getPropertyValue('--altura-pagina')).toBe('106.6px')
+    vi.unstubAllGlobals()
+  })
+
   it('até o limite desenha todas as linhas', () => {
     const poucas = Array.from({ length: LIMITE_VIRTUALIZAR }, (_, i) => ({
       nome: `L${i}`,
@@ -266,6 +295,51 @@ describe('DataTable', () => {
     expect(screen.getByRole('table')).not.toHaveAttribute('aria-rowcount')
     expect(screen.getAllByRole('row')).toHaveLength(LIMITE_VIRTUALIZAR + 1)
   })
+
+  it('com porPagina mostra uma página por vez e navega', async () => {
+    const muitas = Array.from({ length: 30 }, (_, i) => ({ nome: `L${i + 1}`, nivel: i + 1 }))
+    render(
+      <DataTable
+        rotulo="Backups"
+        colunas={COLUNAS}
+        linhas={muitas}
+        chave={(j) => j.nome}
+        porPagina={12}
+      />,
+    )
+    const nav = screen.getByRole('navigation', { name: 'Páginas de Backups' })
+    expect(nomes()).toHaveLength(12)
+    expect(nomes()[0]).toBe('L1')
+    expect(nav).toHaveTextContent('1–12 de 30')
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute('aria-current', 'page')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(nomes()[0]).toBe('L13')
+    await userEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    expect(nomes()).toEqual(['L25', 'L26', 'L27', 'L28', 'L29', 'L30'])
+    expect(nav).toHaveTextContent('25–30 de 30')
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Página anterior' }))
+    expect(nomes()[0]).toBe('L13')
+
+    // Ordenar volta para a primeira página.
+    await userEvent.click(screen.getByRole('button', { name: 'Nível' }))
+    expect(nomes()[0]).toBe('L1')
+  })
+
+  it('com porPagina e sem linhas mostra só o vazio', () => {
+    render(
+      <DataTable rotulo="B" colunas={COLUNAS} linhas={[]} chave={(j) => j.nome} porPagina={12} />,
+    )
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
 })
 
 describe('ordenação e janela', () => {
@@ -280,5 +354,21 @@ describe('ordenação e janela', () => {
     expect(faixaVisivel(1000, 0, 440, 44)).toEqual({ inicio: 0, fim: 20 })
     expect(faixaVisivel(1000, 4400, 440, 44)).toEqual({ inicio: 90, fim: 120 })
     expect(faixaVisivel(100, 4400, 440, 44)).toEqual({ inicio: 90, fim: 100 })
+  })
+
+  it('mostra todas as páginas até 7 e pula as do meio acima disso', () => {
+    expect(paginasVisiveis(1, 0)).toEqual([0])
+    expect(paginasVisiveis(7, 3)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(paginasVisiveis(10, 0)).toEqual([0, 1, 2, 3, null, 9])
+    expect(paginasVisiveis(10, 5)).toEqual([0, null, 4, 5, 6, null, 9])
+    expect(paginasVisiveis(10, 9)).toEqual([0, null, 6, 7, 8, 9])
+    // Com menos vagas, para caber em cartões estreitos.
+    expect(paginasVisiveis(5, 4, 5)).toEqual([0, 1, 2, 3, 4])
+    expect(paginasVisiveis(10, 0, 5)).toEqual([0, 1, null, 9])
+    expect(paginasVisiveis(10, 5, 5)).toEqual([0, null, 5, null, 9])
+    expect(paginasVisiveis(10, 9, 5)).toEqual([0, null, 8, 9])
+    expect(paginasVisiveis(10, 0, 3)).toEqual([0, 1, 2])
+    expect(paginasVisiveis(10, 5, 3)).toEqual([4, 5, 6])
+    expect(paginasVisiveis(10, 9, 3)).toEqual([7, 8, 9])
   })
 })

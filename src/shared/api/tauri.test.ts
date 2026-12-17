@@ -48,6 +48,13 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(3, 'testar_config', { config })
   })
 
+  it('pede os limites da memória sem argumentos', async () => {
+    const limites = { ramTotalMb: 32768, minimoMb: 2048, maximoMb: 16384 }
+    vi.mocked(invoke).mockResolvedValueOnce(limites)
+    await expect(backend.limitesMemoria()).resolves.toEqual(limites)
+    expect(invoke).toHaveBeenLastCalledWith('limites_memoria', {})
+  })
+
   it('chama os comandos do processo do servidor', async () => {
     const status = { estado: 'online', segundosLigado: 12 }
     vi.mocked(invoke)

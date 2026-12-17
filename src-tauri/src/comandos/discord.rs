@@ -78,13 +78,7 @@ pub struct EnvioHttps;
 
 impl Envio for EnvioHttps {
     fn enviar(&self, url: &UrlWebhook, corpo: &str) -> Result<(), String> {
-        let agente: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(TEMPO_LIMITE))
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .https_only(true)
-            .build()
-            .into();
+        let agente = crate::servidor::https::agente(TEMPO_LIMITE);
         let resposta = agente
             .post(url.as_str())
             .content_type("application/json")

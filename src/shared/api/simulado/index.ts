@@ -650,6 +650,14 @@ export function criarBackendSimulado(): BackendSimulado {
       return { ...config }
     },
     testarConfig: async (alvo) => testarConfig(alvo),
+    limitesMemoria: async () => ({
+      ramTotalMb: RAM_SIMULADA_MB,
+      minimoMb: MEMORIA_MINIMA_MB,
+      maximoMb: Math.min(
+        MEMORIA_MAXIMA_MB,
+        Math.max(MEMORIA_MINIMA_MB, RAM_SIMULADA_MB - RESERVA_SISTEMA_MB),
+      ),
+    }),
     niveisAcoes: async () => ({ ...niveisExemplo }),
     iniciarServidor: async () => {
       if (estado !== 'desligado' && estado !== 'travou') {

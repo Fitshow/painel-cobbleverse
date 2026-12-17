@@ -45,8 +45,11 @@ export function Pagina() {
       if (acao === 'kick' || d.listas.banidos.some((b) => b.nome === jogador)) {
         return { ...d, online }
       }
+      // Banido perde os privilégios: deixa de ser operador e sai da whitelist.
       const banidos = [...d.listas.banidos, { nome: jogador, motivo, desde: null }]
-      return { ...d, online, listas: { ...d.listas, banidos } }
+      const ops = d.listas.ops.filter((j) => j.nome !== jogador)
+      const whitelist = d.listas.whitelist.filter((j) => j.nome !== jogador)
+      return { ...d, online, listas: { ...d.listas, banidos, ops, whitelist } }
     })
   }
 
@@ -56,10 +59,24 @@ export function Pagina() {
         dados={dados}
         aoAbrirAcao={(acao, jogador) => setAberto({ acao, jogador })}
         aoAlternarWhitelist={(ligada) => setDados((d) => ({ ...d, whitelistLigada: ligada }))}
-        aoAdicionar={(lista, nome) =>
+        aoAdicionar={(lista, nome) => {
           mudarLista(lista, (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
-        }
-        aoRemover={(lista, nome) => mudarLista(lista, (nomes) => nomes.filter((n) => n !== nome))}
+          // Quem entra na whitelist aparece no histórico, ainda sem tempo jogado.
+          if (lista === 'whitelist') {
+            setDados((d) =>
+              d.historico.some((h) => h.nome === nome)
+                ? d
+                : { ...d, historico: [...d.historico, { nome, minutosSemana: 0 }] },
+            )
+          }
+        }}
+        aoRemover={(lista, nome) => {
+          mudarLista(lista, (nomes) => nomes.filter((n) => n !== nome))
+          // Desbanido volta para a whitelist.
+          if (lista === 'banidos') {
+            mudarLista('whitelist', (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
+          }
+        }}
       />
       <ModalAcaoJogador
         aberto={aberto}

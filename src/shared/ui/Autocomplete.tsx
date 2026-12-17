@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
-import { inicioDaJanela, JANELA_SUGESTOES, restoDoNome, sugerir } from './sugestoes'
+import { inicioDaJanela, JANELA_SUGESTOES, parecidos, restoDoNome, sugerir } from './sugestoes'
 import { useCampo } from './campo'
 
 export type FonteSugestoes = readonly string[] | (() => Promise<readonly string[]>)
@@ -65,7 +65,13 @@ export function Autocomplete({
     : cargaValida?.estado === 'pronto'
       ? cargaValida.lista
       : SEM_OPCOES
-  const todas = useMemo(() => sugerir(lista, valor), [lista, valor])
+  // Sem nada que comece igual, sugere os de nome parecido (erro de digitação).
+  const { todas, aproximadas } = useMemo(() => {
+    const exatas = sugerir(lista, valor)
+    return exatas.length > 0
+      ? { todas: exatas, aproximadas: false }
+      : { todas: parecidos(lista, valor), aproximadas: true }
+  }, [lista, valor])
   const exata = todas.length === 1 && todas[0].id.toLowerCase() === valor.trim().toLowerCase()
   const mostrar = aberta && !exata && !desabilitado
   const atual = Math.min(selecionada, Math.max(todas.length - 1, 0))
@@ -147,6 +153,9 @@ export function Autocomplete({
       </div>
       {mostrar && (
         <div className="ac-sugestoes">
+          {aproximadas && todas.length > 0 && (
+            <div className="ac-vazio">Nenhum resultado para “{valor}”. Você quis dizer:</div>
+          )}
           {inicio > 0 && <div className="ac-mais">▲ mais {inicio}</div>}
           <ul id={idLista} role="listbox" aria-label="Sugestões" className="ac-lista">
             {visiveis.map((s, j) => {

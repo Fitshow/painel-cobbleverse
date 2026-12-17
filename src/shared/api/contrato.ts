@@ -44,6 +44,7 @@ import type {
   NovaSeed,
   ResultadoReset,
   ResultadoTesteConfig,
+  LimitesMemoria,
   ResumoInicio,
   SerieMetricas,
   StatusBlueMap,
@@ -140,6 +141,8 @@ export interface Backend {
   salvarConfig(config: ConfigPainel): Promise<ConfigPainel>
   /** `testar_config`: confere a pasta (com o .jar do servidor) e se o Java responde 21. */
   testarConfig(config: ConfigPainel): Promise<ResultadoTesteConfig>
+  /** `limites_memoria`: RAM do PC e o Xmx aceito (2 GB até a RAM − 2 GB, no máximo 16 GB). */
+  limitesMemoria(): Promise<LimitesMemoria>
   /** `niveis_acoes`: nível (V, O ou A) de cada comando, para mostrar nas ações. */
   niveisAcoes(): Promise<Record<string, Nivel>>
   /** `iniciar_servidor`: inicia o Java com a configuração salva (argumentos nunca vêm do front). */

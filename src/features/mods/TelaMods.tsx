@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { ConflitoMod, Pacote, ResultadoNovoMod, TipoPacote } from '@/shared/api'
 import {
+  AcoesDaTela,
   Badge,
   Card,
   ConfirmModal,
@@ -148,7 +149,7 @@ export function TelaMods({
 
   return (
     <div className="mods">
-      <div className="mods-barra">
+      <AcoesDaTela>
         <Input
           aria-label="Buscar mod"
           placeholder="Buscar mod…"
@@ -156,7 +157,7 @@ export function TelaMods({
           onChange={(e) => setBusca(e.target.value)}
           className="mods-busca"
         />
-      </div>
+      </AcoesDaTela>
       {situacao.tipo === 'carregando' && <LoadingState rotulo="Carregando os mods" />}
       {situacao.tipo === 'erro' && (
         <ErrorState

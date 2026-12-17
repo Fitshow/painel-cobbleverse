@@ -1,6 +1,6 @@
 import { useId, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 
-export type VarianteBotao = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type VarianteBotao = 'primary' | 'secondary' | 'ghost' | 'danger' | 'warning' | 'success'
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variante?: VarianteBotao

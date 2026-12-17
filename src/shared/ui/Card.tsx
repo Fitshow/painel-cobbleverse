@@ -2,6 +2,8 @@ import { useId, type ReactNode } from 'react'
 
 export interface CardProps {
   titulo?: ReactNode
+  /** Uma linha abaixo do título explicando o que o cartão controla. */
+  descricao?: ReactNode
   /** Badge ou botões à direita do título. */
   acoes?: ReactNode
   /** Botões do rodapé; ficam colados no fim do cartão, alinhados com os cartões vizinhos. */
@@ -12,7 +14,7 @@ export interface CardProps {
   children?: ReactNode
 }
 
-export function Card({ titulo, acoes, rodape, rotulo, className, children }: CardProps) {
+export function Card({ titulo, descricao, acoes, rodape, rotulo, className, children }: CardProps) {
   const idTitulo = useId()
   return (
     <section
@@ -23,9 +25,12 @@ export function Card({ titulo, acoes, rodape, rotulo, className, children }: Car
       {(titulo || acoes) && (
         <div className="card-head">
           {titulo && (
-            <h2 id={idTitulo} className="heading">
-              {titulo}
-            </h2>
+            <div className="card-titulos">
+              <h2 id={idTitulo} className="heading">
+                {titulo}
+              </h2>
+              {descricao && <p className="card-descricao">{descricao}</p>}
+            </div>
           )}
           {acoes && <div className="card-acoes">{acoes}</div>}
         </div>

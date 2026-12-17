@@ -1,6 +1,6 @@
 //! Listas de jogadores do servidor (só leitura): `whitelist.json`, `ops.json` e
-//! `banned-players.json`. Mudanças são sempre por comando do servidor, para ele ficar em
-//! sincronia com os arquivos.
+//! `banned-players.json`. Com o servidor ligado, mudanças vão por comando, para ele ficar em
+//! sincronia com os arquivos; desligado, `listas_arquivo` grava direto.
 
 use std::fs;
 use std::path::Path;

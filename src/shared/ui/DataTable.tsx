@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, type Direcao } from './tabela'
+import { Paginacao } from './Paginacao'
+import { contarPaginas, faixaVisivel, LIMITE_VIRTUALIZAR, ordenar, type Direcao } from './tabela'
 
 export interface Coluna<T> {
   id: string
@@ -26,6 +27,8 @@ export interface DataTableProps<T> {
   vazio?: ReactNode
   /** Ordenação inicial. */
   ordemInicial?: { coluna: string; direcao: Direcao }
+  /** Mostra as linhas em páginas desse tamanho, com navegação embaixo, em vez de rolar. */
+  porPagina?: number
   className?: string
 }
 
@@ -51,20 +54,41 @@ export function DataTable<T>({
   erro,
   vazio = 'Nada por aqui ainda.',
   ordemInicial,
+  porPagina,
   className,
 }: DataTableProps<T>) {
   const [ordem, setOrdem] = useState(ordemInicial)
   const [rolagem, setRolagem] = useState(0)
   const [alturaVisivel, setAlturaVisivel] = useState(ALTURA_PADRAO)
   const [alturaLinha, setAlturaLinha] = useState(44)
+  const [pagina, setPagina] = useState(0)
   const caixa = useRef<HTMLDivElement>(null)
 
-  const ordenadas = useMemo(() => {
+  const todas = useMemo(() => {
     const coluna = ordem && colunas.find((c) => c.id === ordem.coluna && c.ordenavel)
     return coluna ? ordenar(linhas, coluna.valor, ordem.direcao) : linhas
   }, [linhas, colunas, ordem])
+  const paginaAtual = porPagina ? Math.min(pagina, contarPaginas(todas.length, porPagina) - 1) : 0
+  const ordenadas = porPagina
+    ? todas.slice(paginaAtual * porPagina, (paginaAtual + 1) * porPagina)
+    : todas
 
   const virtualizar = ordenadas.length > LIMITE_VIRTUALIZAR
+
+  // Paginada, as linhas crescem até a página ocupar a altura da caixa: sem sobra embaixo.
+  useLayoutEffect(() => {
+    const el = caixa.current
+    if (!el || !porPagina || typeof ResizeObserver === 'undefined') return
+    const medir = () => {
+      const cabecalho = el.querySelector('thead')?.getBoundingClientRect().height ?? 0
+      const altura = Math.floor(((el.clientHeight - cabecalho) / porPagina) * 10) / 10
+      el.style.setProperty('--altura-pagina', `${Math.max(0, altura)}px`)
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [porPagina])
 
   useLayoutEffect(() => {
     const el = caixa.current
@@ -84,6 +108,7 @@ export function DataTable<T>({
   const visiveis = ordenadas.slice(inicio, fim)
 
   function alternarOrdem(id: string) {
+    setPagina(0)
     setOrdem((atual) =>
       atual?.coluna === id
         ? { coluna: id, direcao: atual.direcao === 'asc' ? 'desc' : 'asc' }
@@ -93,10 +118,10 @@ export function DataTable<T>({
 
   const estado = carregando ? 'carregando' : erro ? 'erro' : linhas.length === 0 ? 'vazio' : null
 
-  return (
+  const tabela = (
     <div
       ref={caixa}
-      className={['tabela', className].filter(Boolean).join(' ')}
+      className={['tabela', porPagina && 'tabela-paginada', className].filter(Boolean).join(' ')}
       onScroll={virtualizar ? (e) => setRolagem(e.currentTarget.scrollTop) : undefined}
       aria-busy={carregando || undefined}
     >
@@ -195,5 +220,19 @@ export function DataTable<T>({
         </tbody>
       </table>
     </div>
+  )
+  if (!porPagina || estado) return tabela
+
+  return (
+    <>
+      {tabela}
+      <Paginacao
+        pagina={paginaAtual}
+        porPagina={porPagina}
+        total={todas.length}
+        rotulo={rotulo}
+        aoMudar={setPagina}
+      />
+    </>
   )
 }

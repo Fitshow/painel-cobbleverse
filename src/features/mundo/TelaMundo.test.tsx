@@ -62,6 +62,35 @@ function montar(props: Partial<TelaMundoProps> = {}) {
 
 const bloco = (nome: string) => screen.getByRole('region', { name: nome })
 
+describe('registros', () => {
+  it('cada bloco tem um registro, que explica o que vai aparecer nele', () => {
+    montar({ blueMap: { ...blueMap, instalado: false } })
+    expect(screen.getAllByRole('log')).toHaveLength(4)
+    expect(screen.getByRole('log', { name: 'Registro do Chunky' })).toHaveTextContent(
+      'O progresso da pré-geração aparece aqui.',
+    )
+    expect(screen.getByRole('log', { name: 'Registro do BlueMap' })).toHaveTextContent(
+      'O andamento da renderização aparece aqui.',
+    )
+    expect(screen.getByRole('log', { name: 'Resultados do Localizar' })).toHaveTextContent(
+      'Os resultados aparecem aqui',
+    )
+    expect(screen.getByRole('log', { name: 'Registro do Ledger' })).toHaveTextContent(
+      'O resultado da busca aparece aqui.',
+    )
+  })
+
+  it('o progresso do Chunky e a renderização do BlueMap vão para o registro', () => {
+    montar({ chunky: rodando })
+    expect(
+      within(screen.getByRole('log', { name: 'Registro do Chunky' })).getByRole('progressbar'),
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('log', { name: 'Registro do BlueMap' })).getByText('Em dia'),
+    ).toBeInTheDocument()
+  })
+})
+
 describe('Chunky', () => {
   it('inicia com raio e centro escolhidos', async () => {
     const usuario = userEvent.setup()
@@ -194,14 +223,30 @@ describe('Localizar', () => {
         tipo: 'spawn',
       }),
     )
-    expect(
-      await within(localizar).findByText(
-        'Último resultado · minecraft:village_plains mais próximo do spawn: X 10, Z -5 (30 blocos)',
-      ),
-    ).toBeInTheDocument()
+    const registro = within(localizar).getByRole('log', { name: 'Resultados do Localizar' })
+    const texto = 'minecraft:village_plains mais próximo do spawn: X 10, Z -5 (30 blocos)'
+    expect(await within(registro).findByText(texto)).toHaveClass('mundo-registro-novo')
     expect(
       within(localizar).getByRole('button', { name: 'Copiar coordenadas' }),
     ).toBeInTheDocument()
+
+    // Um segundo resultado entra em cima e o anterior continua no registro.
+    await usuario.click(within(localizar).getByRole('button', { name: 'Localizar' }))
+    await waitFor(() => expect(within(registro).getAllByRole('listitem')).toHaveLength(2))
+    const itens = within(registro).getAllByRole('listitem')
+    expect(itens[0]).toHaveClass('mundo-registro-novo')
+    expect(itens[1]).not.toHaveClass('mundo-registro-novo')
+  })
+
+  it('o registro guarda no máximo 20 resultados', async () => {
+    const usuario = userEvent.setup()
+    montar()
+    const localizar = bloco('Localizar')
+    await usuario.type(within(localizar).getByLabelText('Nome'), 'minecraft:village_plains')
+    const botao = within(localizar).getByRole('button', { name: 'Localizar' })
+    for (let i = 0; i < 21; i++) await usuario.click(botao)
+    const registro = within(localizar).getByRole('log', { name: 'Resultados do Localizar' })
+    await waitFor(() => expect(within(registro).getAllByRole('listitem')).toHaveLength(20))
   })
 
   it('troca para bioma e de um jogador', async () => {

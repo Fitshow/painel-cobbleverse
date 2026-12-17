@@ -57,7 +57,6 @@ describe('rotas', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: rota.titulo }),
       ).toBeInTheDocument()
-      expect(screen.getByText(rota.descricao)).toBeInTheDocument()
       await vi.waitFor(() => expect(document.title).toBe(tituloDaJanela(rota)))
       await vi.waitFor(() =>
         expect(definirTituloJanela).toHaveBeenCalledWith(`${rota.titulo} · Painel COBBLEVERSE`),
@@ -70,11 +69,9 @@ describe('rotas', () => {
     },
   )
 
-  it('carrega o conteúdo de cada tela (Configurações tem a leitura do server.properties)', async () => {
+  it('carrega o conteúdo de cada tela (Configurações com os blocos do artboard)', async () => {
     abrir('/configuracoes')
-    expect(
-      await screen.findByRole('heading', { name: 'Configuração do servidor' }, ESPERA),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Game rules' }, ESPERA)).toBeInTheDocument()
   })
 
   it('mostra o aviso de tela em construção nas telas vazias', async () => {

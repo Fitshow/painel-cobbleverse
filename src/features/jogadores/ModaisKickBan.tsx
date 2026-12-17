@@ -68,6 +68,7 @@ export function ModalKick({ jogador, acoes, aoFechar, aoConcluir }: ModalKickBan
         </p>
       }
       rotuloConfirmar={`Expulsar ${jogador}`}
+      tom="aviso"
       aoConfirmar={expulsar}
       aoFechar={aoFechar}
     >
@@ -99,7 +100,8 @@ export function ModalBan({ jogador, acoes, aoFechar, aoConcluir }: ModalKickBanP
       titulo={<TituloModal jogador={jogador}>{tituloDaAcao('ban', jogador)}</TituloModal>}
       descricao={
         <Badge tom="danger" semPonto className="jogadores-aviso">
-          {jogador} será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.
+          {jogador} será desconectado, perde o operador, sai da whitelist e não poderá mais entrar
+          até receber Unban na Blacklist.
         </Badge>
       }
       rotuloConfirmar={`Banir ${jogador}`}

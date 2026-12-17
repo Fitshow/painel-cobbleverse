@@ -30,3 +30,29 @@ export function faixaVisivel(
   const fim = Math.min(total, Math.ceil((rolagem + alturaVisivel) / alturaLinha) + FOLGA_LINHAS)
   return { inicio, fim }
 }
+
+/**
+ * Páginas a mostrar na navegação (a partir de 0), em até `vagas` lugares (ímpar): todas se
+ * couberem; senão a primeira, a última e as vizinhas da atual, com `null` no lugar das puladas.
+ * Com menos de 5 vagas, só as páginas em volta da atual.
+ */
+export function paginasVisiveis(total: number, atual: number, vagas = 7): (number | null)[] {
+  if (total <= vagas) return Array.from({ length: total }, (_, i) => i)
+  if (vagas < 5) {
+    const inicio = Math.min(Math.max(atual - Math.floor(vagas / 2), 0), total - vagas)
+    return Array.from({ length: vagas }, (_, i) => inicio + i)
+  }
+  const raio = (vagas - 5) / 2
+  const meio = Math.min(Math.max(atual, raio + 1), total - 2 - raio)
+  const lista: (number | null)[] = [0]
+  if (meio - raio > 1) lista.push(null)
+  for (let p = Math.max(1, meio - raio); p <= Math.min(total - 2, meio + raio); p++) lista.push(p)
+  if (meio + raio < total - 2) lista.push(null)
+  lista.push(total - 1)
+  return lista
+}
+
+/** Quantas páginas cabem `total` itens, no mínimo 1. */
+export function contarPaginas(total: number, porPagina: number): number {
+  return Math.max(1, Math.ceil(total / porPagina))
+}

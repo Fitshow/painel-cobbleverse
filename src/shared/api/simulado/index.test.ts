@@ -142,6 +142,11 @@ describe('configuração do painel no modo simulado', () => {
       versaoJava: 21,
       problemas: [],
     })
+    await expect(backend.limitesMemoria()).resolves.toEqual({
+      ramTotalMb: 16384,
+      minimoMb: 2048,
+      maximoMb: 14336,
+    })
     const ruim = await backend.testarConfig({ ...valida, pastaServidor: '', java: 'calc.exe' })
     expect(ruim).toMatchObject({ pastaOk: false, jarServidor: null, versaoJava: null })
     expect(ruim.problemas).toHaveLength(2)
@@ -565,7 +570,7 @@ describe('server.properties no modo simulado', () => {
 describe('game rules no modo simulado', () => {
   it('lista, grava só o que mudou e recarrega com o servidor ligado', async () => {
     const backend = criarBackendSimulado()
-    expect(await backend.listarGameRules()).toHaveLength(9)
+    expect(await backend.listarGameRules()).toHaveLength(31)
     expect(await backend.salvarGameRules({ keepInventory: false, doMobSpawning: false })).toEqual({
       alteradas: ['keepInventory'],
       recarregado: false,
@@ -592,7 +597,10 @@ describe('game rules no modo simulado', () => {
     for (const mudancas of casos) {
       await expect(backend.salvarGameRules(mudancas)).rejects.toBeInstanceOf(ErroApi)
     }
-    expect((await backend.listarGameRules())[0]).toEqual({ nome: 'keepInventory', valor: true })
+    expect((await backend.listarGameRules()).find((r) => r.nome === 'keepInventory')).toEqual({
+      nome: 'keepInventory',
+      valor: true,
+    })
   })
 })
 

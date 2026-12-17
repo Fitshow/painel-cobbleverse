@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
 import { Autocomplete, Field, restoDoNome, sugerir, type FonteSugestoes } from '.'
-import { inicioDaJanela } from './sugestoes'
+import { inicioDaJanela, parecidos } from './sugestoes'
 
 const ESTRUTURAS = [
   'minecraft:ancient_city',
@@ -58,6 +58,25 @@ describe('sugerir', () => {
       { id: 'b_c', inicio: 3, tamanho: 0 },
     ])
     expect(sugerir(['b_c'], 'c')[0].inicio).toBe(2)
+  })
+
+  it('parecidos acha o nome com letra errada, do mais parecido ao menos', () => {
+    const itens = ['minecraft:shears', 'minecraft:sheep_spawn_egg', 'minecraft:stone', 'mod:shears']
+    expect(parecidos(itens, 'minecraft:sheers').map((s) => s.id)).toEqual([
+      'minecraft:shears',
+      'mod:shears',
+    ])
+    expect(parecidos(itens, 'shers')[0]).toEqual({
+      id: 'minecraft:shears',
+      inicio: 16,
+      tamanho: 0,
+    })
+    // Curto demais ou diferente demais: nada.
+    expect(parecidos(itens, 'sh')).toEqual([])
+    expect(parecidos(itens, 'xyzxyz')).toEqual([])
+    expect(parecidos(itens, 'stonee', 1)).toEqual([
+      { id: 'minecraft:stone', inicio: 15, tamanho: 0 },
+    ])
   })
 
   it('restoDoNome completa pelo id ou pelo nome sem namespace', () => {
@@ -204,6 +223,18 @@ describe('Autocomplete', () => {
     expect(campo).not.toHaveAttribute('aria-activedescendant')
     await userEvent.keyboard('{Tab}')
     expect(screen.queryByText(/Nenhum resultado/)).toBeNull()
+  })
+
+  it('com letra errada sugere o parecido, e Tab completa', async () => {
+    render(<Controlado />)
+    const campo = screen.getByRole('combobox')
+    await userEvent.type(campo, 'minecraft:manshon')
+    expect(screen.getByText(/Você quis dizer:/)).toHaveTextContent(
+      'Nenhum resultado para “minecraft:manshon”. Você quis dizer:',
+    )
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['minecraft:mansion'])
+    await userEvent.keyboard('{Tab}')
+    expect(campo).toHaveValue('minecraft:mansion')
   })
 
   it('lista assíncrona: carrega no primeiro foco, uma vez só', async () => {

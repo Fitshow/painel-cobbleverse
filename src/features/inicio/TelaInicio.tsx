@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import type { Jogador } from '@/shared/api'
 import {
+  AcoesDaTela,
   Badge,
   Button,
   Card,
@@ -139,12 +140,12 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
 
   return (
     <div className="inicio tela-compacta tela-arejada">
-      <div className="inicio-cabecalho">
-        <p className="muted">{dados.versoes}</p>
+      <AcoesDaTela>
+        <span className="small muted">{dados.versoes}</span>
         <Button variante="primary" motivoDesabilitado={motivoBackup} onClick={aoFazerBackup}>
           Fazer backup agora
         </Button>
-      </div>
+      </AcoesDaTela>
 
       <div className="inicio-kpis">
         <KpiCard
