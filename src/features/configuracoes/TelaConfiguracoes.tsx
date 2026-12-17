@@ -616,7 +616,7 @@ function Avisos({ form, atualizar, falha }: Bloco) {
     <Card
       titulo="Avisos de spawn no chat"
       descricao="Mensagem no chat quando um Pokémon raro aparece."
-      className="config-bloco"
+      className="config-bloco config-bloco-avisos"
     >
       {falha ? (
         <Falha texto={falha} />
