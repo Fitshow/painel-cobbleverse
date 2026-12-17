@@ -6,6 +6,9 @@
 //! - Cor: o rótulo de cada categoria fica no datapack, num `message` que começa com `§<código>`.
 //!   Só esse código muda; o zip é refeito copiando as outras entradas sem recompactar.
 //!   O Shiny é um arco-íris fixo (uma cor por letra) e não tem cor editável.
+//! - Ultra raro: o mod escreve o nome do bucket na cor de `partColors` (branco no COBBLEVERSE).
+//!   Sem rótulo no datapack, a cor lida é o branco; escolher outra cria `ultra_rare.json` no
+//!   datapack, com o nome fixo "Ultra raro" na cor escolhida.
 
 use std::io::{Cursor, Read, Write};
 
@@ -33,8 +36,10 @@ pub const CATEGORIAS: [(&str, Option<&str>); 8] = [
     ("paradox", Some("label/paradox.json")),
     ("pseudo", Some("label/pseudo.json")),
     ("alpha", Some("alpha.json")),
-    ("ultra_rare", None),
+    ("ultra_rare", Some("ultra_rare.json")),
 ];
+/// Cor do Ultra raro enquanto o datapack não tem o rótulo dele.
+const COR_PADRAO_ULTRA_RARO: &str = "f";
 const PASTA_SEGMENTOS: &str = "data/spawn_notification/notification/segment/";
 
 /// Uma categoria na tela: ligada ou não e a cor do rótulo (`0`–`f`), se tiver.
@@ -124,6 +129,13 @@ pub fn cor_do_rotulo(texto: &str) -> Option<String> {
     Some(texto[i..i + 1].to_string())
 }
 
+/// Rótulo do Ultra raro criado no datapack na primeira troca de cor.
+fn rotulo_ultra_raro(cor: &str) -> String {
+    format!(
+        "{{\n  \"type\": \"spawn_notification:full\",\n  \"conditions\": [\n    {{\n      \"type\": \"spawn_notification:matcher\",\n      \"matcher\": [\"buckets=ultra-rare\"]\n    }}\n  ],\n  \"segments\": {{\n    \"1\": {{\n      \"type\": \"spawn_notification:full\",\n      \"message\": \"§{cor}Ultra raro§r\"\n    }}\n  }}\n}}\n"
+    )
+}
+
 /// Rótulo com a cor trocada; o JSON continua válido e o resto do texto não muda.
 pub fn trocar_cor(texto: &str, cor: &str) -> Result<String, String> {
     if !cor_valida(cor) {
@@ -148,7 +160,11 @@ pub fn ler(config: &str, datapack: Option<&[u8]>) -> Result<Vec<CategoriaAviso>,
             ligada: !desligadas.contains(&situacao(id)),
             cor: rotulo.and_then(|r| {
                 let zip = zip.as_mut()?;
-                cor_do_rotulo(&ler_entrada(zip, &format!("{PASTA_SEGMENTOS}{r}"))?)
+                match ler_entrada(zip, &format!("{PASTA_SEGMENTOS}{r}")) {
+                    Some(texto) => cor_do_rotulo(&texto),
+                    None if *id == "ultra_rare" => Some(COR_PADRAO_ULTRA_RARO.to_string()),
+                    None => None,
+                }
             }),
         })
         .collect())
@@ -332,18 +348,30 @@ pub fn aplicar_cores(
     validar(categorias)?;
     let mut zip = abrir(datapack)?;
     let mut trocas: Vec<(String, String)> = Vec::new();
+    let mut novas: Vec<(String, String)> = Vec::new();
     for c in categorias {
         let (Some(cor), Some(Some(rotulo))) = (&c.cor, categoria(&c.id)) else {
             continue;
         };
         let nome = format!("{PASTA_SEGMENTOS}{rotulo}");
-        let texto = ler_entrada(&mut zip, &nome)
-            .ok_or_else(|| format!("O datapack não tem o rótulo de {}.", c.id))?;
+        let Some(texto) = ler_entrada(&mut zip, &nome) else {
+            if c.id != "ultra_rare" {
+                return Err(format!("O datapack não tem o rótulo de {}.", c.id));
+            }
+            // Sem rótulo, o Ultra raro já sai em branco: só cria o arquivo para outra cor.
+            if cor != COR_PADRAO_ULTRA_RARO {
+                if zip.index_for_name(&nome).is_some() {
+                    return Err("O rótulo do Ultra raro no datapack não pôde ser lido.".into());
+                }
+                novas.push((nome, rotulo_ultra_raro(cor)));
+            }
+            continue;
+        };
         if cor_do_rotulo(&texto).as_deref() != Some(cor.as_str()) {
             trocas.push((nome, trocar_cor(&texto, cor)?));
         }
     }
-    if trocas.is_empty() {
+    if trocas.is_empty() && novas.is_empty() {
         return Ok(None);
     }
     let erro = || String::from("Não foi possível refazer o datapack Servidor-Avisos-Spawn.");
@@ -361,6 +389,11 @@ pub fn aplicar_cores(
             }
             None => escritor.raw_copy_file(entrada).map_err(|_| erro())?,
         }
+    }
+    for (nome, texto) in novas {
+        let opcoes = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        escritor.start_file(nome, opcoes).map_err(|_| erro())?;
+        escritor.write_all(texto.as_bytes()).map_err(|_| erro())?;
     }
     Ok(Some(escritor.finish().map_err(|_| erro())?.into_inner()))
 }
@@ -419,7 +452,8 @@ pub(crate) mod testes {
         assert_eq!(lidas[1], cat("legendary", true, Some("6")));
         assert_eq!(lidas[5], cat("pseudo", true, Some("b")));
         assert_eq!(lidas[6], cat("alpha", false, Some("e")));
-        assert_eq!(lidas[7], cat("ultra_rare", false, None));
+        // Sem rótulo no datapack, o Ultra raro sai na cor do bucket: branco.
+        assert_eq!(lidas[7], cat("ultra_rare", false, Some("f")));
         let sem_datapack = ler(CONFIG, None).unwrap();
         assert!(sem_datapack.iter().all(|c| c.cor.is_none()));
         assert!(ler("[]", None).is_err());
@@ -530,6 +564,36 @@ pub(crate) mod testes {
     }
 
     #[test]
+    fn ultra_raro_ganha_rotulo_so_quando_muda_de_cor() {
+        let zip = datapack();
+        assert_eq!(
+            aplicar_cores(&zip, &[cat("ultra_rare", true, Some("f"))]).unwrap(),
+            None
+        );
+        let novo = aplicar_cores(&zip, &[cat("ultra_rare", true, Some("d"))])
+            .unwrap()
+            .unwrap();
+        let mut z = ZipArchive::new(Cursor::new(novo.as_slice())).unwrap();
+        assert_eq!(z.len(), 9);
+        let texto = ler_entrada(&mut z, &format!("{PASTA_SEGMENTOS}ultra_rare.json")).unwrap();
+        let v: Value = serde_json::from_str(&texto).unwrap();
+        assert_eq!(v["conditions"][0]["matcher"][0], "buckets=ultra-rare");
+        assert_eq!(v["segments"]["1"]["message"], "§dUltra raro§r");
+        assert_eq!(
+            ler(CONFIG, Some(&novo)).unwrap()[7].cor.as_deref(),
+            Some("d")
+        );
+        // Com o rótulo criado, a próxima troca só muda o código, sem repetir o arquivo.
+        let outra = aplicar_cores(&novo, &[cat("ultra_rare", true, Some("b"))])
+            .unwrap()
+            .unwrap();
+        let mut z = ZipArchive::new(Cursor::new(outra.as_slice())).unwrap();
+        assert_eq!(z.len(), 9);
+        let texto = ler_entrada(&mut z, &format!("{PASTA_SEGMENTOS}ultra_rare.json")).unwrap();
+        assert!(texto.contains("§bUltra raro§r"));
+    }
+
+    #[test]
     fn seguranca_so_categorias_e_cores_conhecidas() {
         let zip = datapack();
         for ruim in [
@@ -538,7 +602,7 @@ pub(crate) mod testes {
             vec![cat("*", false, None)],
             vec![cat("Legendary", true, None)],
             vec![cat("shiny", true, Some("c"))],
-            vec![cat("ultra_rare", true, Some("1"))],
+            vec![cat("ultra_rare", true, Some("g"))],
             vec![cat("legendary", true, Some("§c"))],
             vec![cat("legendary", true, Some("C"))],
             vec![cat("legendary", true, Some("k"))],

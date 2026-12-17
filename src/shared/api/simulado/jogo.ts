@@ -10,7 +10,7 @@ export const CATEGORIAS_AVISO: readonly (readonly [string, boolean])[] = [
   ['paradox', true],
   ['pseudo', true],
   ['alpha', true],
-  ['ultra_rare', false],
+  ['ultra_rare', true],
 ]
 
 export const AVISO_PROXIMO_INICIO = 'Salvo. Vale no próximo início do servidor.'
@@ -70,6 +70,7 @@ export function criarJogoSimulado() {
     paradox: 'a',
     pseudo: 'b',
     alpha: 'e',
+    ultra_rare: 'f',
   }
   let avisos: CategoriaAviso[] = CATEGORIAS_AVISO.map(([id]) => ({
     id,
