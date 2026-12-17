@@ -68,6 +68,7 @@ export function ModalKick({ jogador, acoes, aoFechar, aoConcluir }: ModalKickBan
         </p>
       }
       rotuloConfirmar={`Expulsar ${jogador}`}
+      tom="aviso"
       aoConfirmar={expulsar}
       aoFechar={aoFechar}
     >

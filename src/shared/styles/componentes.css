@@ -73,6 +73,17 @@
   background: var(--danger-soft);
 }
 
+/* Confirma algo que tira alguém por um tempo, sem ser permanente (ex.: Expulsar). */
+.btn-warning {
+  background: transparent;
+  color: var(--warning);
+  border-color: var(--warning);
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: var(--warning-soft);
+}
+
 /* Confirma algo que dá permissão ou acesso (ex.: Promover). */
 .btn-success {
   background: transparent;

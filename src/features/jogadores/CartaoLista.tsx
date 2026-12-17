@@ -71,7 +71,7 @@ export function CartaoLista<T>({
           </label>
           <Input
             id={idCampo}
-            placeholder="Nome no Minecraft"
+            placeholder="Nome no jogo"
             value={novo}
             maxLength={16}
             disabled={Boolean(motivoInativo)}

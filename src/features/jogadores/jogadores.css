@@ -53,12 +53,12 @@
   gap: var(--space-1);
 }
 
-/* Whitelist, Histórico e a coluna com OPs e Banidos, na altura que sobra. */
+/* Os quatro cartões das listas, na altura que sobra. */
 .jogadores-grade {
   flex: 1 0 auto;
   display: grid;
-  /* O histórico tem nome, tempo e três botões: fica com a coluna mais larga. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.85fr);
+  /* Whitelist, Blacklist, Histórico e Operadores; o histórico tem três botões e é o mais largo. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 0.85fr);
   gap: var(--space-3);
 }
 
@@ -101,6 +101,30 @@
 /* As páginas ficam no pé do cartão, alinhadas entre os cartões lado a lado. */
 .jogadores-cartao > .tbl-paginas {
   margin-top: auto;
+}
+
+.jogadores-cartao {
+  container-type: inline-size;
+}
+
+.jogadores-cartao .tbl-paginas > .caption {
+  white-space: nowrap;
+}
+
+/* Cartão estreito: só os botões das páginas, mais justos, numa linha. */
+@container (max-width: 17rem) {
+  .jogadores-cartao .tbl-paginas > .caption {
+    display: none;
+  }
+
+  .jogadores-cartao .tbl-paginas {
+    justify-content: center;
+  }
+
+  .jogadores-cartao .tbl-pagina {
+    min-width: var(--control-height-sm-compact);
+    padding: 0 var(--space-1);
+  }
 }
 
 .jogadores-nome {

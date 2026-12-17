@@ -365,6 +365,8 @@ describe('ModalKick', () => {
     const usuario = userEvent.setup()
     const { acoes, aoFechar, aoConcluir } = montarKickBan(ModalKick)
     expect(screen.getByRole('heading', { name: 'Expulsar Fulano1?' })).toBeInTheDocument()
+    // Expulsar é temporário: o botão é laranja, não vermelho.
+    expect(screen.getByRole('button', { name: 'Expulsar Fulano1' })).toHaveClass('btn-warning')
     expect(
       screen.getByText(
         'Fulano1 será desconectado do servidor agora. Ele pode entrar de novo logo em seguida.',
