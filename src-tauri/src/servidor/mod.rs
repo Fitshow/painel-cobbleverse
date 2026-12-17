@@ -16,6 +16,7 @@ pub mod historico;
 pub mod itens;
 pub mod ledger;
 pub mod listas;
+pub mod listas_arquivo;
 pub mod localizar;
 pub mod log;
 pub mod log_vivo;

@@ -1,20 +1,23 @@
-//! Whitelist, OPs, banidos, kick e ban. As listas são só lidas dos arquivos; toda mudança vai
-//! por comando do servidor, com nome e motivo validados.
+//! Whitelist, OPs, banidos, kick e ban, com nome e motivo validados. Com o servidor ligado, toda
+//! mudança vai por comando; desligado, vai direto nos arquivos das listas.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use tauri::{AppHandle, State};
 
 use crate::comandos::config::{arquivo, obter_em};
 use crate::comandos::console::{ESPERA_RESPOSTA, enviar_com};
 use crate::comandos::historico::registrar;
+use crate::comandos::servidor::mundo_e_porta;
 use crate::seguranca::nivel;
 use crate::servidor::comando::{
     self, Comando, Lista, TAMANHO_MAXIMO_TEXTO, ban, kick, lista, pardon,
 };
 use crate::servidor::listas::{Listas, ler_listas};
-use crate::servidor::processo::Gerenciador;
+use crate::servidor::listas_arquivo::{self, BuscaPerfil, Mojang, Mudanca};
+use crate::servidor::processo::{Gerenciador, ja_rodando};
 use crate::servidor::validacao::{NomeJogador, TextoLivre};
 
 /// Monta o comando de uma ação sobre um jogador, validando nome e motivo.
@@ -34,6 +37,71 @@ pub fn montar_acao(acao: &str, jogador: &str, motivo: Option<&str>) -> Result<Co
         "pardon" => pardon(&jogador),
         _ => Err("Ação de jogador inválida.".into()),
     }
+}
+
+/// Os comandos de uma ação com o servidor ligado. Banido também perde o operador e sai da
+/// whitelist; perdoado volta para a whitelist.
+pub fn comandos_da_acao(
+    acao: &str,
+    jogador: &str,
+    motivo: Option<&str>,
+) -> Result<Vec<Comando>, String> {
+    let principal = montar_acao(acao, jogador, motivo)?;
+    let extras: &[&str] = match acao {
+        "ban" => &["deop", "whitelist_remover"],
+        "pardon" => &["whitelist_adicionar"],
+        _ => &[],
+    };
+    let mut comandos = vec![principal];
+    for extra in extras {
+        comandos.push(montar_acao(extra, jogador, None)?);
+    }
+    Ok(comandos)
+}
+
+/// A mesma ação para gravar nos arquivos, com o servidor desligado.
+pub fn mudanca_da_acao(
+    acao: &str,
+    jogador: &str,
+    motivo: Option<&str>,
+) -> Result<(Mudanca, NomeJogador), String> {
+    let nome = NomeJogador::novo(jogador)?;
+    let motivo = motivo
+        .filter(|m| !m.trim().is_empty())
+        .map(|m| TextoLivre::novo(m, TAMANHO_MAXIMO_TEXTO))
+        .transpose()?;
+    let mudanca = match acao {
+        "whitelist_adicionar" => Mudanca::AdicionarWhitelist,
+        "whitelist_remover" => Mudanca::RemoverWhitelist,
+        "op" => Mudanca::DarOp,
+        "deop" => Mudanca::TirarOp,
+        "ban" => Mudanca::Banir(motivo),
+        "pardon" => Mudanca::Perdoar,
+        "kick" => return Err("O servidor está desligado: não há ninguém para expulsar.".into()),
+        _ => return Err("Ação de jogador inválida.".into()),
+    };
+    Ok((mudanca, nome))
+}
+
+/// Aplica a ação nos arquivos da pasta do servidor desligado.
+pub fn acao_nos_arquivos(
+    base: &Path,
+    acao: &str,
+    jogador: &str,
+    motivo: Option<&str>,
+    busca: &dyn BuscaPerfil,
+) -> Result<String, String> {
+    let (mudanca, nome) = mudanca_da_acao(acao, jogador, motivo)?;
+    let criado = chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S %z")
+        .to_string();
+    listas_arquivo::aplicar(base, &mudanca, &nome, busca, &criado, SystemTime::now())
+}
+
+/// O servidor está ligado, pelo painel ou fora dele?
+fn ligado(gerenciador: &Gerenciador, base: &Path) -> bool {
+    let (mundo, porta) = mundo_e_porta(base);
+    gerenciador.tem_processo() || ja_rodando(base, &mundo, porta)
 }
 
 fn pasta(app: &AppHandle) -> Result<PathBuf, String> {
@@ -79,7 +147,8 @@ async fn enviar_e_registrar(
     resultado
 }
 
-/// Adiciona ou tira da whitelist, dá ou tira OP, expulsa, bane ou perdoa um jogador.
+/// Adiciona ou tira da whitelist, dá ou tira OP, expulsa, bane ou perdoa um jogador. Com o
+/// servidor desligado, grava direto nas listas.
 #[tauri::command]
 pub async fn acao_jogador(
     app: AppHandle,
@@ -89,8 +158,39 @@ pub async fn acao_jogador(
     motivo: Option<String>,
 ) -> Result<String, String> {
     nivel::exigir("acao_jogador")?;
-    let comando = montar_acao(&acao, &jogador, motivo.as_deref());
-    enviar_e_registrar("acao_jogador", &app, &gerenciador, comando).await
+    let base = pasta(&app).ok().filter(|p| !p.as_os_str().is_empty());
+    let desligado = base.as_deref().filter(|b| !ligado(&gerenciador, b));
+    if let Some(base) = desligado {
+        let base = base.to_path_buf();
+        // Só nome e ação já validados vão para o histórico.
+        let detalhe = match mudanca_da_acao(&acao, &jogador, None) {
+            Ok(_) => format!("{acao} {jogador} (servidor desligado, nos arquivos)"),
+            Err(_) => String::from("pedido recusado"),
+        };
+        let resultado = tauri::async_runtime::spawn_blocking(move || {
+            acao_nos_arquivos(&base, &acao, &jogador, motivo.as_deref(), &Mojang)
+        })
+        .await
+        .map_err(|_| String::from("Não foi possível mudar as listas."))
+        .and_then(|r| r);
+        registrar("acao_jogador", &resultado, &detalhe);
+        return resultado;
+    }
+    let comandos = match comandos_da_acao(&acao, &jogador, motivo.as_deref()) {
+        Ok(c) => c,
+        Err(erro) => {
+            return enviar_e_registrar("acao_jogador", &app, &gerenciador, Err(erro)).await;
+        }
+    };
+    let mut respostas = Vec::new();
+    for comando in comandos {
+        respostas.push(enviar_e_registrar("acao_jogador", &app, &gerenciador, Ok(comando)).await?);
+    }
+    Ok(respostas
+        .into_iter()
+        .filter(|r| !r.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 /// Liga ou desliga a whitelist.
@@ -159,11 +259,66 @@ mod testes {
     }
 
     #[test]
+    fn ban_e_pardon_ligados_levam_operador_e_whitelist_junto() {
+        let textos = |acao: &str| -> Vec<String> {
+            comandos_da_acao(acao, "Fulano1", Some("grief"))
+                .unwrap()
+                .iter()
+                .map(|c| c.as_str().to_string())
+                .collect()
+        };
+        assert_eq!(
+            textos("ban"),
+            [
+                "ban Fulano1 grief",
+                "deop Fulano1",
+                "whitelist remove Fulano1"
+            ]
+        );
+        assert_eq!(
+            textos("pardon"),
+            ["pardon Fulano1", "whitelist add Fulano1"]
+        );
+        assert_eq!(textos("op"), ["op Fulano1"]);
+        assert!(comandos_da_acao("ban", "Fulano1\nstop", None).is_err());
+    }
+
+    #[test]
+    fn desligado_grava_nos_arquivos_e_recusa_kick() {
+        use crate::servidor::listas_arquivo::Perfil;
+        struct SemRede;
+        impl BuscaPerfil for SemRede {
+            fn buscar(&self, _: &NomeJogador) -> Result<Option<Perfil>, String> {
+                Ok(Some(Perfil {
+                    uuid: "069a79f4-44e9-4726-a5be-fca90e38aaf5".into(),
+                    nome: "Fulano1".into(),
+                }))
+            }
+        }
+        let p = std::env::temp_dir().join(format!("painel-acao-arquivos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).unwrap();
+        let texto = acao_nos_arquivos(&p, "ban", "Fulano1", Some("grief"), &SemRede).unwrap();
+        assert_eq!(texto, "Fulano1 banido. Vale quando o servidor ligar.");
+        let banidos = std::fs::read_to_string(p.join("banned-players.json")).unwrap();
+        assert!(banidos.contains("\"reason\": \"grief\""));
+        let erro = acao_nos_arquivos(&p, "kick", "Fulano1", None, &SemRede).unwrap_err();
+        assert!(erro.contains("desligado"));
+        assert!(acao_nos_arquivos(&p, "stop", "Fulano1", None, &SemRede).is_err());
+        assert!(acao_nos_arquivos(&p, "ban", "Fulano1", Some("a\nop x"), &SemRede).is_err());
+        std::fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
     fn recusa_a_lista_de_nomes_maliciosos() {
         use crate::servidor::maliciosas::maliciosas;
         for nome in maliciosas("nomesJogador") {
             assert!(
                 montar_acao("kick", &nome, None).is_err(),
+                "aceitou {nome:?}"
+            );
+            assert!(
+                mudanca_da_acao("ban", &nome, None).is_err(),
                 "aceitou {nome:?}"
             );
         }
