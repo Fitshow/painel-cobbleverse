@@ -82,6 +82,14 @@ function simularMedida(medida: { altura: number; largura: number }) {
 }
 
 describe('tela Jogadores', () => {
+  // Por padrão, cada cartão tem área para 5 linhas de 36 px.
+  const medida = { altura: 180, largura: 300 }
+  let avisar: () => void
+  beforeEach(() => {
+    medida.altura = 180
+    medida.largura = 300
+    avisar = simularMedida(medida)
+  })
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -193,7 +201,7 @@ describe('tela Jogadores', () => {
     expect(nav).toHaveTextContent('6–10 de 12')
   })
 
-  it('a tabela online pagina de 5 em 5; operadores, de 6 em 6', () => {
+  it('a tabela online pagina de 5 em 5; as listas, no que cabe', () => {
     const online = Array.from({ length: 7 }, (_, i) => ({
       ...jogadorOnline,
       nome: `Online${i + 1}`,
@@ -203,32 +211,34 @@ describe('tela Jogadores', () => {
     expect(paginas('Jogadores online')).toHaveTextContent('1–5 de 7')
     expect(screen.queryByText('Online6')).toBeNull()
     expect(cartao('Online agora')).toHaveTextContent('7 jogadores')
-    expect(paginas('Operadores')).toHaveTextContent('1–6 de 7')
-    expect(screen.queryByText('Op7')).toBeNull()
+    expect(paginas('Operadores')).toHaveTextContent('1–5 de 7')
+    expect(screen.queryByText('Op6')).toBeNull()
   })
 
-  it('cada cartão mostra as linhas que cabem na altura, até 5 (operadores, 6)', () => {
+  it('cada cartão mostra as linhas que cabem na altura e as estica até o fim', () => {
     // Janela baixa e cartões estreitos: 120 px dão 3 linhas de 36 px; só 3 números de página.
-    const medida = { altura: 120, largura: 200 }
-    const avisar = simularMedida(medida)
+    medida.altura = 120
+    medida.largura = 200
     const whitelist = Array.from({ length: 30 }, (_, i) => ({
       nome: `Jogador${i + 1}`,
       uuid: '',
     }))
     const ops = Array.from({ length: 30 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
     montar({ listas: { ...base.listas, whitelist, ops } })
+    avisar()
     expect(paginas('Whitelist')).toHaveTextContent('1–3 de 30')
     expect(
       within(paginas('Whitelist')).getAllByRole('button', { name: /^Página \d/ }),
     ).toHaveLength(3)
-    // A janela cresce: as listas aumentam sem recarregar, até o máximo de cada uma.
+    // A janela cresce: 400 px dão 11 linhas, esticadas para não sobrar espaço embaixo.
     medida.altura = 400
     medida.largura = 300
     avisar()
-    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 30')
-    expect(paginas('Operadores')).toHaveTextContent('1–6 de 30')
+    expect(paginas('Whitelist')).toHaveTextContent('1–11 de 30')
+    expect(paginas('Operadores')).toHaveTextContent('1–11 de 30')
+    expect(lista('Whitelist').style.getPropertyValue('--jogadores-linha-altura')).toBe('36.3px')
     expect(
-      within(paginas('Whitelist')).getByRole('button', { name: 'Página 6' }),
+      within(paginas('Whitelist')).getByRole('button', { name: 'Página 3' }),
     ).toBeInTheDocument()
   })
 
@@ -245,10 +255,13 @@ describe('tela Jogadores', () => {
     expect(within(lista('Blacklist')).getAllByRole('listitem')).toHaveLength(2)
   })
 
-  it('o exemplo traz 15 jogadores para ver as páginas', () => {
-    expect(dadosExemplo.listas.whitelist).toHaveLength(15)
-    expect(dadosExemplo.historico).toHaveLength(15)
-    expect(new Set(dadosExemplo.historico.map((h) => h.nome)).size).toBe(15)
+  it('o exemplo traz 40 jogadores, e banido não fica na whitelist', () => {
+    expect(dadosExemplo.historico).toHaveLength(40)
+    expect(new Set(dadosExemplo.historico.map((h) => h.nome)).size).toBe(40)
+    expect(dadosExemplo.historico.every((h) => nomeValido(h.nome))).toBe(true)
+    const banidos = new Set(dadosExemplo.listas.banidos.map((b) => b.nome))
+    expect(dadosExemplo.listas.whitelist).toHaveLength(40 - banidos.size)
+    expect(dadosExemplo.listas.whitelist.some((j) => banidos.has(j.nome))).toBe(false)
   })
 
   it('mostra os estados vazios de cada cartão', () => {
@@ -326,9 +339,10 @@ describe('tela Jogadores', () => {
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
     await usuario.click(screen.getByRole('button', { name: 'Banir Visitante' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar na blacklist' }), 'Visit')
     expect(within(lista('Blacklist')).getByText('grief')).toBeInTheDocument()
     // Banido sai do histórico e da whitelist; o Unban da blacklist traz de volta aos dois.
-    expect(paginas('Whitelist')).toHaveTextContent('de 14')
+    expect(paginas('Whitelist')).toHaveTextContent('de 33')
     await usuario.type(
       screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
       'Visitante',
@@ -338,13 +352,13 @@ describe('tela Jogadores', () => {
     await usuario.click(within(linha).getByRole('button', { name: 'Unban' }))
     await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unban' }))
     expect(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' })).toBeEnabled()
-    expect(paginas('Whitelist')).toHaveTextContent('de 15')
+    expect(paginas('Whitelist')).toHaveTextContent('de 34')
   })
 
   it('na página, banir um operador tira o operador', async () => {
     const usuario = userEvent.setup()
     renderizarPagina()
-    expect(cartao('Operadores')).toHaveTextContent('4')
+    expect(cartao('Operadores')).toHaveTextContent('6')
     await usuario.type(
       screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
       'Raio_Azul',
@@ -353,7 +367,7 @@ describe('tela Jogadores', () => {
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
     await usuario.click(screen.getByRole('button', { name: 'Banir Raio_Azul' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(cartao('Operadores')).toHaveTextContent('3')
+    expect(cartao('Operadores')).toHaveTextContent('5')
     expect(within(lista('Operadores')).queryByText('Raio_Azul')).toBeNull()
   })
 
@@ -363,11 +377,11 @@ describe('tela Jogadores', () => {
     await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }), 'Fulano1')
     await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Promote' }))
     await usuario.click(screen.getByRole('button', { name: 'Promover' }))
-    expect(cartao('Operadores')).toHaveTextContent('5')
+    expect(cartao('Operadores')).toHaveTextContent('7')
     expect(within(permissoes('Fulano1')).getByRole('button', { name: 'Promote' })).toBeDisabled()
     await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Demote' }))
     await usuario.click(screen.getByRole('button', { name: 'Rebaixar' }))
-    expect(cartao('Operadores')).toHaveTextContent('4')
+    expect(cartao('Operadores')).toHaveTextContent('6')
   })
 
   it('interruptor da whitelist avisa a mudança e apaga a lista desligada', async () => {
@@ -438,7 +452,13 @@ describe('tela Jogadores', () => {
     const usuario = userEvent.setup()
     renderizarPagina()
     await usuario.type(screen.getByLabelText('Nome para a whitelist'), 'Novo_1{Enter}')
-    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 16')
+    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 35')
+    // Quem entra na whitelist aparece no histórico, ainda sem tempo jogado.
+    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }), 'Novo_1')
+    expect(within(lista('Histórico')).getByText('0 min')).toBeInTheDocument()
+    // Adicionar de novo não repete.
+    await usuario.type(screen.getByLabelText('Nome para a whitelist'), 'Novo_1{Enter}')
+    expect(within(lista('Histórico')).getAllByRole('listitem')).toHaveLength(1)
     await usuario.click(screen.getByRole('switch', { name: 'Whitelist' }))
     expect(screen.getByRole('switch', { name: 'Whitelist' })).toHaveAttribute(
       'aria-checked',

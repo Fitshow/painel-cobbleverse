@@ -13,6 +13,7 @@ pub mod config;
 pub mod copia;
 pub mod discord;
 pub mod historico;
+pub mod https;
 pub mod itens;
 pub mod ledger;
 pub mod listas;

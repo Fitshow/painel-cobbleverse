@@ -110,7 +110,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: var(--row-height);
+  /* Esticada para as linhas encherem o cartão sem sobra (useMedidaLista). */
+  min-height: var(--jogadores-linha-altura, var(--row-height));
   padding: var(--space-1) 0;
   border-top: 1px solid var(--border);
 }

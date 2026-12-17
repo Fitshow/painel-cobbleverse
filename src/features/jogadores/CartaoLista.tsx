@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 
 import { Button, Card, contarPaginas, Input, Paginacao } from '@/shared/ui'
 
@@ -48,7 +48,7 @@ export function CartaoLista<T>({
   const area = useRef<HTMLDivElement>(null)
   const procura = termo.trim().toLowerCase()
   const filtrados = procura ? itens.filter((i) => nome(i).toLowerCase().includes(procura)) : itens
-  const { linhas, vagas } = useMedidaLista(area, porPagina, filtrados.length > 0)
+  const { linhas, vagas, alturaLinha } = useMedidaLista(area, porPagina, filtrados.length > 0)
   const atual = Math.min(pagina, contarPaginas(filtrados.length, linhas) - 1)
   const visiveis = filtrados.slice(atual * linhas, (atual + 1) * linhas)
 
@@ -116,7 +116,15 @@ export function CartaoLista<T>({
             {itens.length === 0 ? vazio : 'Nenhum jogador com esse nome.'}
           </p>
         ) : (
-          <ul className="jogadores-linhas" aria-label={titulo}>
+          <ul
+            className="jogadores-linhas"
+            aria-label={titulo}
+            style={
+              alturaLinha === null
+                ? undefined
+                : ({ '--jogadores-linha-altura': `${alturaLinha}px` } as CSSProperties)
+            }
+          >
             {visiveis.map((item) => (
               <li className="jogadores-linha" key={nome(item)}>
                 {linha(item)}

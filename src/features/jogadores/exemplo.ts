@@ -2,7 +2,7 @@ import type { Jogador } from '@/shared/api'
 
 import type { DadosJogadores } from './tipos'
 
-/** 15 nomes inventados, para ver as páginas e a busca com a lista cheia. */
+/** 40 nomes inventados, para ver as páginas e a busca com as listas cheias. */
 const NOMES = [
   'Fulano1',
   'Visitante',
@@ -19,21 +19,56 @@ const NOMES = [
   'Ventania',
   'Pinguim_42',
   'Grama_Verde',
+  'Lobo_Cinza',
+  'Faisca',
+  'Nuvem_Alta',
+  'Trovao_8',
+  'Sombra_Fria',
+  'Folha_Seca',
+  'Mago_Zero',
+  'Estrela_9',
+  'Rio_Claro',
+  'Tigre_Manso',
+  'Bolota',
+  'Cometa_X',
+  'Arara_Azul',
+  'Pirata_3',
+  'Neblina',
+  'Canoa_12',
+  'Vulcao_Z',
+  'Girassol',
+  'Pao_de_Mel',
+  'Lanterna',
+  'Ourico_5',
+  'Bambu_K',
+  'Lagarto_2',
+  'Abelha_Rei',
+  'Farol_Velho',
 ]
 
-const ONLINE: Jogador[] = [
-  { nome: 'Fulano1', sessaoMin: 134, dimensao: 'Overworld', bioma: null, time: null, pingMs: 18 },
-  { nome: 'Visitante', sessaoMin: 112, dimensao: 'Overworld', bioma: null, time: null, pingMs: 24 },
-  { nome: 'Jacare_', sessaoMin: 38, dimensao: 'Nether', bioma: null, time: null, pingMs: 41 },
-  { nome: 'Beltrano', sessaoMin: 95, dimensao: 'Overworld', bioma: null, time: null, pingMs: 33 },
-  { nome: 'Ciclano_', sessaoMin: 12, dimensao: 'End', bioma: null, time: null, pingMs: 57 },
-  { nome: 'PedraLunar', sessaoMin: 71, dimensao: 'Overworld', bioma: null, time: null, pingMs: 22 },
-  { nome: 'Brisa_Norte', sessaoMin: 5, dimensao: 'Nether', bioma: null, time: null, pingMs: 64 },
-  { nome: 'Raio_Azul', sessaoMin: 240, dimensao: 'Overworld', bioma: null, time: null, pingMs: 15 },
-]
+const DIMENSOES = ['Overworld', 'Overworld', 'Nether', 'Overworld', 'End'] as const
 
-/** Minutos jogados na semana, na ordem de `NOMES`. */
-const MINUTOS = [860, 665, 400, 1210, 95, 530, 42, 1480, 300, 18, 2210, 715, 260, 130, 75]
+/** Os 12 primeiros estão online, com sessão e ping variados. */
+const ONLINE: Jogador[] = NOMES.slice(0, 12).map((nome, i) => ({
+  nome,
+  sessaoMin: (i * 47 + 12) % 250,
+  dimensao: DIMENSOES[i % DIMENSOES.length],
+  bioma: null,
+  time: null,
+  pingMs: 15 + ((i * 13) % 60),
+}))
+
+const BANIDOS = [
+  { nome: 'Cacto99', motivo: 'grief na vila', desde: null },
+  { nome: 'Pinguim_42', motivo: 'spam no chat', desde: null },
+  { nome: 'Tartaruga_X', motivo: null, desde: null },
+  { nome: 'Grama_Verde', motivo: 'uso de hack', desde: null },
+  { nome: 'Pirata_3', motivo: 'roubo de baú', desde: null },
+  { nome: 'Vulcao_Z', motivo: 'xingou no chat', desde: null },
+]
+const banido = new Set(BANIDOS.map((b) => b.nome))
+
+const OPERADORES = ['MestreDoPC', 'Raio_Azul', 'Beltrano', 'Coruja_7', 'Faisca', 'Lanterna']
 
 /**
  * Dados de exemplo da tela Jogadores até a ligação com o backend (#46). Não é o modo simulado:
@@ -42,15 +77,12 @@ const MINUTOS = [860, 665, 400, 1210, 95, 530, 42, 1480, 300, 18, 2210, 715, 260
 export const dadosExemplo: DadosJogadores = {
   online: ONLINE,
   listas: {
-    whitelist: NOMES.map((nome) => ({ nome, uuid: '' })),
-    ops: ['MestreDoPC', 'Raio_Azul', 'Beltrano', 'Coruja_7'].map((nome) => ({ nome, uuid: '' })),
-    banidos: [
-      { nome: 'Cacto99', motivo: 'grief na vila', desde: null },
-      { nome: 'Pinguim_42', motivo: 'spam no chat', desde: null },
-      { nome: 'Tartaruga_X', motivo: null, desde: null },
-      { nome: 'Grama_Verde', motivo: 'uso de hack', desde: null },
-    ],
+    // Banido não fica na whitelist.
+    whitelist: NOMES.filter((nome) => !banido.has(nome)).map((nome) => ({ nome, uuid: '' })),
+    ops: OPERADORES.map((nome) => ({ nome, uuid: '' })),
+    banidos: BANIDOS,
   },
   whitelistLigada: true,
-  historico: NOMES.map((nome, i) => ({ nome, minutosSemana: MINUTOS[i] })),
+  // Minutos da semana variados, de 10 min a 40 h.
+  historico: NOMES.map((nome, i) => ({ nome, minutosSemana: 10 + ((i * 397) % 2400) })),
 }

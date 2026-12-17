@@ -19,11 +19,11 @@ import './jogadores.css'
 
 /**
  * Linhas por página: a tabela online sempre tem 5. Os cartões das listas mostram quantas couberem
- * na altura da janela, até 5; operadores não têm campo no alto e vão até 6.
+ * na altura da janela, sem sobrar espaço embaixo; o máximo só vale para telas muito altas.
  */
 const POR_PAGINA_ONLINE = 5
-const MAXIMO_LISTA = 5
-const MAXIMO_OPERADORES = 6
+const MAXIMO_LISTA = 20
+const MAXIMO_OPERADORES = 20
 const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
 
 function tempo(min: number): string {

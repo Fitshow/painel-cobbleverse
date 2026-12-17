@@ -62,13 +62,7 @@ pub struct Mojang;
 impl BuscaPerfil for Mojang {
     fn buscar(&self, nome: &NomeJogador) -> Result<Option<Perfil>, String> {
         let erro = || String::from("Não foi possível consultar a Mojang. Confira a internet.");
-        let agente: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(TEMPO_MOJANG))
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .https_only(true)
-            .build()
-            .into();
+        let agente = crate::servidor::https::agente(TEMPO_MOJANG);
         // O nome já passou por `NomeJogador`: só letras ASCII, números e _.
         let url = format!("https://api.mojang.com/users/profiles/minecraft/{nome}");
         let mut resposta = agente.get(&url).call().map_err(|_| erro())?;
@@ -564,6 +558,14 @@ mod testes {
             "não confiou no cache"
         );
         fs::remove_dir_all(p).unwrap();
+    }
+
+    /// Fala com a Mojang de verdade: só à mão (`cargo test -- --ignored mojang`).
+    #[test]
+    #[ignore = "usa a internet"]
+    fn mojang_de_verdade_responde() {
+        let perfil = Mojang.buscar(&nome("Notch")).unwrap().unwrap();
+        assert_eq!(perfil.uuid, UUID_A);
     }
 
     #[test]

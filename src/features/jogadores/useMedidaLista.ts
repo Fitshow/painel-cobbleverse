@@ -19,6 +19,8 @@ export function vagasDePagina(largura: number): number {
 export interface MedidaLista {
   linhas: number
   vagas: number
+  /** Altura de cada linha para as `linhas` encherem a área sem sobra; `null` antes de medir. */
+  alturaLinha: number | null
 }
 
 /**
@@ -31,20 +33,30 @@ export function useMedidaLista(
   maximo: number,
   temLinhas: boolean,
 ): MedidaLista {
-  const [medida, setMedida] = useState<MedidaLista>({ linhas: maximo, vagas: 7 })
+  const [medida, setMedida] = useState<MedidaLista>({ linhas: maximo, vagas: 7, alturaLinha: null })
 
   useLayoutEffect(() => {
     const elemento = area.current
     if (!elemento || typeof ResizeObserver === 'undefined') return
     function medir() {
       if (!elemento) return
-      let alturaLinha = 0
-      for (const linha of elemento.querySelectorAll('li')) {
-        alturaLinha = Math.max(alturaLinha, linha.getBoundingClientRect().height)
+      // A altura natural vem do --row-height (as linhas esticadas não servem de régua); sem
+      // ele, da maior linha na tela.
+      let alturaLinha = parseFloat(getComputedStyle(elemento).getPropertyValue('--row-height'))
+      if (!(alturaLinha > 0)) {
+        alturaLinha = 0
+        for (const linha of elemento.querySelectorAll('li')) {
+          alturaLinha = Math.max(alturaLinha, linha.getBoundingClientRect().height)
+        }
       }
       const linhas = temLinhas ? linhasQueCabem(elemento.clientHeight, alturaLinha, maximo) : maximo
       const vagas = vagasDePagina(elemento.clientWidth)
-      setMedida((m) => (m.linhas === linhas && m.vagas === vagas ? m : { linhas, vagas }))
+      const esticada = temLinhas ? Math.floor((elemento.clientHeight / linhas) * 10) / 10 : null
+      setMedida((m) =>
+        m.linhas === linhas && m.vagas === vagas && m.alturaLinha === esticada
+          ? m
+          : { linhas, vagas, alturaLinha: esticada },
+      )
     }
     const observador = new ResizeObserver(medir)
     observador.observe(elemento)
