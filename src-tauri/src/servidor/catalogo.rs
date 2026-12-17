@@ -2,7 +2,10 @@
 //! mods e dos datapacks.
 //!
 //! - Minecraft: `generated/reports/registries.json` (gerado uma vez com `--reports`) e os
-//!   `data/minecraft/worldgen/...` de dentro do .jar do servidor em `versions/`.
+//!   `data/minecraft/worldgen/...` de dentro do .jar do servidor em `versions/`. Sem o relatório,
+//!   os itens vêm da lista embutida da 1.21.1 (`recursos/itens-minecraft-1.21.1.txt`, tirada do
+//!   mesmo relatório): o .jar do servidor não traz os modelos dos itens, e sem ela faltariam itens
+//!   como `minecraft:shears`.
 //! - Mods e datapacks: nomes das entradas dos .jar e .zip, sem descompactar nada. Só o
 //!   diretório central do zip é lido, com limite de tamanho e de quantidade de entradas.
 //!
@@ -152,10 +155,22 @@ impl Catalogo {
     }
 }
 
-/// Lê os ids dos registros do `generated/reports/registries.json`.
-fn ler_relatorio(base: &Path, catalogo: &mut Catalogo) {
+/// Itens do Minecraft 1.21.1, do relatório `--reports` da versão do COBBLEVERSE (sem o `air`).
+const ITENS_VANILLA: &str = include_str!("../../recursos/itens-minecraft-1.21.1.txt");
+
+/// Itens da lista embutida, cada um validado como os outros ids.
+fn adicionar_itens_vanilla(catalogo: &mut Catalogo) {
+    for linha in ITENS_VANILLA.lines() {
+        if let Ok(id) = IdJogo::novo(linha.trim()) {
+            catalogo.adicionar(TipoCatalogo::Item, id.as_str().to_string());
+        }
+    }
+}
+
+/// Lê os ids dos registros do `generated/reports/registries.json`; `false` se não houver.
+fn ler_relatorio(base: &Path, catalogo: &mut Catalogo) -> bool {
     let Ok(caminho) = resolver_dentro(base, "generated/reports/registries.json") else {
-        return;
+        return false;
     };
     let pequeno = caminho
         .symlink_metadata()
@@ -165,7 +180,7 @@ fn ler_relatorio(base: &Path, catalogo: &mut Catalogo) {
         .flatten()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
     else {
-        return;
+        return false;
     };
     for (registro, tipo) in [
         ("minecraft:item", TipoCatalogo::Item),
@@ -184,6 +199,7 @@ fn ler_relatorio(base: &Path, catalogo: &mut Catalogo) {
             }
         }
     }
+    true
 }
 
 /// Arquivos .jar/.zip (sem links) de uma pasta dentro do servidor, até `profundidade` níveis.
@@ -248,7 +264,12 @@ fn ler_pasta_datapack(pasta: &Path, catalogo: &mut Catalogo) {
 /// Monta o catálogo da pasta do servidor (`mundo` é o `level-name`).
 pub fn montar(base: &Path, mundo: &str) -> Catalogo {
     let mut catalogo = Catalogo::default();
-    ler_relatorio(base, &mut catalogo);
+    // A lista embutida é da 1.21.1: só vale para um servidor dessa versão.
+    let versao_121 = resolver_dentro(base, "versions/1.21.1")
+        .is_ok_and(|p| p.symlink_metadata().is_ok_and(|m| m.is_dir()));
+    if !ler_relatorio(base, &mut catalogo) && versao_121 {
+        adicionar_itens_vanilla(&mut catalogo);
+    }
     let mut zips = arquivos_zip(base, "mods", 0);
     zips.extend(arquivos_zip(base, "versions", 2));
     // As duas valem: a da raiz (Global Packs) e a do mundo.
@@ -416,6 +437,40 @@ pub mod testes {
         ] {
             assert_eq!(id_da_entrada(ruim), None, "aceitou {ruim:?}");
         }
+    }
+
+    #[test]
+    fn sem_relatorio_os_itens_vem_da_lista_embutida() {
+        let t = Temp::nova("embutida");
+        t.arquivo(
+            "versions/1.21.1/server-1.21.1.jar",
+            &zip_de_teste(&["x/y.json"]),
+        );
+        t.arquivo(
+            "mods/cobblemon.jar",
+            &zip_de_teste(&["assets/cobblemon/models/item/poke_ball.json"]),
+        );
+        let itens = montar(&t.0, "world").de(TipoCatalogo::Item);
+        assert!(itens.len() > 1300, "{}", itens.len());
+        for id in [
+            "minecraft:shears",
+            "minecraft:diamond",
+            "cobblemon:poke_ball",
+        ] {
+            assert!(itens.iter().any(|i| i == id), "faltou {id}");
+        }
+        assert!(!itens.iter().any(|i| i == "minecraft:air"));
+        // A lista embutida só tem ids válidos, um por linha.
+        for linha in ITENS_VANILLA.lines() {
+            assert!(IdJogo::novo(linha).is_ok(), "{linha:?}");
+        }
+        // Outra versão: a lista da 1.21.1 não entra.
+        let outra = Temp::nova("embutida-outra");
+        outra.arquivo(
+            "versions/1.20.1/server-1.20.1.jar",
+            &zip_de_teste(&["x/y.json"]),
+        );
+        assert!(montar(&outra.0, "world").de(TipoCatalogo::Item).is_empty());
     }
 
     #[test]
