@@ -19,9 +19,13 @@
   padding: 0;
 }
 
-/* Sempre na altura de 5 linhas (cabeçalho + 5), mesmo com menos gente online. */
+/* Sempre na altura de uma página cheia (cabeçalho + 8 ou 5), mesmo com menos gente online. */
 .jogadores-online > .tabela {
   flex: none;
+  min-height: calc(var(--row-height) * 9);
+}
+
+.jogadores-online-5 > .tabela {
   min-height: calc(var(--row-height) * 6);
 }
 
@@ -154,6 +158,8 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  /* Na tabela online, centraliza na linha (pela base do texto, ficava 3 px acima). */
+  vertical-align: middle;
 }
 
 .jogadores-nome-texto {

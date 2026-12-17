@@ -201,18 +201,44 @@ describe('tela Jogadores', () => {
     expect(nav).toHaveTextContent('6–10 de 12')
   })
 
-  it('a tabela online pagina de 5 em 5; as listas, no que cabe', () => {
-    const online = Array.from({ length: 7 }, (_, i) => ({
+  it('a tabela online pagina de 8 em 8; as listas, no que cabe', () => {
+    const online = Array.from({ length: 9 }, (_, i) => ({
       ...jogadorOnline,
       nome: `Online${i + 1}`,
     }))
     const ops = Array.from({ length: 7 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
     montar({ online, listas: { ...base.listas, ops } })
-    expect(paginas('Jogadores online')).toHaveTextContent('1–5 de 7')
-    expect(screen.queryByText('Online6')).toBeNull()
-    expect(cartao('Online agora')).toHaveTextContent('7 jogadores')
+    expect(paginas('Jogadores online')).toHaveTextContent('1–8 de 9')
+    expect(screen.queryByText('Online9')).toBeNull()
+    expect(cartao('Online agora')).toHaveTextContent('9 jogadores')
     expect(paginas('Operadores')).toHaveTextContent('1–5 de 7')
     expect(screen.queryByText('Op6')).toBeNull()
+  })
+
+  it('em janela alta, a tabela online mostra 8; e muda junto com a janela', () => {
+    let alta = true
+    const avisos: (() => void)[] = []
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      () =>
+        ({
+          get matches() {
+            return alta
+          },
+          addEventListener: (_: string, aviso: () => void) => avisos.push(aviso),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    const online = Array.from({ length: 10 }, (_, i) => ({
+      ...jogadorOnline,
+      nome: `Online${i + 1}`,
+    }))
+    montar({ online })
+    expect(paginas('Jogadores online')).toHaveTextContent('1–8 de 10')
+    expect(cartao('Online agora')).toHaveClass('jogadores-online-8')
+    alta = false
+    act(() => avisos.forEach((aviso) => aviso()))
+    expect(paginas('Jogadores online')).toHaveTextContent('1–5 de 10')
+    expect(cartao('Online agora')).toHaveClass('jogadores-online-5')
   })
 
   it('cada cartão mostra as linhas que cabem na altura e as estica até o fim', () => {

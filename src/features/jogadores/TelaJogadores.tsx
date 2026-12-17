@@ -15,13 +15,14 @@ import {
 
 import { CartaoLista } from './CartaoLista'
 import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
+import { useJanelaAlta } from './useJanelaAlta'
 import './jogadores.css'
 
 /**
- * Linhas por página: a tabela online sempre tem 5. Os cartões das listas mostram quantas couberem
+ * Linhas por página: a tabela online tem 8 (5 em janela baixa, para a tela não rolar). Os cartões das listas mostram quantas couberem
  * na altura da janela, sem sobrar espaço embaixo; o máximo só vale para telas muito altas.
  */
-const POR_PAGINA_ONLINE = 5
+const POR_PAGINA_ONLINE = { alta: 8, baixa: 5 } as const
 const MAXIMO_LISTA = 20
 const MAXIMO_OPERADORES = 20
 const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
@@ -101,6 +102,7 @@ export function TelaJogadores({
   const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
   const operadores = new Set(dados.listas.ops.map((j) => j.nome))
+  const porPaginaOnline = POR_PAGINA_ONLINE[useJanelaAlta() ? 'alta' : 'baixa']
   // Banidos ficam só na blacklist.
   const banidos = new Set(dados.listas.banidos.map((b) => b.nome))
   const historico = dados.historico
@@ -190,14 +192,14 @@ export function TelaJogadores({
             {online} {online === 1 ? 'jogador' : 'jogadores'}
           </Badge>
         }
-        className="jogadores-online"
+        className={`jogadores-online jogadores-online-${porPaginaOnline}`}
       >
         <DataTable
           rotulo="Jogadores online"
           colunas={colunas}
           linhas={dados.online}
           chave={(j) => j.nome}
-          porPagina={POR_PAGINA_ONLINE}
+          porPagina={porPaginaOnline}
           vazio={<EmptyState titulo="Ninguém online agora." />}
         />
       </Card>
