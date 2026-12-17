@@ -15,6 +15,8 @@ export interface ConfirmModalProps {
   aoFechar: () => void
   /** Ação destrutiva (botão vermelho). Padrão: sim. */
   perigoso?: boolean
+  /** Ação que dá algo, como uma permissão (botão verde). Vale mais que `perigoso`. */
+  positivo?: boolean
   /** Conteúdo extra entre a descrição e os botões (ex.: campo de confirmação). */
   children?: ReactNode
   /** Motivo para o botão de confirmar ainda estar bloqueado. */
@@ -30,6 +32,7 @@ export function ConfirmModal({
   aoConfirmar,
   aoFechar,
   perigoso = true,
+  positivo = false,
   children,
   bloqueio,
 }: ConfirmModalProps) {
@@ -72,7 +75,7 @@ export function ConfirmModal({
             Cancelar
           </Button>
           <Button
-            variante={perigoso ? 'danger' : 'primary'}
+            variante={positivo ? 'success' : perigoso ? 'danger' : 'primary'}
             carregando={executando}
             motivoDesabilitado={executando ? null : bloqueio}
             onClick={confirmar}

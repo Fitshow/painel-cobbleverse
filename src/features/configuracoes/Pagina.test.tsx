@@ -57,6 +57,10 @@ describe('Página Configurações', () => {
     expect(screen.getByLabelText('Chance de captura com 7 estrelas (%)')).toHaveValue('15')
     expect(screen.getByLabelText('Cor do aviso Lendário')).toHaveValue('6')
     expect(screen.queryByLabelText('Cor do aviso Shiny')).not.toBeInTheDocument()
+    // Aviso desligado: a cor fica travada até ligar.
+    expect(screen.getByLabelText('Cor do aviso Ultra raro')).toHaveValue('f')
+    expect(screen.getByLabelText('Cor do aviso Ultra raro')).toBeDisabled()
+    expect(screen.getByLabelText('Cor do aviso Lendário')).toBeEnabled()
     expect(screen.getByLabelText('Pasta do servidor')).toHaveValue(
       'D:\\Server Cobbleverse\\servidor',
     )

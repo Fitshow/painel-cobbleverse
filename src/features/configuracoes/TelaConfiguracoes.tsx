@@ -654,6 +654,8 @@ function Avisos({ form, atualizar, falha }: Bloco) {
                         aria-label={`Cor do aviso ${rotulo}`}
                         opcoes={OPCOES_COR}
                         value={a.cor}
+                        disabled={!a.ligada}
+                        title={a.ligada ? undefined : 'Ligue o aviso para trocar a cor.'}
                         onChange={(e) => mudar(a.id, { cor: e.target.value })}
                       />
                     </span>

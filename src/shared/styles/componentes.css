@@ -73,6 +73,17 @@
   background: var(--danger-soft);
 }
 
+/* Confirma algo que dá permissão ou acesso (ex.: Promover). */
+.btn-success {
+  background: transparent;
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.btn-success:hover:not(:disabled) {
+  background: var(--success-soft);
+}
+
 .btn-sm {
   height: var(--control-height-sm);
   min-width: var(--button-min-width-sm);

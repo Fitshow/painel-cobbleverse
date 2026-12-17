@@ -17,8 +17,11 @@ import { CartaoLista } from './CartaoLista'
 import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
 import './jogadores.css'
 
-/** Jogadores por página em todas as listas da tela. */
-const JOGADORES_POR_PAGINA = 5
+/** Linhas por página: a tabela online tem 5; whitelist e histórico, 3 (mais o campo de cima, que
+ * ocupa uma linha); operadores, 4, para os três cartões terem a mesma altura. A tela cabe sem rolar. */
+const POR_PAGINA_ONLINE = 5
+const POR_PAGINA_LISTA = 3
+const POR_PAGINA_OPERADORES = 4
 const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
 
 function tempo(min: number): string {
@@ -192,7 +195,7 @@ export function TelaJogadores({
           colunas={colunas}
           linhas={dados.online}
           chave={(j) => j.nome}
-          porPagina={JOGADORES_POR_PAGINA}
+          porPagina={POR_PAGINA_ONLINE}
           vazio={<EmptyState titulo="Ninguém online agora." />}
         />
       </Card>
@@ -214,7 +217,7 @@ export function TelaJogadores({
           }
           itens={dados.listas.whitelist}
           nome={(j) => j.nome}
-          porPagina={JOGADORES_POR_PAGINA}
+          porPagina={POR_PAGINA_LISTA}
           vazio="Ninguém na whitelist."
           motivoInativo={dados.whitelistLigada ? null : WHITELIST_DESLIGADA}
           adicionar={{
@@ -243,7 +246,7 @@ export function TelaJogadores({
           acoes={<span className="small subtle">esta semana</span>}
           itens={historico}
           nome={(h) => h.nome}
-          porPagina={JOGADORES_POR_PAGINA}
+          porPagina={POR_PAGINA_LISTA}
           vazio="Nenhuma sessão registrada ainda."
           busca="Pesquisar no histórico"
           linha={(h) => {
@@ -260,7 +263,7 @@ export function TelaJogadores({
                     <Button
                       tamanho="sm"
                       variante="ghost"
-                      className="kpi-success"
+                      className="kpi-warning"
                       onClick={() => aoRemover('banidos', h.nome)}
                     >
                       Unban
@@ -309,7 +312,7 @@ export function TelaJogadores({
           }
           itens={dados.listas.ops}
           nome={(j) => j.nome}
-          porPagina={JOGADORES_POR_PAGINA}
+          porPagina={POR_PAGINA_OPERADORES}
           vazio="Nenhum operador."
           linha={(j) => <NomeComAvatar nome={j.nome} />}
         />
@@ -321,6 +324,7 @@ export function TelaJogadores({
         descricao={texto?.descricao ?? ''}
         rotuloConfirmar={texto?.botao ?? ''}
         perigoso
+        positivo={confirmar?.tipo === 'promover'}
         aoConfirmar={concluir}
         aoFechar={() => setConfirmar(null)}
       />

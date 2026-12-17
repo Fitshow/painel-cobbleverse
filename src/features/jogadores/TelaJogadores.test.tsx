@@ -81,7 +81,7 @@ describe('tela Jogadores', () => {
     expect(within(cartao('Operadores')).queryByRole('textbox')).toBeNull()
     const botoes = within(permissoes('Intruso')).getAllByRole('button')
     expect(botoes.map((b) => b.textContent)).toEqual(['Unban'])
-    expect(botoes[0]).toHaveClass('kpi-success')
+    expect(botoes[0]).toHaveClass('kpi-warning')
     expect(within(permissoes('Visitante')).getByRole('button', { name: 'Promote' })).toHaveClass(
       'kpi-success',
     )
@@ -111,6 +111,8 @@ describe('tela Jogadores', () => {
     expect(aoAdicionar).not.toHaveBeenCalled()
     await usuario.click(within(permissoes('Visitante')).getByRole('button', { name: 'Promote' }))
     modal = screen.getByRole('dialog')
+    // Promover dá permissão: o botão do modal é verde.
+    expect(within(modal).getByRole('button', { name: 'Promover' })).toHaveClass('btn-success')
     await usuario.click(within(modal).getByRole('button', { name: 'Promover' }))
     expect(aoAdicionar).toHaveBeenCalledWith('ops', 'Visitante')
 
@@ -131,37 +133,37 @@ describe('tela Jogadores', () => {
     await usuario.click(
       within(paginas('Histórico')).getByRole('button', { name: 'Próxima página' }),
     )
-    expect(paginas('Histórico')).toHaveTextContent('6–10 de 12')
+    expect(paginas('Histórico')).toHaveTextContent('4–6 de 12')
     const busca = screen.getByRole('searchbox', { name: 'Pesquisar no histórico' })
     await usuario.type(busca, 'jogador1')
     // Jogador1, Jogador10, Jogador11 e Jogador12; sem diferença de maiúsculas.
-    expect(paginas('Histórico')).toHaveTextContent('1–4 de 4')
+    expect(paginas('Histórico')).toHaveTextContent('1–3 de 4')
     await usuario.clear(busca)
     await usuario.type(busca, 'ninguem')
     expect(screen.getByText('Nenhum jogador com esse nome.')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Páginas de Histórico' })).toBeNull()
   })
 
-  it('whitelist mostra 5 por página e troca com os botões e as setas', async () => {
+  it('whitelist mostra 3 por página e troca com os botões e as setas', async () => {
     const usuario = userEvent.setup()
     const whitelist = Array.from({ length: 12 }, (_, i) => ({ nome: `Jogador${i + 1}`, uuid: '' }))
     montar({ listas: { ...base.listas, whitelist } })
     const nav = paginas('Whitelist')
-    expect(nav).toHaveTextContent('1–5 de 12')
-    expect(within(lista('Whitelist')).getByText('Jogador5')).toBeInTheDocument()
-    expect(within(lista('Whitelist')).queryByText('Jogador6')).toBeNull()
+    expect(nav).toHaveTextContent('1–3 de 12')
+    expect(within(lista('Whitelist')).getByText('Jogador3')).toBeInTheDocument()
+    expect(within(lista('Whitelist')).queryByText('Jogador4')).toBeNull()
 
     await usuario.click(within(nav).getByRole('button', { name: 'Próxima página' }))
-    expect(within(lista('Whitelist')).getByText('Jogador6')).toBeInTheDocument()
+    expect(within(lista('Whitelist')).getByText('Jogador4')).toBeInTheDocument()
     await usuario.keyboard('{ArrowRight}')
-    expect(nav).toHaveTextContent('11–12 de 12')
+    expect(nav).toHaveTextContent('7–9 de 12')
     await usuario.keyboard('{ArrowRight}')
-    expect(nav).toHaveTextContent('11–12 de 12')
+    expect(nav).toHaveTextContent('10–12 de 12')
     await usuario.keyboard('{ArrowLeft}')
-    expect(nav).toHaveTextContent('6–10 de 12')
+    expect(nav).toHaveTextContent('7–9 de 12')
   })
 
-  it('a tabela online e os operadores paginam de 5 em 5', () => {
+  it('a tabela online pagina de 5 em 5; operadores, de 4 em 4', () => {
     const online = Array.from({ length: 7 }, (_, i) => ({
       ...jogadorOnline,
       nome: `Online${i + 1}`,
@@ -171,8 +173,8 @@ describe('tela Jogadores', () => {
     expect(paginas('Jogadores online')).toHaveTextContent('1–5 de 7')
     expect(screen.queryByText('Online6')).toBeNull()
     expect(cartao('Online agora')).toHaveTextContent('7 jogadores')
-    expect(paginas('Operadores')).toHaveTextContent('1–5 de 7')
-    expect(screen.queryByText('Op6')).toBeNull()
+    expect(paginas('Operadores')).toHaveTextContent('1–4 de 7')
+    expect(screen.queryByText('Op5')).toBeNull()
   })
 
   it('o exemplo traz 15 jogadores para ver as páginas', () => {
@@ -351,7 +353,7 @@ describe('tela Jogadores', () => {
     const usuario = userEvent.setup()
     renderizarPagina()
     await usuario.type(screen.getByLabelText('Nome para a whitelist'), 'Novo_1{Enter}')
-    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 16')
+    expect(paginas('Whitelist')).toHaveTextContent('1–3 de 16')
     await usuario.click(screen.getByRole('switch', { name: 'Whitelist' }))
     expect(screen.getByRole('switch', { name: 'Whitelist' })).toHaveAttribute(
       'aria-checked',
