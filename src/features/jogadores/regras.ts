@@ -77,3 +77,8 @@ export function avisoInventario(
     texto: `${comoEmpilha}: ${quantidade} itens ocupam ${previa.espacos} espaços e o inventário tem ${ESPACOS_INVENTARIO}. O excesso cai no chão e some em 5 minutos.`,
   }
 }
+
+/** Nome do Minecraft: de 3 a 16 letras sem acento, números ou _. */
+export function nomeValido(nome: string): boolean {
+  return /^[A-Za-z0-9_]{3,16}$/.test(nome)
+}

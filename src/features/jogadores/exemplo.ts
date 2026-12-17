@@ -28,8 +28,8 @@ export const dadosExemplo: DadosJogadores = {
   },
   whitelistLigada: true,
   historico: [
-    { nome: 'Fulano1', resumo: '14 h 20 min esta semana' },
-    { nome: 'Visitante', resumo: '11 h 05 min esta semana' },
-    { nome: 'Jacare_', resumo: '6 h 40 min esta semana' },
+    { nome: 'Fulano1', minutosSemana: 860 },
+    { nome: 'Visitante', minutosSemana: 665 },
+    { nome: 'Jacare_', minutosSemana: 400 },
   ],
 }

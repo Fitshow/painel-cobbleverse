@@ -2,55 +2,33 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  flex: 1 1 auto;
-  min-height: 0;
+  /* Cresce até a janela; se não couber, a área da tela rola. */
+  flex: 1 0 auto;
 }
 
-.jogadores-whitelist {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.jogadores-abas {
-  flex: 1 1 auto;
-}
-
-.jogadores-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  /* Do tamanho da lista; se não couber na janela, encolhe e rola por dentro. */
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-.jogadores-online > .tabela {
-  flex: 0 1 auto;
-}
-
-.jogadores-online > .tbl-paginas {
-  padding: var(--space-2) var(--space-3);
-}
-
+/* Online agora: a tabela encosta nas bordas do cartão, como nas outras telas. */
 .jogadores-online {
   --jogadores-nome: 12rem;
   --jogadores-sessao: auto;
   --jogadores-dimensao: auto;
   --jogadores-ping: auto;
   --jogadores-acoes: 24rem;
+  flex: none;
+  gap: 0;
   padding: 0;
 }
 
-.jogadores-nome {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.jogadores-online > .tabela {
+  flex: none;
 }
 
-.jogadores-acoes {
-  display: inline-flex;
-  gap: var(--space-1);
+.jogadores-online > .card-head {
+  padding: var(--space-3) var(--space-4);
+}
+
+.jogadores-online > .tbl-paginas {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 /* Janela estreita: os botões encolhem para a sessão e a dimensão aparecerem inteiras. */
@@ -68,27 +46,102 @@
   }
 }
 
+.jogadores-acoes {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* Whitelist, Histórico e a coluna com OPs e Banidos, na altura que sobra. */
+.jogadores-grade {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.jogadores-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.jogadores-coluna > .card {
+  flex: 1 1 0;
+}
+
+.jogadores-whitelist {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .jogadores-adicionar {
   display: flex;
   gap: var(--space-2);
-  max-width: 32.5rem;
 }
 
 .jogadores-adicionar > .input {
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.jogadores-vazio {
+  margin: 0;
 }
 
 .jogadores-linhas {
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
 }
 
-.jogadores-linha-fim {
+.jogadores-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+/* As páginas ficam no pé do cartão, alinhadas entre os cartões lado a lado. */
+.jogadores-cartao > .tbl-paginas {
+  margin-top: auto;
+}
+
+.jogadores-nome {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.jogadores-nome-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.jogadores-nome-texto > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Histórico: nome e tempo em cima, barra do tempo da semana embaixo. */
+.jogadores-tempo {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.jogadores-tempo-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .jogadores-modal {

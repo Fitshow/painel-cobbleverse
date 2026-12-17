@@ -1,52 +1,32 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import type { Jogador } from '@/shared/api'
 import {
-  AcoesDaTela,
+  Badge,
   Button,
-  contarPaginas,
   Card,
   ConfirmModal,
   DataTable,
   EmptyState,
-  Input,
   PlayerAvatar,
-  Paginacao,
+  ProgressBar,
   Switch,
-  Tabs,
   type Coluna,
 } from '@/shared/ui'
 
-import type { AbaJogadores, AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
+import { CartaoLista } from './CartaoLista'
+import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
 import './jogadores.css'
 
-/** Jogadores por página, no online e nas listas. */
-const JOGADORES_POR_PAGINA = 10
-const ROTULO_LISTA = {
-  whitelist: 'Whitelist',
-  ops: 'OPs',
-  banidos: 'Banidos',
-  historico: 'Histórico',
-} as const
+/** Jogadores por página no online, na whitelist e no histórico. */
+const JOGADORES_POR_PAGINA = 5
+/** OPs e banidos dividem uma coluna; cada cartão mostra menos linhas. */
+const POR_PAGINA_PEQUENA = 3
 
-const NOME_VALIDO = /^[A-Za-z0-9_]{3,16}$/
-
-function sessao(min: number): string {
+function tempo(min: number): string {
   const h = Math.floor(min / 60)
-  return h > 0 ? `${h} h ${min % 60} min` : `${min} min`
-}
-
-const VAZIO: Record<Exclude<AbaJogadores, 'online'>, string> = {
-  whitelist: 'Ninguém na whitelist.',
-  ops: 'Nenhum OP. O servidor roda sem administradores no jogo; use o console do painel.',
-  banidos: 'Nenhum jogador banido.',
-  historico: 'Nenhuma sessão registrada ainda.',
-}
-
-const ROTULO_REMOVER: Record<ListaEditavel, string> = {
-  whitelist: 'Remover',
-  ops: 'Tirar OP',
-  banidos: 'Desbanir',
+  const m = min % 60
+  return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
 }
 
 export interface TelaJogadoresProps {
@@ -57,7 +37,19 @@ export interface TelaJogadoresProps {
   aoRemover: (lista: ListaEditavel, jogador: string) => void
 }
 
-/** Tela Jogadores: abas Online, Whitelist, OPs, Banidos e Histórico. */
+function NomeComAvatar({ nome, detalhe }: { nome: string; detalhe?: string | null }) {
+  return (
+    <span className="jogadores-nome">
+      <PlayerAvatar nome={nome} tamanho={28} />
+      <span className="jogadores-nome-texto">
+        <span className="body-strong">{nome}</span>
+        {detalhe && <span className="caption subtle">{detalhe}</span>}
+      </span>
+    </span>
+  )
+}
+
+/** Tela Jogadores: online no alto; whitelist, histórico, OPs e banidos lado a lado. */
 export function TelaJogadores({
   dados,
   aoAbrirAcao,
@@ -65,20 +57,10 @@ export function TelaJogadores({
   aoAdicionar,
   aoRemover,
 }: TelaJogadoresProps) {
-  const [aba, setAba] = useState<AbaJogadores>('online')
-  const [pagina, setPagina] = useState(0)
-  const [novo, setNovo] = useState('')
-  const [erro, setErro] = useState('')
   const [remover, setRemover] = useState<{ lista: ListaEditavel; jogador: string } | null>(null)
-  const idNovo = useId()
-
-  const abas = [
-    { id: 'online', rotulo: `Online (${dados.online.length})` },
-    { id: 'whitelist', rotulo: 'Whitelist' },
-    { id: 'ops', rotulo: 'OPs' },
-    { id: 'banidos', rotulo: 'Banidos' },
-    { id: 'historico', rotulo: 'Histórico' },
-  ]
+  const [formAberto, setFormAberto] = useState({ ops: false, banidos: false })
+  const maisTempo = Math.max(1, ...dados.historico.map((h) => h.minutosSemana))
+  const online = dados.online.length
 
   const colunas: readonly Coluna<Jogador>[] = [
     {
@@ -86,19 +68,14 @@ export function TelaJogadores({
       titulo: 'Jogador',
       largura: 'var(--jogadores-nome)',
       valor: (j) => j.nome,
-      celula: (j) => (
-        <span className="jogadores-nome">
-          <PlayerAvatar nome={j.nome} tamanho={28} />
-          <span className="body-strong">{j.nome}</span>
-        </span>
-      ),
+      celula: (j) => <NomeComAvatar nome={j.nome} />,
     },
     {
       id: 'sessao',
       titulo: 'Sessão',
       largura: 'var(--jogadores-sessao)',
       valor: (j) => j.sessaoMin,
-      celula: (j) => <span className="muted">{sessao(j.sessaoMin)}</span>,
+      celula: (j) => <span className="muted">{tempo(j.sessaoMin)}</span>,
     },
     {
       id: 'dimensao',
@@ -149,140 +126,183 @@ export function TelaJogadores({
     },
   ]
 
-  function adicionar(e: FormEvent, lista: ListaEditavel) {
-    e.preventDefault()
-    const nome = novo.trim()
-    if (!NOME_VALIDO.test(nome)) {
-      setErro('Use o nome do Minecraft: de 3 a 16 letras sem acento, números ou _.')
-      return
-    }
-    setErro('')
-    setNovo('')
-    if (lista === 'banidos') aoAbrirAcao('ban', nome)
-    else aoAdicionar(lista, nome)
+  /** Contagem e o botão que mostra o campo de nome, nos cartões OPs e Banidos. */
+  function acoesPequenas(lista: 'ops' | 'banidos', total: number, rotulo: string) {
+    const aberto = formAberto[lista]
+    return (
+      <>
+        <Badge tom="neutral" semPonto>
+          {total}
+        </Badge>
+        <Button
+          tamanho="sm"
+          variante="ghost"
+          aria-expanded={aberto}
+          onClick={() => setFormAberto((f) => ({ ...f, [lista]: !f[lista] }))}
+        >
+          {aberto ? 'Fechar' : rotulo}
+        </Button>
+      </>
+    )
   }
 
-  function lista() {
-    if (aba === 'online') return null
-    const linhas =
-      aba === 'historico'
-        ? dados.historico.map((h) => ({ nome: h.nome, info: h.resumo }))
-        : aba === 'banidos'
-          ? dados.listas.banidos.map((b) => ({ nome: b.nome, info: b.motivo ?? '' }))
-          : dados.listas[aba].map((j) => ({ nome: j.nome, info: '' }))
-    const editavel: ListaEditavel | null = aba === 'historico' ? null : aba
-    const atual = Math.min(pagina, contarPaginas(linhas.length, JOGADORES_POR_PAGINA) - 1)
-    const visiveis = linhas.slice(atual * JOGADORES_POR_PAGINA, (atual + 1) * JOGADORES_POR_PAGINA)
+  function botaoRemover(lista: ListaEditavel, nome: string) {
+    if (lista === 'banidos') {
+      return (
+        <Button tamanho="sm" variante="ghost" onClick={() => aoRemover('banidos', nome)}>
+          Desbanir
+        </Button>
+      )
+    }
     return (
-      <Card className="jogadores-lista">
-        {editavel && (
-          <form className="jogadores-adicionar" onSubmit={(e) => adicionar(e, editavel)}>
-            <label htmlFor={idNovo} className="visually-hidden">
-              Nome do jogador
-            </label>
-            <Input
-              id={idNovo}
-              placeholder="Nome do jogador no Minecraft"
-              value={novo}
-              maxLength={16}
-              aria-invalid={Boolean(erro) || undefined}
-              onChange={(e) => setNovo(e.target.value)}
-            />
-            <Button variante="primary" type="submit">
-              {editavel === 'banidos' ? 'Banir' : 'Adicionar'}
-            </Button>
-          </form>
-        )}
-        {erro && editavel && (
-          <p className="field-erro" role="alert">
-            {erro}
-          </p>
-        )}
-        {linhas.length === 0 ? (
-          <EmptyState titulo={VAZIO[aba]} />
-        ) : (
-          <ul className="jogadores-linhas">
-            {visiveis.map((l) => (
-              <li className="kv" key={l.nome}>
-                <span className="body-strong">{l.nome}</span>
-                <span className="jogadores-linha-fim">
-                  {l.info && <span className="caption subtle">{l.info}</span>}
-                  {editavel ? (
-                    <Button
-                      tamanho="sm"
-                      variante="ghost"
-                      className={editavel === 'banidos' ? undefined : 'kpi-danger'}
-                      onClick={() =>
-                        editavel === 'banidos'
-                          ? aoRemover('banidos', l.nome)
-                          : setRemover({ lista: editavel, jogador: l.nome })
-                      }
-                    >
-                      {ROTULO_REMOVER[editavel]}
-                    </Button>
-                  ) : (
-                    <Button
-                      tamanho="sm"
-                      variante="ghost"
-                      motivoDesabilitado="As sessões chegam com o histórico de sessões."
-                    >
-                      Ver sessões
-                    </Button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {linhas.length > 0 && (
-          <Paginacao
-            pagina={atual}
-            porPagina={JOGADORES_POR_PAGINA}
-            total={linhas.length}
-            rotulo={ROTULO_LISTA[aba]}
-            aoMudar={setPagina}
-          />
-        )}
-      </Card>
+      <Button
+        tamanho="sm"
+        variante="ghost"
+        className="kpi-danger"
+        onClick={() => setRemover({ lista, jogador: nome })}
+      >
+        {lista === 'ops' ? 'Tirar OP' : 'Remover'}
+      </Button>
     )
   }
 
   return (
     <div className="jogadores">
-      <AcoesDaTela>
-        <span className="jogadores-whitelist">
-          <span className="small muted" aria-hidden="true">
-            Whitelist
-          </span>
-          <Switch ligado={dados.whitelistLigada} aoMudar={aoAlternarWhitelist} rotulo="Whitelist" />
-        </span>
-      </AcoesDaTela>
-      <Tabs
-        abas={abas}
-        ativa={aba}
-        aoMudar={(id) => {
-          setAba(id as AbaJogadores)
-          setPagina(0)
-          setErro('')
-        }}
-        rotulo="Seções de jogadores"
-        className="jogadores-abas"
+      <Card
+        titulo="Online agora"
+        acoes={
+          <Badge tom={online > 0 ? 'success' : 'neutral'}>
+            {online} {online === 1 ? 'jogador' : 'jogadores'}
+          </Badge>
+        }
+        className="jogadores-online"
       >
-        {aba === 'online' ? (
-          <Card className="jogadores-lista jogadores-online">
-            <DataTable
-              rotulo="Jogadores online"
-              colunas={colunas}
-              linhas={dados.online}
-              chave={(j) => j.nome}
-              porPagina={JOGADORES_POR_PAGINA}
-              vazio={<EmptyState titulo="Ninguém online agora." />}
-            />
-          </Card>
-        ) : (
-          lista()
-        )}
-      </Tabs>
+        <DataTable
+          rotulo="Jogadores online"
+          colunas={colunas}
+          linhas={dados.online}
+          chave={(j) => j.nome}
+          porPagina={JOGADORES_POR_PAGINA}
+          vazio={<EmptyState titulo="Ninguém online agora." />}
+        />
+      </Card>
+
+      <div className="jogadores-grade">
+        <CartaoLista
+          titulo="Whitelist"
+          acoes={
+            <span className="jogadores-whitelist">
+              <span className="small muted" aria-hidden="true">
+                {dados.whitelistLigada ? 'Ligada' : 'Desligada'}
+              </span>
+              <Switch
+                ligado={dados.whitelistLigada}
+                aoMudar={aoAlternarWhitelist}
+                rotulo="Whitelist"
+              />
+            </span>
+          }
+          itens={dados.listas.whitelist}
+          chave={(j) => j.nome}
+          porPagina={JOGADORES_POR_PAGINA}
+          vazio="Ninguém na whitelist."
+          adicionar={{
+            rotuloCampo: 'Nome para a whitelist',
+            rotuloBotao: 'Adicionar',
+            aoEnviar: (nome) => aoAdicionar('whitelist', nome),
+          }}
+          linha={(j) => (
+            <>
+              <NomeComAvatar nome={j.nome} />
+              {botaoRemover('whitelist', j.nome)}
+            </>
+          )}
+        />
+
+        <CartaoLista
+          titulo="Histórico"
+          acoes={<span className="small subtle">esta semana</span>}
+          itens={dados.historico}
+          chave={(h) => h.nome}
+          porPagina={JOGADORES_POR_PAGINA}
+          vazio="Nenhuma sessão registrada ainda."
+          className="jogadores-historico"
+          linha={(h) => (
+            <>
+              <PlayerAvatar nome={h.nome} tamanho={28} />
+              <span className="jogadores-tempo">
+                <span className="jogadores-tempo-topo">
+                  <span className="body-strong">{h.nome}</span>
+                  <span className="small muted">{tempo(h.minutosSemana)}</span>
+                </span>
+                <ProgressBar
+                  valor={h.minutosSemana}
+                  max={maisTempo}
+                  rotulo={`Tempo de ${h.nome} esta semana`}
+                  textoValor={tempo(h.minutosSemana)}
+                />
+              </span>
+              <Button
+                tamanho="sm"
+                variante="ghost"
+                motivoDesabilitado="As sessões chegam com o histórico de sessões."
+              >
+                Sessões
+              </Button>
+            </>
+          )}
+        />
+
+        <div className="jogadores-coluna">
+          <CartaoLista
+            titulo="OPs"
+            acoes={acoesPequenas('ops', dados.listas.ops.length, 'Adicionar')}
+            itens={dados.listas.ops}
+            chave={(j) => j.nome}
+            porPagina={POR_PAGINA_PEQUENA}
+            vazio="Nenhum OP. O servidor roda sem administradores no jogo; use o console do painel."
+            adicionar={
+              formAberto.ops
+                ? {
+                    rotuloCampo: 'Nome para OP',
+                    rotuloBotao: 'Adicionar',
+                    aoEnviar: (nome) => aoAdicionar('ops', nome),
+                  }
+                : undefined
+            }
+            linha={(j) => (
+              <>
+                <NomeComAvatar nome={j.nome} />
+                {botaoRemover('ops', j.nome)}
+              </>
+            )}
+          />
+          <CartaoLista
+            titulo="Banidos"
+            acoes={acoesPequenas('banidos', dados.listas.banidos.length, 'Banir')}
+            itens={dados.listas.banidos}
+            chave={(b) => b.nome}
+            porPagina={POR_PAGINA_PEQUENA}
+            vazio="Nenhum jogador banido."
+            adicionar={
+              formAberto.banidos
+                ? {
+                    rotuloCampo: 'Nome para banir',
+                    rotuloBotao: 'Banir',
+                    aoEnviar: (nome) => aoAbrirAcao('ban', nome),
+                  }
+                : undefined
+            }
+            linha={(b) => (
+              <>
+                <NomeComAvatar nome={b.nome} detalhe={b.motivo} />
+                {botaoRemover('banidos', b.nome)}
+              </>
+            )}
+          />
+        </div>
+      </div>
+
       <ConfirmModal
         aberto={remover !== null}
         titulo={
