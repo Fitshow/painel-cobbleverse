@@ -18,15 +18,15 @@ Revisar a cada fase e na revisão de segurança da v1.0 (#77).
 
 ## Entradas (por onde chegam dados)
 
-| Entrada                                                   | Quem controla                                             | Confiança                                                            |
-| --------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| Telas do painel (campos, cliques)                         | Quem está no PC                                           | Média: erro humano e ataques que chegam pela própria interface (XSS) |
-| Comandos Tauri (`invoke`)                                 | O front                                                   | Nenhuma: o Rust valida tudo de novo (RNF-09)                         |
-| Log do servidor (`latest.log`, saída do processo)         | Mods e **qualquer jogador** (chat, nomes, placas, livros) | Nenhuma                                                              |
-| Respostas do RCON                                         | Servidor e mods                                           | Nenhuma                                                              |
-| Arquivos de mods (`.jar`) e de backups (`.zip`)           | Quem baixou ou arrastou o arquivo                         | Nenhuma                                                              |
-| `server.properties` e configs                             | Usuário, mods, outros programas                           | Baixa: podem ter sido editados à mão                                 |
-| Respostas de rede (mc-heads.net, teste de porta, Discord) | Terceiros                                                 | Nenhuma                                                              |
+| Entrada                                                                  | Quem controla                                             | Confiança                                                            |
+| ------------------------------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| Telas do painel (campos, cliques)                                        | Quem está no PC                                           | Média: erro humano e ataques que chegam pela própria interface (XSS) |
+| Comandos Tauri (`invoke`)                                                | O front                                                   | Nenhuma: o Rust valida tudo de novo (RNF-09)                         |
+| Log do servidor (`latest.log`, saída do processo)                        | Mods e **qualquer jogador** (chat, nomes, placas, livros) | Nenhuma                                                              |
+| Respostas do RCON                                                        | Servidor e mods                                           | Nenhuma                                                              |
+| Arquivos de mods (`.jar`) e de backups (`.zip`)                          | Quem baixou ou arrastou o arquivo                         | Nenhuma                                                              |
+| `server.properties` e configs                                            | Usuário, mods, outros programas                           | Baixa: podem ter sido editados à mão                                 |
+| Respostas de rede (mc-heads.net, teste de porta, Discord, API da Mojang) | Terceiros                                                 | Nenhuma                                                              |
 
 ## Atacantes plausíveis
 

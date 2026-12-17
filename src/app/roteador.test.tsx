@@ -74,9 +74,12 @@ describe('rotas', () => {
     expect(await screen.findByRole('heading', { name: 'Game rules' }, ESPERA)).toBeInTheDocument()
   })
 
-  it('mostra o aviso de tela em construção nas telas vazias', async () => {
+  it('a tela Rede e Acesso mostra os endereços e o teste das portas', async () => {
     abrir('/rede')
-    expect(await screen.findByRole('region', { name: 'Em construção' }, ESPERA)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Testar portas' }, ESPERA),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Em construção' })).toBeNull()
   })
 
   it.each(['/nao-existe', '/console/extra', '/CONSOLE', '/../../etc/passwd'])(

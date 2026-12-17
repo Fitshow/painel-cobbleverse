@@ -1,0 +1,108 @@
+/* IP do Radmin, IP local e BlueMap: três colunas iguais, Copiar alinhado no rodapé. */
+.rede-enderecos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rede-endereco {
+  gap: var(--space-2);
+}
+
+.rede-valor,
+.rede-mascara {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* Um pouco menor que um título, para o endereço do BlueMap caber numa linha. */
+.rede .rede-valor {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.rede-rodape {
+  margin-top: auto;
+}
+
+/* Testar portas e Mensagem pronta lado a lado, da mesma altura. */
+.rede-meio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.rede-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rede-porta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  border-top: 1px solid var(--border);
+}
+
+.rede-texto {
+  margin: 0;
+}
+
+.rede-texto-pronto {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--console-bg);
+  color: var(--console-text);
+  font-family: var(--font-mono);
+  font-size: var(--console-size);
+  line-height: var(--console-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rede-discord-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rede-webhook {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rede-webhook > .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rede-avisos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.rede-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rede-testar {
+  margin-left: auto;
+}
+
+/* Janela estreita: os endereços e o meio ficam um embaixo do outro. */
+@media (max-width: 62rem) {
+  .rede-enderecos,
+  .rede-meio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

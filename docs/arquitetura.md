@@ -226,6 +226,8 @@ As game rules ficam no datapack `Servidor-Regras.zip`, na mesma pasta de datapac
 
 `acesso_amigos` (V) reaproveita os IPs de `servidor::rede` (Radmin e rede local), testa por TCP (tempo limite de 2 s) só as portas fixas 25565 e 8100 e só no IP da Radmin do próprio PC (um IP fora da faixa 26.x não é testado; nenhum IP ou porta vem do front) e monta a mensagem para colar no grupo: endereço da Radmin com a porta do jogo, endereço do mapa, versão do COBBLEVERSE (`servidor::resumo::versoes`) e os mods ligados que os jogadores também precisam ter (`clienteTambem` da listagem de mods). Sem a Radmin ligada, a mensagem pede para ligá-la e não mostra o IP da rede local.
 
+A tela Rede e Acesso (`features/rede`) mostra os três endereços com Copiar, o resultado do teste das portas com o horário (Testar agora chama `acesso_amigos` de novo) e a mensagem pronta. O bloco do Discord salva o webhook por `definir_webhook_discord`: o campo é de senha, é limpo assim que salva, e depois disso a tela só mostra que há um webhook salvo, com o endereço escondido, porque o backend nunca devolve a URL. Os avisos (ligou, desligou, travou), o Testar e o Remover (com confirmação) usam os outros comandos do Discord.
+
 ## Padrão de um comando Tauri
 
 1. **Recebe** tipos simples (`String`, números, structs com `serde`).

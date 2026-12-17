@@ -1,5 +1,6 @@
-import { EmConstrucao } from '@/shared/ui/EmConstrucao'
+import { TelaRede } from './TelaRede'
+import { useRede } from './useRede'
 
 export function Pagina() {
-  return <EmConstrucao />
+  return <TelaRede dados={useRede()} />
 }
