@@ -2,8 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* Cresce até a janela; se não couber, a área da tela rola. */
-  flex: 1 0 auto;
+  /* Ocupa a altura da janela; as listas mostram quantas linhas couberem nela. */
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 /* Online agora: a tabela encosta nas bordas do cartão, como nas outras telas. */
@@ -46,6 +47,12 @@
   .jogadores-acoes > .btn {
     min-width: 0;
   }
+
+  /* O histórico ganha espaço para o nome. */
+  .jogadores .jogadores-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.75fr);
+    gap: var(--space-2);
+  }
 }
 
 .jogadores-acoes {
@@ -55,8 +62,11 @@
 
 /* Os quatro cartões das listas, na altura que sobra. */
 .jogadores-grade {
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  /* Janela muito baixa: os cartões não somem; a tela rola. */
+  min-height: 15rem;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   /* Whitelist, Blacklist, Histórico e Operadores; o histórico tem três botões e é o mais largo. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 0.85fr);
   gap: var(--space-3);
@@ -80,6 +90,13 @@
 
 .jogadores-vazio {
   margin: 0;
+}
+
+/* O espaço da lista: a altura que sobra no cartão, medida para saber quantas linhas cabem. */
+.jogadores-area {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .jogadores-linhas {
@@ -111,19 +128,23 @@
   white-space: nowrap;
 }
 
-/* Cartão estreito: só os botões das páginas, mais justos, numa linha. */
-@container (max-width: 17rem) {
+/*
+ * Botões das páginas mais justos nos cartões; quantos números aparecem depende da largura
+ * (useMedidaLista), para nunca saírem do cartão.
+ */
+.jogadores-cartao .tbl-pagina {
+  min-width: var(--control-height-sm-compact);
+  padding: 0 var(--space-1);
+}
+
+/* Cartão estreito: só os botões das páginas, centralizados. */
+@container (max-width: 26rem) {
   .jogadores-cartao .tbl-paginas > .caption {
     display: none;
   }
 
   .jogadores-cartao .tbl-paginas {
     justify-content: center;
-  }
-
-  .jogadores-cartao .tbl-pagina {
-    min-width: var(--control-height-sm-compact);
-    padding: 0 var(--space-1);
   }
 }
 
@@ -140,7 +161,9 @@
   min-width: 0;
 }
 
+/* Nome e detalhe (motivo, tempo) cabem na altura de uma linha compacta. */
 .jogadores-nome-texto > span {
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -155,8 +178,14 @@
   flex: none;
 }
 
+/* Botões das listas justos, para sobrar espaço para o nome. */
 .jogadores-linha .btn {
   min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.jogadores-linha .jogadores-acoes {
+  gap: 0;
 }
 
 /* Ação que não vale para o jogador (ex.: Promote em quem já é operador): cinza escuro. */
@@ -196,8 +225,11 @@
   white-space: normal;
 }
 
-/* Janela baixa: linhas e campos compactos, para tudo caber sem rolar. */
-@media (max-height: 50rem) {
+/*
+ * Janela até 896 px de altura (1536x816 maximizada com zoom de 125%, 1440x868...): linhas e
+ * campos compactos, para as listas mostrarem mais nomes sem rolar.
+ */
+@media (max-height: 56rem) {
   .jogadores {
     --row-height: var(--row-height-compact);
     --control-height: var(--control-height-compact);

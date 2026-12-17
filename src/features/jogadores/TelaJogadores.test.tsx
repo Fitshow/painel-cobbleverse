@@ -57,27 +57,34 @@ function renderizarPagina() {
   )
 }
 
-/** `matchMedia` que responde `alta` e guarda quem pediu aviso de mudança. */
-function simularJanela(alta: () => boolean, avisos: (() => void)[] = []) {
-  return vi.spyOn(window, 'matchMedia').mockImplementation(
-    () =>
-      ({
-        get matches() {
-          return alta()
-        },
-        addEventListener: (_: string, avisar: () => void) => avisos.push(avisar),
-        removeEventListener: vi.fn(),
-      }) as unknown as MediaQueryList,
-  )
+/**
+ * Simula o navegador medindo os cartões: área de `altura` x `largura` e linhas de 36 px. Devolve
+ * como avisar que a janela mudou.
+ */
+function simularMedida(medida: { altura: number; largura: number }) {
+  const avisos: (() => void)[] = []
+  class Observador {
+    private avisar: () => void
+    constructor(avisar: () => void) {
+      this.avisar = avisar
+    }
+    observe() {
+      avisos.push(this.avisar)
+      this.avisar()
+    }
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', Observador)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => medida.altura)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => medida.largura)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ height: 36 } as DOMRect)
+  return () => act(() => avisos.forEach((avisar) => avisar()))
 }
 
 describe('tela Jogadores', () => {
-  // Por padrão, janela alta (1440x868 ou maior): as listas mostram 5 e 6.
-  beforeEach(() => {
-    simularJanela(() => true)
-  })
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('mostra online, whitelist, blacklist, histórico e operadores na mesma tela', () => {
@@ -92,10 +99,9 @@ describe('tela Jogadores', () => {
     expect(nomes[0]).toMatch(/^Fulano114 h 20 min/)
     expect(nomes[1]).toMatch(/^Visitante11 h 05 min/)
     expect(cartao('Operadores')).toHaveTextContent('1')
-    // Banido fica só na blacklist, que está sempre ativa.
+    // Banido fica só na blacklist, que não tem interruptor: vale sempre.
     expect(nomes).toHaveLength(2)
     expect(within(lista('Blacklist')).getByText('griefing')).toBeInTheDocument()
-    expect(cartao('Blacklist')).toHaveTextContent('Sempre ativa')
     expect(within(cartao('Blacklist')).queryByRole('switch')).toBeNull()
   })
 
@@ -201,23 +207,42 @@ describe('tela Jogadores', () => {
     expect(screen.queryByText('Op7')).toBeNull()
   })
 
-  it('em janela baixa, whitelist e histórico mostram 3; blacklist e operadores, 4', () => {
-    const avisos: (() => void)[] = []
-    let alta = false
-    simularJanela(() => alta, avisos)
-    const whitelist = Array.from({ length: 12 }, (_, i) => ({
+  it('cada cartão mostra as linhas que cabem na altura, até 5 (operadores, 6)', () => {
+    // Janela baixa e cartões estreitos: 120 px dão 3 linhas de 36 px; só 3 números de página.
+    const medida = { altura: 120, largura: 200 }
+    const avisar = simularMedida(medida)
+    const whitelist = Array.from({ length: 30 }, (_, i) => ({
       nome: `Jogador${i + 1}`,
       uuid: '',
     }))
-    const ops = Array.from({ length: 12 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
+    const ops = Array.from({ length: 30 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
     montar({ listas: { ...base.listas, whitelist, ops } })
-    expect(paginas('Whitelist')).toHaveTextContent('1–3 de 12')
-    expect(paginas('Operadores')).toHaveTextContent('1–4 de 12')
-    // A janela cresce: as listas aumentam sem recarregar.
-    alta = true
-    act(() => avisos.forEach((avisar) => avisar()))
-    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 12')
-    expect(paginas('Operadores')).toHaveTextContent('1–6 de 12')
+    expect(paginas('Whitelist')).toHaveTextContent('1–3 de 30')
+    expect(
+      within(paginas('Whitelist')).getAllByRole('button', { name: /^Página \d/ }),
+    ).toHaveLength(3)
+    // A janela cresce: as listas aumentam sem recarregar, até o máximo de cada uma.
+    medida.altura = 400
+    medida.largura = 300
+    avisar()
+    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 30')
+    expect(paginas('Operadores')).toHaveTextContent('1–6 de 30')
+    expect(
+      within(paginas('Whitelist')).getByRole('button', { name: 'Página 6' }),
+    ).toBeInTheDocument()
+  })
+
+  it('a blacklist tem pesquisa como a whitelist', async () => {
+    const usuario = userEvent.setup()
+    const banidos = ['Intruso', 'Pirata_1', 'Pirata_2'].map((nome) => ({
+      nome,
+      motivo: null,
+      desde: null,
+    }))
+    montar({ listas: { ...base.listas, banidos } })
+    expect(cartao('Blacklist')).not.toHaveTextContent('Sempre ativa')
+    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar na blacklist' }), 'pirata')
+    expect(within(lista('Blacklist')).getAllByRole('listitem')).toHaveLength(2)
   })
 
   it('o exemplo traz 15 jogadores para ver as páginas', () => {
@@ -302,19 +327,28 @@ describe('tela Jogadores', () => {
     await usuario.click(screen.getByRole('button', { name: 'Banir Visitante' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(lista('Blacklist')).getByText('grief')).toBeInTheDocument()
-    // Banido sai do histórico; o Unban da blacklist traz de volta.
-    await usuario.type(screen.getByRole('searchbox'), 'Visitante')
+    // Banido sai do histórico e da whitelist; o Unban da blacklist traz de volta aos dois.
+    expect(paginas('Whitelist')).toHaveTextContent('de 14')
+    await usuario.type(
+      screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
+      'Visitante',
+    )
     expect(screen.getByText('Nenhum jogador com esse nome.')).toBeInTheDocument()
     const linha = within(lista('Blacklist')).getByText('Visitante').closest('li')!
     await usuario.click(within(linha).getByRole('button', { name: 'Unban' }))
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unban' }))
     expect(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' })).toBeEnabled()
+    expect(paginas('Whitelist')).toHaveTextContent('de 15')
   })
 
   it('na página, banir um operador tira o operador', async () => {
     const usuario = userEvent.setup()
     renderizarPagina()
     expect(cartao('Operadores')).toHaveTextContent('4')
-    await usuario.type(screen.getByRole('searchbox'), 'Raio_Azul')
+    await usuario.type(
+      screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
+      'Raio_Azul',
+    )
     await usuario.click(within(permissoes('Raio_Azul')).getByRole('button', { name: 'Ban' }))
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
     await usuario.click(screen.getByRole('button', { name: 'Banir Raio_Azul' }))
@@ -326,7 +360,7 @@ describe('tela Jogadores', () => {
   it('na página, Promote e Demote mudam os operadores na memória', async () => {
     const usuario = userEvent.setup()
     renderizarPagina()
-    await usuario.type(screen.getByRole('searchbox'), 'Fulano1')
+    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }), 'Fulano1')
     await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Promote' }))
     await usuario.click(screen.getByRole('button', { name: 'Promover' }))
     expect(cartao('Operadores')).toHaveTextContent('5')
@@ -374,7 +408,7 @@ describe('tela Jogadores', () => {
     expect(nomeValido('x'.repeat(17))).toBe(false)
   })
 
-  it('remover da whitelist pede confirmação; Unban não', async () => {
+  it('remover da whitelist e Unban pedem confirmação', async () => {
     const usuario = userEvent.setup()
     const { aoRemover } = montar({
       listas: { ...base.listas, whitelist: [{ nome: 'Fulano1', uuid: '' }] },
@@ -390,6 +424,13 @@ describe('tela Jogadores', () => {
     await usuario.click(within(modal).getByRole('button', { name: 'Remover' }))
     expect(aoRemover).toHaveBeenCalledWith('whitelist', 'Fulano1')
     await usuario.click(screen.getByRole('button', { name: 'Unban' }))
+    expect(aoRemover).not.toHaveBeenCalledWith('banidos', 'Intruso')
+    modal = screen.getByRole('dialog')
+    expect(modal).toHaveTextContent('Desbanir Intruso?')
+    // Laranja, como o botão Unban.
+    const confirmar = within(modal).getByRole('button', { name: 'Unban' })
+    expect(confirmar).toHaveClass('btn-warning')
+    await usuario.click(confirmar)
     expect(aoRemover).toHaveBeenCalledWith('banidos', 'Intruso')
   })
 

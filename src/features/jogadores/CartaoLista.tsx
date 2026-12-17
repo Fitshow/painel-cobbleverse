@@ -1,8 +1,9 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { Button, Card, contarPaginas, Input, Paginacao } from '@/shared/ui'
 
 import { nomeValido } from './regras'
+import { useMedidaLista } from './useMedidaLista'
 
 export interface CartaoListaProps<T> {
   titulo: string
@@ -11,6 +12,7 @@ export interface CartaoListaProps<T> {
   itens: readonly T[]
   /** Nome do jogador de cada item: chave da linha e texto da busca. */
   nome: (item: T) => string
+  /** Máximo de linhas por página; o cartão mostra menos se a janela for baixa. */
   porPagina: number
   vazio: string
   /** Conteúdo de cada linha. */
@@ -43,10 +45,12 @@ export function CartaoLista<T>({
   const [termo, setTermo] = useState('')
   const [erro, setErro] = useState('')
   const idCampo = useId()
+  const area = useRef<HTMLDivElement>(null)
   const procura = termo.trim().toLowerCase()
   const filtrados = procura ? itens.filter((i) => nome(i).toLowerCase().includes(procura)) : itens
-  const atual = Math.min(pagina, contarPaginas(filtrados.length, porPagina) - 1)
-  const visiveis = filtrados.slice(atual * porPagina, (atual + 1) * porPagina)
+  const { linhas, vagas } = useMedidaLista(area, porPagina, filtrados.length > 0)
+  const atual = Math.min(pagina, contarPaginas(filtrados.length, linhas) - 1)
+  const visiveis = filtrados.slice(atual * linhas, (atual + 1) * linhas)
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -106,26 +110,29 @@ export function CartaoLista<T>({
           {erro}
         </p>
       )}
-      {filtrados.length === 0 ? (
-        <p className="jogadores-vazio muted">
-          {itens.length === 0 ? vazio : 'Nenhum jogador com esse nome.'}
-        </p>
-      ) : (
-        <ul className="jogadores-linhas" aria-label={titulo}>
-          {visiveis.map((item) => (
-            <li className="jogadores-linha" key={nome(item)}>
-              {linha(item)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="jogadores-area" ref={area}>
+        {filtrados.length === 0 ? (
+          <p className="jogadores-vazio muted">
+            {itens.length === 0 ? vazio : 'Nenhum jogador com esse nome.'}
+          </p>
+        ) : (
+          <ul className="jogadores-linhas" aria-label={titulo}>
+            {visiveis.map((item) => (
+              <li className="jogadores-linha" key={nome(item)}>
+                {linha(item)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {filtrados.length > 0 && (
         <Paginacao
           pagina={atual}
-          porPagina={porPagina}
+          porPagina={linhas}
           total={filtrados.length}
           rotulo={titulo}
           aoMudar={setPagina}
+          vagas={vagas}
         />
       )}
     </Card>

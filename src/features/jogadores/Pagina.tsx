@@ -45,10 +45,11 @@ export function Pagina() {
       if (acao === 'kick' || d.listas.banidos.some((b) => b.nome === jogador)) {
         return { ...d, online }
       }
-      // Banido perde os privilégios: deixa de ser operador.
+      // Banido perde os privilégios: deixa de ser operador e sai da whitelist.
       const banidos = [...d.listas.banidos, { nome: jogador, motivo, desde: null }]
       const ops = d.listas.ops.filter((j) => j.nome !== jogador)
-      return { ...d, online, listas: { ...d.listas, banidos, ops } }
+      const whitelist = d.listas.whitelist.filter((j) => j.nome !== jogador)
+      return { ...d, online, listas: { ...d.listas, banidos, ops, whitelist } }
     })
   }
 
@@ -61,7 +62,13 @@ export function Pagina() {
         aoAdicionar={(lista, nome) =>
           mudarLista(lista, (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
         }
-        aoRemover={(lista, nome) => mudarLista(lista, (nomes) => nomes.filter((n) => n !== nome))}
+        aoRemover={(lista, nome) => {
+          mudarLista(lista, (nomes) => nomes.filter((n) => n !== nome))
+          // Desbanido volta para a whitelist.
+          if (lista === 'banidos') {
+            mudarLista('whitelist', (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
+          }
+        }}
       />
       <ModalAcaoJogador
         aberto={aberto}

@@ -15,19 +15,15 @@ import {
 
 import { CartaoLista } from './CartaoLista'
 import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
-import { useJanelaAlta } from './useJanelaAlta'
 import './jogadores.css'
 
 /**
- * Linhas por página, para a tela caber sem rolar: a tabela online tem 5. Whitelist e histórico
- * têm um campo no alto, que ocupa uma linha; blacklist e operadores têm uma linha a mais no lugar
- * dele, e os quatro cartões ficam da mesma altura. Em janela baixa, todos mostram menos.
+ * Linhas por página: a tabela online sempre tem 5. Os cartões das listas mostram quantas couberem
+ * na altura da janela, até 5; operadores não têm campo no alto e vão até 6.
  */
 const POR_PAGINA_ONLINE = 5
-const POR_PAGINA = {
-  alta: { comCampo: 5, semCampo: 6 },
-  baixa: { comCampo: 3, semCampo: 4 },
-} as const
+const MAXIMO_LISTA = 5
+const MAXIMO_OPERADORES = 6
 const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
 
 function tempo(min: number): string {
@@ -41,6 +37,7 @@ type Confirmacao =
   | { tipo: 'tirar_whitelist'; jogador: string }
   | { tipo: 'promover'; jogador: string }
   | { tipo: 'rebaixar'; jogador: string }
+  | { tipo: 'unban'; jogador: string }
 
 const TEXTOS_CONFIRMACAO = {
   tirar_whitelist: {
@@ -58,6 +55,19 @@ const TEXTOS_CONFIRMACAO = {
     descricao: 'Ele deixa de ter permissão de administrador no jogo.',
     botao: 'Rebaixar',
   },
+  unban: {
+    titulo: (j: string) => `Desbanir ${j}?`,
+    descricao: 'Ele sai da blacklist, volta para a whitelist e pode entrar de novo.',
+    botao: 'Unban',
+  },
+} as const
+
+/** Cor do botão de confirmar: a mesma do botão que abriu o modal. */
+const TOM_CONFIRMACAO = {
+  tirar_whitelist: undefined,
+  promover: 'positivo',
+  rebaixar: undefined,
+  unban: 'aviso',
 } as const
 
 export interface TelaJogadoresProps {
@@ -91,7 +101,6 @@ export function TelaJogadores({
   const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
   const operadores = new Set(dados.listas.ops.map((j) => j.nome))
-  const porPagina = POR_PAGINA[useJanelaAlta() ? 'alta' : 'baixa']
   // Banidos ficam só na blacklist.
   const banidos = new Set(dados.listas.banidos.map((b) => b.nome))
   const historico = dados.historico
@@ -166,6 +175,7 @@ export function TelaJogadores({
     if (!confirmar) return
     if (confirmar.tipo === 'tirar_whitelist') aoRemover('whitelist', confirmar.jogador)
     else if (confirmar.tipo === 'promover') aoAdicionar('ops', confirmar.jogador)
+    else if (confirmar.tipo === 'unban') aoRemover('banidos', confirmar.jogador)
     else aoRemover('ops', confirmar.jogador)
   }
 
@@ -209,7 +219,7 @@ export function TelaJogadores({
           }
           itens={dados.listas.whitelist}
           nome={(j) => j.nome}
-          porPagina={porPagina.comCampo}
+          porPagina={MAXIMO_LISTA}
           vazio="Ninguém na whitelist."
           motivoInativo={dados.whitelistLigada ? null : WHITELIST_DESLIGADA}
           adicionar={{
@@ -236,17 +246,15 @@ export function TelaJogadores({
         <CartaoLista
           titulo="Blacklist"
           acoes={
-            <span className="jogadores-whitelist">
-              <span className="small muted">Sempre ativa</span>
-              <Badge tom="neutral" semPonto>
-                {dados.listas.banidos.length}
-              </Badge>
-            </span>
+            <Badge tom="neutral" semPonto>
+              {dados.listas.banidos.length}
+            </Badge>
           }
           itens={dados.listas.banidos}
           nome={(b) => b.nome}
-          porPagina={porPagina.semCampo}
+          porPagina={MAXIMO_LISTA}
           vazio="Nenhum jogador banido."
+          busca="Pesquisar na blacklist"
           linha={(b) => (
             <>
               <NomeComAvatar nome={b.nome} detalhe={b.motivo} />
@@ -254,7 +262,7 @@ export function TelaJogadores({
                 tamanho="sm"
                 variante="ghost"
                 className="kpi-warning"
-                onClick={() => aoRemover('banidos', b.nome)}
+                onClick={() => setConfirmar({ tipo: 'unban', jogador: b.nome })}
               >
                 Unban
               </Button>
@@ -267,7 +275,7 @@ export function TelaJogadores({
           acoes={<span className="small subtle">esta semana</span>}
           itens={historico}
           nome={(h) => h.nome}
-          porPagina={porPagina.comCampo}
+          porPagina={MAXIMO_LISTA}
           vazio="Nenhuma sessão registrada ainda."
           busca="Pesquisar no histórico"
           linha={(h) => {
@@ -320,7 +328,7 @@ export function TelaJogadores({
           }
           itens={dados.listas.ops}
           nome={(j) => j.nome}
-          porPagina={porPagina.semCampo}
+          porPagina={MAXIMO_OPERADORES}
           vazio="Nenhum operador."
           linha={(j) => <NomeComAvatar nome={j.nome} />}
         />
@@ -332,7 +340,7 @@ export function TelaJogadores({
         descricao={texto?.descricao ?? ''}
         rotuloConfirmar={texto?.botao ?? ''}
         perigoso
-        tom={confirmar?.tipo === 'promover' ? 'positivo' : undefined}
+        tom={TOM_CONFIRMACAO[confirmar?.tipo ?? 'tirar_whitelist']}
         aoConfirmar={concluir}
         aoFechar={() => setConfirmar(null)}
       />

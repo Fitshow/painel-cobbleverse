@@ -10,13 +10,22 @@ export interface PaginacaoProps {
   /** Nome do que está paginado (ex.: "Backups salvos"). */
   rotulo: string
   aoMudar: (pagina: number) => void
+  /** Quantos lugares para números de página (ímpar, padrão 7): menos em lugar estreito. */
+  vagas?: number
 }
 
 /**
  * "1–12 de 30" à esquerda e os botões das páginas à direita. Com o foco nos botões, as setas
  * esquerda e direita também passam de página.
  */
-export function Paginacao({ pagina, porPagina, total, rotulo, aoMudar }: PaginacaoProps) {
+export function Paginacao({
+  pagina,
+  porPagina,
+  total,
+  rotulo,
+  aoMudar,
+  vagas = 7,
+}: PaginacaoProps) {
   const paginas = contarPaginas(total, porPagina)
   const atual = Math.min(pagina, paginas - 1)
   const primeira = Math.min(total, atual * porPagina + 1)
@@ -48,7 +57,7 @@ export function Paginacao({ pagina, porPagina, total, rotulo, aoMudar }: Paginac
         >
           ‹
         </button>
-        {paginasVisiveis(paginas, atual).map((p, i) =>
+        {paginasVisiveis(paginas, atual, vagas).map((p, i) =>
           p === null ? (
             <span key={`pulo-${i}`} className="tbl-pagina-pulo" aria-hidden="true">
               …

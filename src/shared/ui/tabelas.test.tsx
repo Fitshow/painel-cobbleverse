@@ -362,5 +362,13 @@ describe('ordenação e janela', () => {
     expect(paginasVisiveis(10, 0)).toEqual([0, 1, 2, 3, null, 9])
     expect(paginasVisiveis(10, 5)).toEqual([0, null, 4, 5, 6, null, 9])
     expect(paginasVisiveis(10, 9)).toEqual([0, null, 6, 7, 8, 9])
+    // Com menos vagas, para caber em cartões estreitos.
+    expect(paginasVisiveis(5, 4, 5)).toEqual([0, 1, 2, 3, 4])
+    expect(paginasVisiveis(10, 0, 5)).toEqual([0, 1, null, 9])
+    expect(paginasVisiveis(10, 5, 5)).toEqual([0, null, 5, null, 9])
+    expect(paginasVisiveis(10, 9, 5)).toEqual([0, null, 8, 9])
+    expect(paginasVisiveis(10, 0, 3)).toEqual([0, 1, 2])
+    expect(paginasVisiveis(10, 5, 3)).toEqual([4, 5, 6])
+    expect(paginasVisiveis(10, 9, 3)).toEqual([7, 8, 9])
   })
 })
