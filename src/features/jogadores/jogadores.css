@@ -66,7 +66,7 @@
 }
 
 .jogadores-coluna > .card {
-  flex: 1 1 0;
+  flex: 1 0 auto;
 }
 
 .jogadores-whitelist {
@@ -101,7 +101,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--row-height);
-  padding: var(--space-2) 0;
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -129,19 +129,29 @@
   white-space: nowrap;
 }
 
-/* Histórico: nome e tempo em cima, barra do tempo da semana embaixo. */
-.jogadores-tempo {
+/* Histórico: o nome encolhe e os botões de permissão ficam inteiros à direita. */
+.jogadores-linha > .jogadores-nome {
   flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+}
+
+.jogadores-linha > .jogadores-acoes {
+  flex: none;
+}
+
+.jogadores-linha .btn {
   min-width: 0;
 }
 
-.jogadores-tempo-topo {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
+/* Ação que não vale para o jogador (ex.: Promote em quem já é operador): cinza escuro. */
+.jogadores-acoes .btn:disabled {
+  color: var(--text-subtle);
+  opacity: 0.4;
+}
+
+/* Whitelist desligada: as linhas ficam apagadas, porque não barram ninguém. */
+.jogadores-inativo .jogadores-linhas {
+  opacity: 0.45;
+  filter: grayscale(1);
 }
 
 .jogadores-modal {

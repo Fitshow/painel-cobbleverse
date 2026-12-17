@@ -6,56 +6,64 @@ import { nomeValido } from './regras'
 
 export interface CartaoListaProps<T> {
   titulo: string
-  /** Badge, interruptor ou botões à direita do título. */
+  /** Badge, interruptor ou texto à direita do título. */
   acoes?: ReactNode
   itens: readonly T[]
-  chave: (item: T) => string
+  /** Nome do jogador de cada item: chave da linha e texto da busca. */
+  nome: (item: T) => string
   porPagina: number
   vazio: string
   /** Conteúdo de cada linha. */
   linha: (item: T) => ReactNode
-  /** Campo para adicionar pelo nome; some quando a lista não aceita nomes novos. */
+  /** Campo para adicionar pelo nome. */
   adicionar?: { rotuloCampo: string; rotuloBotao: string; aoEnviar: (nome: string) => void }
+  /** Campo que filtra a lista pelo nome, no lugar do campo de adicionar. */
+  busca?: string
+  /** Deixa as linhas acinzentadas (ex.: whitelist desligada); continuam clicáveis. */
+  inativo?: boolean
   className?: string
 }
 
-/** Cartão com uma lista de jogadores, o campo para adicionar e as páginas no rodapé. */
+/** Cartão com uma lista de jogadores, o campo de cima e as páginas no rodapé. */
 export function CartaoLista<T>({
   titulo,
   acoes,
   itens,
-  chave,
+  nome,
   porPagina,
   vazio,
   linha,
   adicionar,
+  busca,
+  inativo = false,
   className,
 }: CartaoListaProps<T>) {
   const [pagina, setPagina] = useState(0)
   const [novo, setNovo] = useState('')
+  const [termo, setTermo] = useState('')
   const [erro, setErro] = useState('')
   const idCampo = useId()
-  const atual = Math.min(pagina, contarPaginas(itens.length, porPagina) - 1)
-  const visiveis = itens.slice(atual * porPagina, (atual + 1) * porPagina)
+  const procura = termo.trim().toLowerCase()
+  const filtrados = procura ? itens.filter((i) => nome(i).toLowerCase().includes(procura)) : itens
+  const atual = Math.min(pagina, contarPaginas(filtrados.length, porPagina) - 1)
+  const visiveis = filtrados.slice(atual * porPagina, (atual + 1) * porPagina)
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    const nome = novo.trim()
-    if (!nomeValido(nome)) {
+    const texto = novo.trim()
+    if (!nomeValido(texto)) {
       setErro('Use o nome do Minecraft: de 3 a 16 letras sem acento, números ou _.')
       return
     }
     setErro('')
     setNovo('')
-    adicionar?.aoEnviar(nome)
+    adicionar?.aoEnviar(texto)
   }
 
+  const classes = ['jogadores-cartao', inativo && 'jogadores-inativo', className]
+
   return (
-    <Card
-      titulo={titulo}
-      acoes={acoes}
-      className={['jogadores-cartao', className].filter(Boolean).join(' ')}
-    >
+    <Card titulo={titulo} acoes={acoes} className={classes.filter(Boolean).join(' ')}>
       {adicionar && (
         <form className="jogadores-adicionar" onSubmit={enviar}>
           <label htmlFor={idCampo} className="visually-hidden">
@@ -74,27 +82,47 @@ export function CartaoLista<T>({
           </Button>
         </form>
       )}
+      {busca && (
+        <div className="jogadores-adicionar" role="search">
+          <label htmlFor={idCampo} className="visually-hidden">
+            {busca}
+          </label>
+          <Input
+            id={idCampo}
+            type="search"
+            placeholder="Pesquisar jogador"
+            value={termo}
+            maxLength={16}
+            onChange={(e) => {
+              setTermo(e.target.value)
+              setPagina(0)
+            }}
+          />
+        </div>
+      )}
       {erro && (
         <p className="field-erro" role="alert">
           {erro}
         </p>
       )}
-      {itens.length === 0 ? (
-        <p className="jogadores-vazio muted">{vazio}</p>
+      {filtrados.length === 0 ? (
+        <p className="jogadores-vazio muted">
+          {itens.length === 0 ? vazio : 'Nenhum jogador com esse nome.'}
+        </p>
       ) : (
         <ul className="jogadores-linhas" aria-label={titulo}>
           {visiveis.map((item) => (
-            <li className="jogadores-linha" key={chave(item)}>
+            <li className="jogadores-linha" key={nome(item)}>
               {linha(item)}
             </li>
           ))}
         </ul>
       )}
-      {itens.length > 0 && (
+      {filtrados.length > 0 && (
         <Paginacao
           pagina={atual}
           porPagina={porPagina}
-          total={itens.length}
+          total={filtrados.length}
           rotulo={titulo}
           aoMudar={setPagina}
         />

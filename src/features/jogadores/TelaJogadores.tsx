@@ -9,7 +9,6 @@ import {
   DataTable,
   EmptyState,
   PlayerAvatar,
-  ProgressBar,
   Switch,
   type Coluna,
 } from '@/shared/ui'
@@ -20,7 +19,7 @@ import './jogadores.css'
 
 /** Jogadores por página no online, na whitelist e no histórico. */
 const JOGADORES_POR_PAGINA = 5
-/** OPs e banidos dividem uma coluna; cada cartão mostra menos linhas. */
+/** Operadores e banidos dividem uma coluna; cada cartão mostra menos linhas. */
 const POR_PAGINA_PEQUENA = 3
 
 function tempo(min: number): string {
@@ -28,6 +27,30 @@ function tempo(min: number): string {
   const m = min % 60
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
 }
+
+/** O que pede confirmação antes de mudar. */
+type Confirmacao =
+  | { tipo: 'tirar_whitelist'; jogador: string }
+  | { tipo: 'promover'; jogador: string }
+  | { tipo: 'rebaixar'; jogador: string }
+
+const TEXTOS_CONFIRMACAO = {
+  tirar_whitelist: {
+    titulo: (j: string) => `Tirar ${j} da whitelist?`,
+    descricao: 'Com a whitelist ligada, ele não consegue mais entrar.',
+    botao: 'Remover',
+  },
+  promover: {
+    titulo: (j: string) => `Tornar ${j} operador?`,
+    descricao: 'Ele passa a ter permissão de administrador no jogo.',
+    botao: 'Promover',
+  },
+  rebaixar: {
+    titulo: (j: string) => `Tirar o operador de ${j}?`,
+    descricao: 'Ele deixa de ter permissão de administrador no jogo.',
+    botao: 'Rebaixar',
+  },
+} as const
 
 export interface TelaJogadoresProps {
   dados: DadosJogadores
@@ -49,7 +72,7 @@ function NomeComAvatar({ nome, detalhe }: { nome: string; detalhe?: string | nul
   )
 }
 
-/** Tela Jogadores: online no alto; whitelist, histórico, OPs e banidos lado a lado. */
+/** Tela Jogadores: online no alto; whitelist, histórico, operadores e banidos lado a lado. */
 export function TelaJogadores({
   dados,
   aoAbrirAcao,
@@ -57,10 +80,11 @@ export function TelaJogadores({
   aoAdicionar,
   aoRemover,
 }: TelaJogadoresProps) {
-  const [remover, setRemover] = useState<{ lista: ListaEditavel; jogador: string } | null>(null)
-  const [formAberto, setFormAberto] = useState({ ops: false, banidos: false })
-  const maisTempo = Math.max(1, ...dados.historico.map((h) => h.minutosSemana))
+  const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
+  const operadores = new Set(dados.listas.ops.map((j) => j.nome))
+  const banidos = new Set(dados.listas.banidos.map((b) => b.nome))
+  const historico = [...dados.historico].sort((a, b) => b.minutosSemana - a.minutosSemana)
 
   const colunas: readonly Coluna<Jogador>[] = [
     {
@@ -126,45 +150,14 @@ export function TelaJogadores({
     },
   ]
 
-  /** Contagem e o botão que mostra o campo de nome, nos cartões OPs e Banidos. */
-  function acoesPequenas(lista: 'ops' | 'banidos', total: number, rotulo: string) {
-    const aberto = formAberto[lista]
-    return (
-      <>
-        <Badge tom="neutral" semPonto>
-          {total}
-        </Badge>
-        <Button
-          tamanho="sm"
-          variante="ghost"
-          aria-expanded={aberto}
-          onClick={() => setFormAberto((f) => ({ ...f, [lista]: !f[lista] }))}
-        >
-          {aberto ? 'Fechar' : rotulo}
-        </Button>
-      </>
-    )
+  function concluir() {
+    if (!confirmar) return
+    if (confirmar.tipo === 'tirar_whitelist') aoRemover('whitelist', confirmar.jogador)
+    else if (confirmar.tipo === 'promover') aoAdicionar('ops', confirmar.jogador)
+    else aoRemover('ops', confirmar.jogador)
   }
 
-  function botaoRemover(lista: ListaEditavel, nome: string) {
-    if (lista === 'banidos') {
-      return (
-        <Button tamanho="sm" variante="ghost" onClick={() => aoRemover('banidos', nome)}>
-          Desbanir
-        </Button>
-      )
-    }
-    return (
-      <Button
-        tamanho="sm"
-        variante="ghost"
-        className="kpi-danger"
-        onClick={() => setRemover({ lista, jogador: nome })}
-      >
-        {lista === 'ops' ? 'Tirar OP' : 'Remover'}
-      </Button>
-    )
-  }
+  const texto = confirmar ? TEXTOS_CONFIRMACAO[confirmar.tipo] : null
 
   return (
     <div className="jogadores">
@@ -203,9 +196,10 @@ export function TelaJogadores({
             </span>
           }
           itens={dados.listas.whitelist}
-          chave={(j) => j.nome}
+          nome={(j) => j.nome}
           porPagina={JOGADORES_POR_PAGINA}
           vazio="Ninguém na whitelist."
+          inativo={!dados.whitelistLigada}
           adicionar={{
             rotuloCampo: 'Nome para a whitelist',
             rotuloBotao: 'Adicionar',
@@ -214,7 +208,14 @@ export function TelaJogadores({
           linha={(j) => (
             <>
               <NomeComAvatar nome={j.nome} />
-              {botaoRemover('whitelist', j.nome)}
+              <Button
+                tamanho="sm"
+                variante="ghost"
+                className="kpi-danger"
+                onClick={() => setConfirmar({ tipo: 'tirar_whitelist', jogador: j.nome })}
+              >
+                Remover
+              </Button>
             </>
           )}
         />
@@ -222,81 +223,83 @@ export function TelaJogadores({
         <CartaoLista
           titulo="Histórico"
           acoes={<span className="small subtle">esta semana</span>}
-          itens={dados.historico}
-          chave={(h) => h.nome}
+          itens={historico}
+          nome={(h) => h.nome}
           porPagina={JOGADORES_POR_PAGINA}
           vazio="Nenhuma sessão registrada ainda."
-          className="jogadores-historico"
-          linha={(h) => (
-            <>
-              <PlayerAvatar nome={h.nome} tamanho={28} />
-              <span className="jogadores-tempo">
-                <span className="jogadores-tempo-topo">
-                  <span className="body-strong">{h.nome}</span>
-                  <span className="small muted">{tempo(h.minutosSemana)}</span>
+          busca="Pesquisar no histórico"
+          linha={(h) => {
+            const operador = operadores.has(h.nome)
+            return (
+              <>
+                <NomeComAvatar nome={h.nome} detalhe={tempo(h.minutosSemana)} />
+                <span
+                  className="jogadores-acoes"
+                  role="group"
+                  aria-label={`Permissões de ${h.nome}`}
+                >
+                  <Button
+                    tamanho="sm"
+                    variante="ghost"
+                    className="kpi-danger"
+                    motivoDesabilitado={banidos.has(h.nome) ? 'Já está banido.' : null}
+                    onClick={() => aoAbrirAcao('ban', h.nome)}
+                  >
+                    Ban
+                  </Button>
+                  <Button
+                    tamanho="sm"
+                    variante="ghost"
+                    motivoDesabilitado={operador ? 'Já é operador.' : null}
+                    onClick={() => setConfirmar({ tipo: 'promover', jogador: h.nome })}
+                  >
+                    Promote
+                  </Button>
+                  <Button
+                    tamanho="sm"
+                    variante="ghost"
+                    motivoDesabilitado={operador ? null : 'Não é operador.'}
+                    onClick={() => setConfirmar({ tipo: 'rebaixar', jogador: h.nome })}
+                  >
+                    Demote
+                  </Button>
                 </span>
-                <ProgressBar
-                  valor={h.minutosSemana}
-                  max={maisTempo}
-                  rotulo={`Tempo de ${h.nome} esta semana`}
-                  textoValor={tempo(h.minutosSemana)}
-                />
-              </span>
-              <Button
-                tamanho="sm"
-                variante="ghost"
-                motivoDesabilitado="As sessões chegam com o histórico de sessões."
-              >
-                Sessões
-              </Button>
-            </>
-          )}
+              </>
+            )
+          }}
         />
 
         <div className="jogadores-coluna">
           <CartaoLista
-            titulo="OPs"
-            acoes={acoesPequenas('ops', dados.listas.ops.length, 'Adicionar')}
-            itens={dados.listas.ops}
-            chave={(j) => j.nome}
-            porPagina={POR_PAGINA_PEQUENA}
-            vazio="Nenhum OP. O servidor roda sem administradores no jogo; use o console do painel."
-            adicionar={
-              formAberto.ops
-                ? {
-                    rotuloCampo: 'Nome para OP',
-                    rotuloBotao: 'Adicionar',
-                    aoEnviar: (nome) => aoAdicionar('ops', nome),
-                  }
-                : undefined
+            titulo="Operadores"
+            acoes={
+              <Badge tom="neutral" semPonto>
+                {dados.listas.ops.length}
+              </Badge>
             }
-            linha={(j) => (
-              <>
-                <NomeComAvatar nome={j.nome} />
-                {botaoRemover('ops', j.nome)}
-              </>
-            )}
+            itens={dados.listas.ops}
+            nome={(j) => j.nome}
+            porPagina={POR_PAGINA_PEQUENA}
+            vazio="Nenhum operador."
+            linha={(j) => <NomeComAvatar nome={j.nome} />}
           />
           <CartaoLista
             titulo="Banidos"
-            acoes={acoesPequenas('banidos', dados.listas.banidos.length, 'Banir')}
+            acoes={
+              <Badge tom="neutral" semPonto>
+                {dados.listas.banidos.length}
+              </Badge>
+            }
             itens={dados.listas.banidos}
-            chave={(b) => b.nome}
+            nome={(b) => b.nome}
             porPagina={POR_PAGINA_PEQUENA}
             vazio="Nenhum jogador banido."
-            adicionar={
-              formAberto.banidos
-                ? {
-                    rotuloCampo: 'Nome para banir',
-                    rotuloBotao: 'Banir',
-                    aoEnviar: (nome) => aoAbrirAcao('ban', nome),
-                  }
-                : undefined
-            }
             linha={(b) => (
               <>
                 <NomeComAvatar nome={b.nome} detalhe={b.motivo} />
-                {botaoRemover('banidos', b.nome)}
+                <Button tamanho="sm" variante="ghost" onClick={() => aoRemover('banidos', b.nome)}>
+                  Desbanir
+                </Button>
               </>
             )}
           />
@@ -304,23 +307,13 @@ export function TelaJogadores({
       </div>
 
       <ConfirmModal
-        aberto={remover !== null}
-        titulo={
-          remover?.lista === 'ops'
-            ? `Tirar o OP de ${remover.jogador}?`
-            : `Tirar ${remover?.jogador ?? ''} da whitelist?`
-        }
-        descricao={
-          remover?.lista === 'ops'
-            ? 'Ele deixa de ter permissão de administrador no jogo.'
-            : 'Com a whitelist ligada, ele não consegue mais entrar.'
-        }
-        rotuloConfirmar={remover?.lista === 'ops' ? 'Tirar OP' : 'Remover'}
+        aberto={confirmar !== null}
+        titulo={confirmar && texto ? texto.titulo(confirmar.jogador) : ''}
+        descricao={texto?.descricao ?? ''}
+        rotuloConfirmar={texto?.botao ?? ''}
         perigoso
-        aoConfirmar={() => {
-          if (remover) aoRemover(remover.lista, remover.jogador)
-        }}
-        aoFechar={() => setRemover(null)}
+        aoConfirmar={concluir}
+        aoFechar={() => setConfirmar(null)}
       />
     </div>
   )
