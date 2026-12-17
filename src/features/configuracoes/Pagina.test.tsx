@@ -281,7 +281,6 @@ describe('Página Configurações', () => {
   })
 
   it('cada bloco explica o que controla e o MOTD conta os caracteres', async () => {
-    const usuario = userEvent.setup()
     await carregada()
     expect(
       within(bloco('Jogo')).getByText('Dificuldade, modo e combate entre jogadores.'),
@@ -290,8 +289,8 @@ describe('Página Configurações', () => {
     const motd = screen.getByLabelText('Mensagem do servidor (MOTD)')
     const tamanho = [...(motd as HTMLInputElement).value].length
     expect(screen.getByText(`${tamanho}/150`)).not.toHaveClass('perto')
-    await usuario.clear(motd)
-    await usuario.type(motd, 'x'.repeat(140))
+    // Uma mudança só, em vez de digitar 140 letras: o teste fica rápido mesmo com a máquina cheia.
+    fireEvent.change(motd, { target: { value: 'x'.repeat(140) } })
     expect(screen.getByText('140/150')).toHaveClass('perto')
   })
 
