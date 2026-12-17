@@ -13,7 +13,9 @@ describe('medida das listas', () => {
 
   it('cartão estreito mostra menos números de página', () => {
     expect(vagasDePagina(320)).toBe(7)
+    expect(vagasDePagina(252)).toBe(7)
     expect(vagasDePagina(240)).toBe(5)
+    expect(vagasDePagina(196)).toBe(5)
     expect(vagasDePagina(180)).toBe(3)
   })
 })

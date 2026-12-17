@@ -7,12 +7,12 @@ export function linhasQueCabem(altura: number, alturaLinha: number, maximo: numb
 }
 
 /**
- * Quantos números de página cabem na largura do cartão (os botões dos cartões têm 26 px): 7 em
- * cartão largo, 5 no médio e 3 no estreito.
+ * Quantos números de página cabem na largura do cartão. Nos cartões, cada botão tem 26 px com 2
+ * de folga: 7 números e as setas pedem 250 px; 5, 194.
  */
 export function vagasDePagina(largura: number): number {
-  if (largura >= 280) return 7
-  if (largura >= 220) return 5
+  if (largura >= 252) return 7
+  if (largura >= 196) return 5
   return 3
 }
 

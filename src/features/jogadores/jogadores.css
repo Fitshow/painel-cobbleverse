@@ -142,6 +142,10 @@
   padding: 0 var(--space-1);
 }
 
+.jogadores-cartao .tbl-paginas-botoes {
+  gap: calc(var(--space-1) / 2);
+}
+
 /* Cartão estreito: só os botões das páginas, centralizados. */
 @container (max-width: 26rem) {
   .jogadores-cartao .tbl-paginas > .caption {

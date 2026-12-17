@@ -244,7 +244,7 @@ describe('tela Jogadores', () => {
   it('cada cartão mostra as linhas que cabem na altura e as estica até o fim', () => {
     // Janela baixa e cartões estreitos: 120 px dão 3 linhas de 36 px; só 3 números de página.
     medida.altura = 120
-    medida.largura = 200
+    medida.largura = 150
     const whitelist = Array.from({ length: 30 }, (_, i) => ({
       nome: `Jogador${i + 1}`,
       uuid: '',
