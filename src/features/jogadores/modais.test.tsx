@@ -418,7 +418,7 @@ describe('ModalBan', () => {
     expect(screen.getByRole('heading', { name: 'Banir Fulano1?' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Fulano1 será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.',
+        'Fulano1 será desconectado, perde o operador e não poderá mais entrar até receber Unban no Histórico.',
       ),
     ).toBeInTheDocument()
     await usuario.type(screen.getByLabelText('Motivo'), 'destruiu a base de outro jogador')

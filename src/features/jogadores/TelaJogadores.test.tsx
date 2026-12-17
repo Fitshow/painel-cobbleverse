@@ -58,7 +58,7 @@ function renderizarPagina() {
 }
 
 describe('tela Jogadores', () => {
-  it('mostra online, whitelist, histórico, operadores e banidos na mesma tela', () => {
+  it('mostra online, whitelist, histórico e operadores na mesma tela', () => {
     montar()
     expect(cartao('Online agora')).toHaveTextContent('3 jogadores')
     expect(screen.getByRole('table', { name: 'Jogadores online' })).toBeInTheDocument()
@@ -70,19 +70,21 @@ describe('tela Jogadores', () => {
     expect(nomes[0]).toMatch(/^Fulano114 h 20 min/)
     expect(nomes[1]).toMatch(/^Visitante11 h 05 min/)
     expect(cartao('Operadores')).toHaveTextContent('1')
-    expect(within(lista('Banidos')).getByText('griefing')).toBeInTheDocument()
+    // Banidos não têm cartão: entram no histórico, mesmo sem tempo na semana.
+    expect(screen.queryByRole('region', { name: 'Banidos' })).toBeNull()
+    expect(nomes[2]).toMatch(/^IntrusoBanido · griefing/)
   })
 
-  it('operadores e banidos são só para ver; banidos têm Desbanir', () => {
+  it('operadores é só para ver; banido no histórico só tem Unban, em verde', () => {
     montar()
     expect(within(lista('Operadores')).queryAllByRole('button')).toHaveLength(0)
     expect(within(cartao('Operadores')).queryByRole('textbox')).toBeNull()
-    expect(within(cartao('Banidos')).queryByRole('textbox')).toBeNull()
-    expect(
-      within(lista('Banidos'))
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['Desbanir'])
+    const botoes = within(permissoes('Intruso')).getAllByRole('button')
+    expect(botoes.map((b) => b.textContent)).toEqual(['Unban'])
+    expect(botoes[0]).toHaveClass('kpi-success')
+    expect(within(permissoes('Visitante')).getByRole('button', { name: 'Promote' })).toHaveClass(
+      'kpi-success',
+    )
   })
 
   it('no histórico, Ban, Promote e Demote só valem quando fazem sentido', () => {
@@ -94,7 +96,6 @@ describe('tela Jogadores', () => {
     const comum = within(permissoes('Visitante'))
     expect(comum.getByRole('button', { name: 'Promote' })).toBeEnabled()
     expect(comum.getByRole('button', { name: 'Demote' })).toBeDisabled()
-    expect(within(permissoes('Intruso')).getByRole('button', { name: 'Ban' })).toBeDisabled()
   })
 
   it('Ban abre o modal; Promote e Demote pedem confirmação', async () => {
@@ -126,7 +127,7 @@ describe('tela Jogadores', () => {
       nome: `Jogador${i + 1}`,
       minutosSemana: 100 - i,
     }))
-    montar({ historico })
+    montar({ historico, listas: { ...base.listas, banidos: [] } })
     await usuario.click(
       within(paginas('Histórico')).getByRole('button', { name: 'Próxima página' }),
     )
@@ -160,18 +161,18 @@ describe('tela Jogadores', () => {
     expect(nav).toHaveTextContent('6–10 de 12')
   })
 
-  it('a tabela online pagina de 5 em 5; operadores e banidos de 3 em 3', () => {
+  it('a tabela online e os operadores paginam de 5 em 5', () => {
     const online = Array.from({ length: 7 }, (_, i) => ({
       ...jogadorOnline,
       nome: `Online${i + 1}`,
     }))
-    const ops = Array.from({ length: 4 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
+    const ops = Array.from({ length: 7 }, (_, i) => ({ nome: `Op${i + 1}`, uuid: '' }))
     montar({ online, listas: { ...base.listas, ops } })
     expect(paginas('Jogadores online')).toHaveTextContent('1–5 de 7')
     expect(screen.queryByText('Online6')).toBeNull()
     expect(cartao('Online agora')).toHaveTextContent('7 jogadores')
-    expect(paginas('Operadores')).toHaveTextContent('1–3 de 4')
-    expect(screen.queryByText('Op4')).toBeNull()
+    expect(paginas('Operadores')).toHaveTextContent('1–5 de 7')
+    expect(screen.queryByText('Op6')).toBeNull()
   })
 
   it('o exemplo traz 15 jogadores para ver as páginas', () => {
@@ -190,7 +191,6 @@ describe('tela Jogadores', () => {
     expect(cartao('Online agora')).toHaveTextContent('0 jogadores')
     expect(screen.getByText('Ninguém na whitelist.')).toBeInTheDocument()
     expect(within(cartao('Operadores')).getByText('Nenhum operador.')).toBeInTheDocument()
-    expect(screen.getByText('Nenhum jogador banido.')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma sessão registrada ainda.')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Páginas de Whitelist' })).toBeNull()
   })
@@ -234,7 +234,7 @@ describe('tela Jogadores', () => {
     }
   })
 
-  it('na página, Kick tira da lista online e Ban leva para Banidos com o motivo', async () => {
+  it('na página, Kick tira da lista online e Ban deixa só o Unban no histórico', async () => {
     const usuario = userEvent.setup()
     renderizarPagina()
     await usuario.click(
@@ -256,12 +256,25 @@ describe('tela Jogadores', () => {
     await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
     await usuario.click(screen.getByRole('button', { name: 'Banir Visitante' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    // O exemplo já tem 4 banidos; o quinto fica na segunda página.
-    await usuario.click(within(paginas('Banidos')).getByRole('button', { name: 'Próxima página' }))
-    expect(within(lista('Banidos')).getByText('Visitante')).toBeInTheDocument()
-    expect(within(lista('Banidos')).getByText('grief')).toBeInTheDocument()
     await usuario.type(screen.getByRole('searchbox'), 'Visitante')
-    expect(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' })).toBeDisabled()
+    expect(lista('Histórico')).toHaveTextContent('Banido · grief')
+    const botoes = within(permissoes('Visitante')).getAllByRole('button')
+    expect(botoes.map((b) => b.textContent)).toEqual(['Unban'])
+    await usuario.click(botoes[0])
+    expect(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' })).toBeEnabled()
+  })
+
+  it('na página, banir um operador tira o operador', async () => {
+    const usuario = userEvent.setup()
+    renderizarPagina()
+    expect(cartao('Operadores')).toHaveTextContent('4')
+    await usuario.type(screen.getByRole('searchbox'), 'Raio_Azul')
+    await usuario.click(within(permissoes('Raio_Azul')).getByRole('button', { name: 'Ban' }))
+    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
+    await usuario.click(screen.getByRole('button', { name: 'Banir Raio_Azul' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(cartao('Operadores')).toHaveTextContent('3')
+    expect(within(lista('Operadores')).queryByText('Raio_Azul')).toBeNull()
   })
 
   it('na página, Promote e Demote mudam os operadores na memória', async () => {
@@ -286,11 +299,16 @@ describe('tela Jogadores', () => {
     expect(aoAlternarWhitelist).toHaveBeenCalledWith(false)
   })
 
-  it('whitelist desligada fica acinzentada, mas ainda deixa editar', () => {
+  it('whitelist desligada fica acinzentada e não deixa adicionar nem remover', () => {
     montar({ whitelistLigada: false })
     expect(cartao('Whitelist')).toHaveClass('jogadores-inativo')
     expect(cartao('Whitelist')).toHaveTextContent('Desligada')
-    expect(within(lista('Whitelist')).getAllByRole('button', { name: 'Remover' })[0]).toBeEnabled()
+    for (const b of within(lista('Whitelist')).getAllByRole('button', { name: 'Remover' })) {
+      expect(b).toBeDisabled()
+    }
+    expect(screen.getByLabelText('Nome para a whitelist')).toBeDisabled()
+    expect(within(cartao('Whitelist')).getByRole('button', { name: 'Adicionar' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Whitelist' })).toBeEnabled()
   })
 
   it('adiciona com nome válido e recusa nome inválido', async () => {
@@ -310,7 +328,7 @@ describe('tela Jogadores', () => {
     expect(nomeValido('x'.repeat(17))).toBe(false)
   })
 
-  it('remover da whitelist pede confirmação; desbanir não', async () => {
+  it('remover da whitelist pede confirmação; Unban não', async () => {
     const usuario = userEvent.setup()
     const { aoRemover } = montar({
       listas: { ...base.listas, whitelist: [{ nome: 'Fulano1', uuid: '' }] },
@@ -325,7 +343,7 @@ describe('tela Jogadores', () => {
     modal = screen.getByRole('dialog')
     await usuario.click(within(modal).getByRole('button', { name: 'Remover' }))
     expect(aoRemover).toHaveBeenCalledWith('whitelist', 'Fulano1')
-    await usuario.click(screen.getByRole('button', { name: 'Desbanir' }))
+    await usuario.click(screen.getByRole('button', { name: 'Unban' }))
     expect(aoRemover).toHaveBeenCalledWith('banidos', 'Intruso')
   })
 
@@ -354,7 +372,8 @@ describe('tela Jogadores', () => {
             ops: nomes.map((nome) => ({ nome, uuid: '' })),
             banidos: [{ nome: '<b>x</b>', motivo: '<img src=x onerror=alert(1)>', desde: null }],
           },
-          historico: nomes.map((nome) => ({ nome, minutosSemana: 10 })),
+          // Só o banido no histórico, para ele aparecer na primeira página.
+          historico: [],
         }}
         aoAbrirAcao={vi.fn()}
         aoAlternarWhitelist={vi.fn()}
@@ -364,6 +383,6 @@ describe('tela Jogadores', () => {
     )
     const perigoso = 'script, img[src="x"], svg[onload], b, a[href^="javascript"]'
     expect(container.querySelector(perigoso)).toBeNull()
-    expect(within(lista('Banidos')).getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
+    expect(lista('Histórico')).toHaveTextContent('Banido · <img src=x onerror=alert(1)>')
   })
 })

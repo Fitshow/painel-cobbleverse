@@ -17,10 +17,9 @@ import { CartaoLista } from './CartaoLista'
 import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
 import './jogadores.css'
 
-/** Jogadores por página no online, na whitelist e no histórico. */
+/** Jogadores por página em todas as listas da tela. */
 const JOGADORES_POR_PAGINA = 5
-/** Operadores e banidos dividem uma coluna; cada cartão mostra menos linhas. */
-const POR_PAGINA_PEQUENA = 3
+const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
 
 function tempo(min: number): string {
   const h = Math.floor(min / 60)
@@ -72,7 +71,20 @@ function NomeComAvatar({ nome, detalhe }: { nome: string; detalhe?: string | nul
   )
 }
 
-/** Tela Jogadores: online no alto; whitelist, histórico, operadores e banidos lado a lado. */
+/** Linha do histórico: os banidos entram também, mesmo sem tempo jogado na semana. */
+interface LinhaHistorico {
+  nome: string
+  minutosSemana: number
+  /** `undefined` quando não está banido; `null` quando está, sem motivo. */
+  motivoBan?: string | null
+}
+
+function detalheHistorico(h: LinhaHistorico): string {
+  if (h.motivoBan === undefined) return tempo(h.minutosSemana)
+  return h.motivoBan ? `Banido · ${h.motivoBan}` : 'Banido'
+}
+
+/** Tela Jogadores: online no alto; whitelist, histórico e operadores lado a lado. */
 export function TelaJogadores({
   dados,
   aoAbrirAcao,
@@ -83,8 +95,13 @@ export function TelaJogadores({
   const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
   const operadores = new Set(dados.listas.ops.map((j) => j.nome))
-  const banidos = new Set(dados.listas.banidos.map((b) => b.nome))
-  const historico = [...dados.historico].sort((a, b) => b.minutosSemana - a.minutosSemana)
+  const motivoBan = new Map(dados.listas.banidos.map((b) => [b.nome, b.motivo]))
+  const semHistorico = dados.listas.banidos
+    .filter((b) => !dados.historico.some((h) => h.nome === b.nome))
+    .map((b) => ({ nome: b.nome, minutosSemana: 0 }))
+  const historico: LinhaHistorico[] = [...dados.historico, ...semHistorico]
+    .sort((a, b) => b.minutosSemana - a.minutosSemana)
+    .map((h) => (motivoBan.has(h.nome) ? { ...h, motivoBan: motivoBan.get(h.nome) } : h))
 
   const colunas: readonly Coluna<Jogador>[] = [
     {
@@ -199,7 +216,7 @@ export function TelaJogadores({
           nome={(j) => j.nome}
           porPagina={JOGADORES_POR_PAGINA}
           vazio="Ninguém na whitelist."
-          inativo={!dados.whitelistLigada}
+          motivoInativo={dados.whitelistLigada ? null : WHITELIST_DESLIGADA}
           adicionar={{
             rotuloCampo: 'Nome para a whitelist',
             rotuloBotao: 'Adicionar',
@@ -212,6 +229,7 @@ export function TelaJogadores({
                 tamanho="sm"
                 variante="ghost"
                 className="kpi-danger"
+                motivoDesabilitado={dados.whitelistLigada ? null : WHITELIST_DESLIGADA}
                 onClick={() => setConfirmar({ tipo: 'tirar_whitelist', jogador: j.nome })}
               >
                 Remover
@@ -232,78 +250,69 @@ export function TelaJogadores({
             const operador = operadores.has(h.nome)
             return (
               <>
-                <NomeComAvatar nome={h.nome} detalhe={tempo(h.minutosSemana)} />
+                <NomeComAvatar nome={h.nome} detalhe={detalheHistorico(h)} />
                 <span
                   className="jogadores-acoes"
                   role="group"
                   aria-label={`Permissões de ${h.nome}`}
                 >
-                  <Button
-                    tamanho="sm"
-                    variante="ghost"
-                    className="kpi-danger"
-                    motivoDesabilitado={banidos.has(h.nome) ? 'Já está banido.' : null}
-                    onClick={() => aoAbrirAcao('ban', h.nome)}
-                  >
-                    Ban
-                  </Button>
-                  <Button
-                    tamanho="sm"
-                    variante="ghost"
-                    motivoDesabilitado={operador ? 'Já é operador.' : null}
-                    onClick={() => setConfirmar({ tipo: 'promover', jogador: h.nome })}
-                  >
-                    Promote
-                  </Button>
-                  <Button
-                    tamanho="sm"
-                    variante="ghost"
-                    motivoDesabilitado={operador ? null : 'Não é operador.'}
-                    onClick={() => setConfirmar({ tipo: 'rebaixar', jogador: h.nome })}
-                  >
-                    Demote
-                  </Button>
+                  {h.motivoBan !== undefined ? (
+                    <Button
+                      tamanho="sm"
+                      variante="ghost"
+                      className="kpi-success"
+                      onClick={() => aoRemover('banidos', h.nome)}
+                    >
+                      Unban
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        tamanho="sm"
+                        variante="ghost"
+                        className="kpi-danger"
+                        onClick={() => aoAbrirAcao('ban', h.nome)}
+                      >
+                        Ban
+                      </Button>
+                      <Button
+                        tamanho="sm"
+                        variante="ghost"
+                        className="kpi-success"
+                        motivoDesabilitado={operador ? 'Já é operador.' : null}
+                        onClick={() => setConfirmar({ tipo: 'promover', jogador: h.nome })}
+                      >
+                        Promote
+                      </Button>
+                      <Button
+                        tamanho="sm"
+                        variante="ghost"
+                        motivoDesabilitado={operador ? null : 'Não é operador.'}
+                        onClick={() => setConfirmar({ tipo: 'rebaixar', jogador: h.nome })}
+                      >
+                        Demote
+                      </Button>
+                    </>
+                  )}
                 </span>
               </>
             )
           }}
         />
 
-        <div className="jogadores-coluna">
-          <CartaoLista
-            titulo="Operadores"
-            acoes={
-              <Badge tom="neutral" semPonto>
-                {dados.listas.ops.length}
-              </Badge>
-            }
-            itens={dados.listas.ops}
-            nome={(j) => j.nome}
-            porPagina={POR_PAGINA_PEQUENA}
-            vazio="Nenhum operador."
-            linha={(j) => <NomeComAvatar nome={j.nome} />}
-          />
-          <CartaoLista
-            titulo="Banidos"
-            acoes={
-              <Badge tom="neutral" semPonto>
-                {dados.listas.banidos.length}
-              </Badge>
-            }
-            itens={dados.listas.banidos}
-            nome={(b) => b.nome}
-            porPagina={POR_PAGINA_PEQUENA}
-            vazio="Nenhum jogador banido."
-            linha={(b) => (
-              <>
-                <NomeComAvatar nome={b.nome} detalhe={b.motivo} />
-                <Button tamanho="sm" variante="ghost" onClick={() => aoRemover('banidos', b.nome)}>
-                  Desbanir
-                </Button>
-              </>
-            )}
-          />
-        </div>
+        <CartaoLista
+          titulo="Operadores"
+          acoes={
+            <Badge tom="neutral" semPonto>
+              {dados.listas.ops.length}
+            </Badge>
+          }
+          itens={dados.listas.ops}
+          nome={(j) => j.nome}
+          porPagina={JOGADORES_POR_PAGINA}
+          vazio="Nenhum operador."
+          linha={(j) => <NomeComAvatar nome={j.nome} />}
+        />
       </div>
 
       <ConfirmModal

@@ -19,8 +19,8 @@ export interface CartaoListaProps<T> {
   adicionar?: { rotuloCampo: string; rotuloBotao: string; aoEnviar: (nome: string) => void }
   /** Campo que filtra a lista pelo nome, no lugar do campo de adicionar. */
   busca?: string
-  /** Deixa as linhas acinzentadas (ex.: whitelist desligada); continuam clicáveis. */
-  inativo?: boolean
+  /** Por que a lista está parada (ex.: whitelist desligada): fica cinza e o campo trava. */
+  motivoInativo?: string | null
   className?: string
 }
 
@@ -35,7 +35,7 @@ export function CartaoLista<T>({
   linha,
   adicionar,
   busca,
-  inativo = false,
+  motivoInativo = null,
   className,
 }: CartaoListaProps<T>) {
   const [pagina, setPagina] = useState(0)
@@ -60,7 +60,7 @@ export function CartaoLista<T>({
     adicionar?.aoEnviar(texto)
   }
 
-  const classes = ['jogadores-cartao', inativo && 'jogadores-inativo', className]
+  const classes = ['jogadores-cartao', motivoInativo && 'jogadores-inativo', className]
 
   return (
     <Card titulo={titulo} acoes={acoes} className={classes.filter(Boolean).join(' ')}>
@@ -74,10 +74,11 @@ export function CartaoLista<T>({
             placeholder="Nome no Minecraft"
             value={novo}
             maxLength={16}
+            disabled={Boolean(motivoInativo)}
             aria-invalid={Boolean(erro) || undefined}
             onChange={(e) => setNovo(e.target.value)}
           />
-          <Button variante="primary" type="submit">
+          <Button variante="primary" type="submit" motivoDesabilitado={motivoInativo}>
             {adicionar.rotuloBotao}
           </Button>
         </form>

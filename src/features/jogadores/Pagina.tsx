@@ -45,8 +45,10 @@ export function Pagina() {
       if (acao === 'kick' || d.listas.banidos.some((b) => b.nome === jogador)) {
         return { ...d, online }
       }
+      // Banido perde os privilégios: deixa de ser operador.
       const banidos = [...d.listas.banidos, { nome: jogador, motivo, desde: null }]
-      return { ...d, online, listas: { ...d.listas, banidos } }
+      const ops = d.listas.ops.filter((j) => j.nome !== jogador)
+      return { ...d, online, listas: { ...d.listas, banidos, ops } }
     })
   }
 

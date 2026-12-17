@@ -99,7 +99,8 @@ export function ModalBan({ jogador, acoes, aoFechar, aoConcluir }: ModalKickBanP
       titulo={<TituloModal jogador={jogador}>{tituloDaAcao('ban', jogador)}</TituloModal>}
       descricao={
         <Badge tom="danger" semPonto className="jogadores-aviso">
-          {jogador} será desconectado e não poderá mais entrar até ser desbanido na aba Banidos.
+          {jogador} será desconectado, perde o operador e não poderá mais entrar até receber Unban
+          no Histórico.
         </Badge>
       }
       rotuloConfirmar={`Banir ${jogador}`}
