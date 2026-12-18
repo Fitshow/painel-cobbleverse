@@ -547,6 +547,7 @@ mod testes {
     #[cfg(unix)]
     mod processo_falso {
         use super::*;
+        use crate::servidor::metricas;
         use std::os::unix::fs::PermissionsExt;
 
         /// Servidor falso: imprime os argumentos e o `Done`, e sai ao ler `stop`.
