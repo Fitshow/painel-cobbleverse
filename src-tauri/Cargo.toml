@@ -26,6 +26,8 @@ tauri = { version = "2.13.0", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Já vem com o zip; direto só para abrir o gzip do arquivo do time Pokémon (NBT).
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 keyring = { version = "3", features = ["windows-native"] }
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
 tauri-plugin-notification = "2"

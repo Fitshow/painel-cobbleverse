@@ -26,6 +26,7 @@ Revisar a cada fase e na revisão de segurança da v1.0 (#77).
 | Respostas do RCON                                                        | Servidor e mods                                           | Nenhuma                                                              |
 | Arquivos de mods (`.jar`) e de backups (`.zip`)                          | Quem baixou ou arrastou o arquivo                         | Nenhuma                                                              |
 | `server.properties` e configs                                            | Usuário, mods, outros programas                           | Baixa: podem ter sido editados à mão                                 |
+| Arquivos do mundo (time Pokémon em NBT, `usercache.json`)                | Servidor, mods e quem mexer na pasta                      | Nenhuma: UUID validado, só dentro do mundo, com limite de tamanho    |
 | Respostas de rede (mc-heads.net, teste de porta, Discord, API da Mojang) | Terceiros                                                 | Nenhuma                                                              |
 
 ## Atacantes plausíveis

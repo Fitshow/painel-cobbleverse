@@ -105,6 +105,14 @@ export interface Jogador {
   pingMs: number | null
 }
 
+/** Jogadores online com as vagas e o pico do dia (`comandos::jogadores_online::ResumoOnline`). */
+export interface ResumoOnline {
+  jogadores: Jogador[]
+  /** Vagas do servidor, pelo último `list`; `null` antes do primeiro. */
+  maximo: number | null
+  picoHoje: number
+}
+
 export type OrigemBackup = 'automatico' | 'manual' | 'antes_reset' | 'ao_desligar'
 
 export interface Backup {
