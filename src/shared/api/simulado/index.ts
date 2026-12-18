@@ -389,6 +389,9 @@ export function criarBackendSimulado(): BackendSimulado {
     estado = novo
     onlineDesde = novo === 'online' ? Date.now() : novo === 'parando' ? onlineDesde : null
     for (const ouvinte of ouvintes['servidor://estado']) ouvinte(novo)
+    // Como o rastreio do Rust: os de exemplo entram quando liga e a lista zera quando para.
+    if (novo === 'online') emitir('jogadores://mudou', structuredClone(jogadoresExemplo))
+    if (novo === 'desligado' || novo === 'travou') emitir('jogadores://mudou', [])
   }
   const ligado = () => estado === 'iniciando' || estado === 'online'
   const agenda = criarAgendaSimulada(normalizar)
@@ -724,6 +727,10 @@ export function criarBackendSimulado(): BackendSimulado {
       return `Comando simulado: ${limpo}`
     },
     enderecosRede: async () => ({ radmin: '26.12.34.56', local: '192.168.1.42' }),
+    jogadoresOnline: async () => {
+      const jogadores = estado === 'online' ? structuredClone(jogadoresExemplo) : []
+      return { jogadores, maximo: 10, picoHoje: jogadoresExemplo.length }
+    },
     listasJogadores: async () => structuredClone(listas),
     acaoJogador: async (acao, jogador, motivo) => {
       if (!/^[A-Za-z0-9_]{3,16}$/.test(jogador)) {

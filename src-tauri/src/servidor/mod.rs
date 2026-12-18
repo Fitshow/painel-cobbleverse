@@ -15,6 +15,7 @@ pub mod discord;
 pub mod historico;
 pub mod https;
 pub mod itens;
+pub mod jogadores_online;
 pub mod ledger;
 pub mod listas;
 pub mod listas_arquivo;
@@ -36,6 +37,7 @@ pub mod restaurar;
 pub mod resumo;
 pub mod spark;
 pub mod textile;
+pub mod time_pokemon;
 pub mod validacao;
 pub mod vigia;
 

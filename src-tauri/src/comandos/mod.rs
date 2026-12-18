@@ -14,6 +14,7 @@ pub mod discord;
 pub mod historico;
 pub mod inicio;
 pub mod jogadores;
+pub mod jogadores_online;
 pub mod ledger;
 pub mod localizar;
 pub mod log;

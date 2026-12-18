@@ -51,7 +51,7 @@ pub fn iniciar(
     }
     relatorio.travar().iniciar(agora())?;
     let enviado = Comando::livre(&comando_iniciar())
-        .and_then(|c| gerenciador.enviar(&c, ESPERA_INICIO, SILENCIO_INICIO, false));
+        .and_then(|c| gerenciador.enviar(&c, ESPERA_INICIO, SILENCIO_INICIO, None));
     if let Err(erro) = enviado {
         relatorio.travar().falhar(erro.clone());
         return Err(erro);

@@ -63,7 +63,14 @@ pub fn coletar(gerenciador: &Gerenciador, sistema: &mut System) -> Option<Ponto>
     }
     let pid = gerenciador.pid()?;
     let (tps, mspt) = Comando::livre("spark tps")
-        .and_then(|c| gerenciador.enviar(&c, ESPERA_SPARK, SILENCIO_SPARK, true))
+        .and_then(|c| {
+            gerenciador.enviar(
+                &c,
+                ESPERA_SPARK,
+                SILENCIO_SPARK,
+                Some(crate::servidor::metricas::eh_linha_do_spark),
+            )
+        })
         .map(|linhas| ler_spark_tps(&linhas))
         .unwrap_or((None, None));
     let (memoria_bytes, cpu) = ler_processo(sistema, pid);

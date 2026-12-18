@@ -34,6 +34,7 @@ impl Ouvinte for Emissor {
         let _ = self.app.emit("servidor://estado", estado);
         crate::comandos::bandeja::atualizar(&self.app, estado);
         crate::comandos::discord::ao_mudar_estado(&self.app, estado);
+        crate::comandos::jogadores_online::ao_mudar_estado(&self.app, estado);
         crate::comandos::vigia::ao_mudar_estado(&self.app, estado);
     }
 

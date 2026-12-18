@@ -771,6 +771,26 @@ describe('mods e datapacks no modo simulado', () => {
   })
 })
 
+describe('jogadores online no modo simulado', () => {
+  it('lista os de exemplo só com o servidor ligado e avisa pelo evento', async () => {
+    const backend = criarBackendSimulado()
+    const listas: string[][] = []
+    await backend.ouvir('jogadores://mudou', (l) => listas.push(l.map((j) => j.nome)))
+    expect(await backend.jogadoresOnline()).toMatchObject({ jogadores: [], maximo: 10 })
+    await backend.iniciarServidor()
+    await vi.waitFor(async () => {
+      expect((await backend.jogadoresOnline()).jogadores.length).toBeGreaterThan(0)
+    })
+    const online = await backend.jogadoresOnline()
+    expect(online.picoHoje).toBe(online.jogadores.length)
+    expect(online.jogadores.every((j) => /^[A-Za-z0-9_]{3,16}$/.test(j.nome))).toBe(true)
+    expect(listas.at(-1)).toEqual(online.jogadores.map((j) => j.nome))
+    await backend.pararServidor()
+    await vi.waitFor(async () => expect((await backend.jogadoresOnline()).jogadores).toEqual([]))
+    expect(listas.at(-1)).toEqual([])
+  })
+})
+
 describe('acesso dos amigos no modo simulado', () => {
   it('mensagem com os mods do cliente e portas abertas só com o servidor ligado', async () => {
     const backend = criarBackendSimulado()

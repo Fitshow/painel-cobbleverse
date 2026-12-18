@@ -13,6 +13,7 @@ import type {
   EscolhaFechar,
   ExecucaoTarefa,
   AvisosDiscord,
+  ResumoOnline,
   StatusDiscord,
   TextosAmigos,
   TipoAviso,
@@ -174,6 +175,11 @@ export interface Backend {
   resumoInicio(): Promise<ResumoInicio>
   /** `catalogo`: ids de itens, biomas ou estruturas (Minecraft, mods e datapacks), em ordem. */
   catalogo(tipo: TipoCatalogo): Promise<string[]>
+  /**
+   * `jogadores_online`: quem está online (log, `list` ao ligar, dimensão e ping a cada 30 s),
+   * com as vagas e o pico do dia. Mudanças chegam pelo evento `jogadores://mudou`.
+   */
+  jogadoresOnline(): Promise<ResumoOnline>
   /** `listas_jogadores`: whitelist, OPs e banidos lidos dos arquivos do servidor. */
   listasJogadores(): Promise<ListasJogadores>
   /** `acao_jogador` (A): muda por comando do servidor, com nome e motivo validados no Rust. */

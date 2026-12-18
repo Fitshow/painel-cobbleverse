@@ -131,6 +131,7 @@ export const niveisExemplo: Record<string, Nivel> = {
   resumo_inicio: 'V',
   catalogo: 'V',
   listas_jogadores: 'V',
+  jogadores_online: 'V',
   acao_jogador: 'A',
   definir_whitelist: 'A',
   previa_teleporte: 'V',

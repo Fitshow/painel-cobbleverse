@@ -20,7 +20,6 @@ use serde::Serialize;
 
 use super::comando::Comando;
 use super::log::{self, Evento};
-use super::metricas;
 
 /// Quanto tempo o Parar espera o servidor desligar antes de oferecer o Forçar.
 pub const ESPERA_PARAR: Duration = Duration::from_secs(60);
@@ -132,9 +131,13 @@ struct Interno {
     online_desde: Option<Instant>,
     /// Quem espera a resposta do comando enviado agora (as linhas da saída vão para cá).
     resposta: Option<Sender<String>>,
-    /// Envio silencioso (coleta de métricas): as linhas do Spark não vão para o console.
-    silenciar: bool,
+    /// Envio silencioso (coletas automáticas): as linhas que o filtro reconhece não vão para o
+    /// console.
+    silenciar: Option<Esconder>,
 }
+
+/// Filtro das linhas de uma resposta que ficam fora do console.
+pub type Esconder = fn(&str) -> bool;
 
 /// Guarda o único processo do servidor.
 pub struct Gerenciador {
@@ -153,7 +156,7 @@ impl Gerenciador {
                 entrada: None,
                 online_desde: None,
                 resposta: None,
-                silenciar: false,
+                silenciar: None,
             }),
             envio: Mutex::new(()),
             ouvinte,
@@ -241,7 +244,7 @@ impl Gerenciador {
                         if log::interpretar(&linha) == Some(Evento::Pronto) {
                             let _ = eu.mudar(&mut interno, Gatilho::Pronto);
                         }
-                        interno.silenciar && metricas::eh_linha_do_spark(&linha)
+                        interno.silenciar.is_some_and(|esconder| esconder(&linha))
                     };
                     if !esconder {
                         eu.ouvinte.linha(&linha);
@@ -265,14 +268,14 @@ impl Gerenciador {
 
     /// Envia um comando validado pela entrada do processo e junta as linhas que o servidor
     /// escrever em seguida: espera até `espera` pela primeira e para depois de `silencio`
-    /// sem linha nova. Um comando por vez. Com `silencioso`, as linhas da saída do Spark ficam
-    /// fora do console (só as do Spark: chat e outras linhas continuam aparecendo).
+    /// sem linha nova. Um comando por vez. Com `esconder`, as linhas que o filtro reconhece ficam
+    /// fora do console (só elas: chat e outras linhas continuam aparecendo).
     pub fn enviar(
         &self,
         comando: &Comando,
         espera: Duration,
         silencio: Duration,
-        silencioso: bool,
+        esconder: Option<Esconder>,
     ) -> Result<Vec<String>, String> {
         let _um_por_vez = self.envio.lock().unwrap_or_else(|e| e.into_inner());
         let (tx, rx) = mpsc::channel();
@@ -291,7 +294,7 @@ impl Gerenciador {
                 return Err("Não foi possível enviar o comando ao servidor.".into());
             }
             interno.resposta = Some(tx);
-            interno.silenciar = silencioso;
+            interno.silenciar = esconder;
         }
         let limite = Instant::now() + espera;
         let mut linhas = Vec::new();
@@ -307,7 +310,7 @@ impl Gerenciador {
         {
             let mut interno = self.travar();
             interno.resposta = None;
-            interno.silenciar = false;
+            interno.silenciar = None;
         }
         Ok(linhas)
     }
@@ -632,19 +635,19 @@ done
             let espera = Duration::from_secs(3);
             let silencio = Duration::from_millis(200);
             assert!(
-                g.enviar(&cmd("list"), espera, silencio, false).is_err(),
+                g.enviar(&cmd("list"), espera, silencio, None).is_err(),
                 "desligado"
             );
             g.iniciar(&java, &[], &pasta, false).unwrap();
             assert!(g.aguardar_fora_de(Estado::Iniciando, Duration::from_secs(5)));
-            let list = g.enviar(&cmd("list"), espera, silencio, false).unwrap();
+            let list = g.enviar(&cmd("list"), espera, silencio, None).unwrap();
             assert_eq!(list.len(), 1);
             assert!(list[0].contains("players online: Fulano1"));
-            let save = g.enviar(&cmd("save-all"), espera, silencio, false).unwrap();
+            let save = g.enviar(&cmd("save-all"), espera, silencio, None).unwrap();
             assert_eq!(save.len(), 2);
             assert!(save[1].contains("Saved the game"));
             let say = g
-                .enviar(&cmd("say a & b | c"), espera, silencio, false)
+                .enviar(&cmd("say a & b | c"), espera, silencio, None)
                 .unwrap();
             assert!(say[0].ends_with("eco say a & b | c"));
             assert_eq!(g.parar(Duration::from_secs(5)), Ok(true));
@@ -679,7 +682,7 @@ done
                     &cmd,
                     Duration::from_secs(3),
                     Duration::from_millis(200),
-                    true,
+                    Some(metricas::eh_linha_do_spark),
                 )
                 .unwrap();
             assert_eq!(metricas::ler_spark_tps(&resposta), (Some(20.0), Some(31.0)));
@@ -692,7 +695,7 @@ done
                 &cmd,
                 Duration::from_secs(3),
                 Duration::from_millis(200),
-                false,
+                None,
             )
             .unwrap();
             assert!(

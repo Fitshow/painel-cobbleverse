@@ -163,6 +163,12 @@ describe('criarBackendTauri', () => {
     ])
   })
 
+  it('pede os jogadores online sem parâmetros', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({ jogadores: [], maximo: null, picoHoje: 0 })
+    expect(await backend.jogadoresOnline()).toEqual({ jogadores: [], maximo: null, picoHoje: 0 })
+    expect(invoke).toHaveBeenLastCalledWith('jogadores_online', {})
+  })
+
   it('pede o acesso dos amigos sem passar IP nem porta', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ portas: [] })
     await backend.acessoAmigos()
