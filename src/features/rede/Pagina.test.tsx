@@ -72,6 +72,24 @@ describe('tela Rede e Acesso', () => {
     expect(acesso).toHaveBeenCalledTimes(2)
   })
 
+  it('usa a porta do jogo do server.properties nos endereços e no teste', async () => {
+    const original = backend.acessoAmigos.bind(backend)
+    vi.spyOn(backend, 'acessoAmigos').mockImplementation(async () => {
+      const a = await original()
+      return {
+        ...a,
+        portaJogo: 25566,
+        portas: a.portas.map((p) => (p.porta === 25565 ? { ...p, porta: 25566 } : p)),
+      }
+    })
+    montar()
+    const portas = await screen.findByRole('list', { name: 'Portas' })
+    expect(portas).toHaveTextContent('25566 · Minecraft')
+    expect(portas).toHaveTextContent('8100 · BlueMap')
+    expect(cartao('IP do Radmin (amigos)')).toHaveTextContent('26.10.20.30:25566')
+    expect(cartao('IP local (mesma casa)')).toHaveTextContent('192.168.0.10:25566')
+  })
+
   it('copia a mensagem pronta para os amigos', async () => {
     const usuario = userEvent.setup()
     montar()
@@ -146,6 +164,7 @@ describe('tela Rede e Acesso', () => {
     vi.spyOn(backend, 'acessoAmigos').mockResolvedValue({
       enderecos: { radmin: null, local: null },
       portas: [],
+      portaJogo: 25565,
       detalhes: 'Endereço: ligue a Radmin VPN no PC do servidor para ver o IP.',
       textos: { titulo: 'Servidor da galera', recado: '' },
     })
@@ -216,8 +235,10 @@ describe('Discord na tela Rede e Acesso', () => {
       'https://evil.com/https://discord.com/api/webhooks/1/abc',
       ...maliciosas('textoServidor').slice(0, 3),
     ]) {
+      // Colar, como quem copia a URL: digitar tecla por tecla deixava o teste lento.
       await usuario.clear(campo)
-      await usuario.type(campo, ruim.slice(0, 200))
+      await usuario.click(campo)
+      await usuario.paste(ruim.slice(0, 200))
       await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
       expect(screen.getByRole('alert')).toHaveTextContent('Use a URL do webhook copiada do Discord')
     }

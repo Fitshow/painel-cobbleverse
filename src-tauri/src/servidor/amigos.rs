@@ -1,5 +1,6 @@
 //! Rede e acesso: teste das portas do jogo e do mapa pelo IP da Radmin e a mensagem para os
-//! amigos. Só testa as portas fixas e só nos IPs do próprio PC (nenhum IP vem do front).
+//! amigos. Só testa a porta do jogo (do `server.properties`) e a do mapa, e só no IP da Radmin do
+//! próprio PC (nenhum IP ou porta vem do front).
 //!
 //! A mensagem tem três partes: o título e o recado do fim, escritos pelo usuário e guardados em
 //! `painel/amigos.json`, e o meio, montado a cada leitura com o IP, a versão do COBBLEVERSE e os
@@ -19,6 +20,11 @@ use crate::servidor::validacao::TextoVariasLinhas;
 
 /// Porta do jogo testada.
 pub const PORTA_JOGO: u16 = 25565;
+
+/// A porta do jogo lida do `server.properties`; 0 (porta sorteada) ou ausente vira a padrão.
+pub fn porta_do_jogo(lida: Option<u16>) -> u16 {
+    lida.filter(|p| *p != 0).unwrap_or(PORTA_JOGO)
+}
 const TEMPO_LIMITE: Duration = Duration::from_secs(2);
 /// Título e recado da mensagem, em `painel/amigos.json`.
 pub const ARQUIVO_TEXTOS: &str = "amigos.json";
@@ -107,6 +113,7 @@ pub fn porta_aberta(ip: Ipv4Addr, porta: u16) -> bool {
 /// próprio PC e só são aceitos se forem da Radmin.
 pub fn testar(
     enderecos: &EnderecosRede,
+    porta_jogo: u16,
     testar_porta: impl Fn(Ipv4Addr, u16) -> bool,
 ) -> Vec<TestePorta> {
     let Some(ip) = enderecos
@@ -117,7 +124,7 @@ pub fn testar(
     else {
         return Vec::new();
     };
-    [PORTA_JOGO, bluemap::PORTA]
+    [porta_jogo, bluemap::PORTA]
         .into_iter()
         .map(|porta| TestePorta {
             ip: ip.to_string(),
@@ -131,13 +138,14 @@ pub fn testar(
 /// e o recado ficam com a tela.
 pub fn detalhes(
     enderecos: &EnderecosRede,
+    porta_jogo: u16,
     versao_cobbleverse: Option<&str>,
     mods: &[ModCliente],
 ) -> String {
     let mut linhas = Vec::new();
     match &enderecos.radmin {
         Some(ip) => {
-            linhas.push(format!("Endereço (Radmin VPN): {ip}:{PORTA_JOGO}"));
+            linhas.push(format!("Endereço (Radmin VPN): {ip}:{porta_jogo}"));
             linhas.push(format!("Mapa: {}", bluemap::endereco(ip)));
         }
         None => linhas.push("Endereço: ligue a Radmin VPN no PC do servidor para ver o IP.".into()),
@@ -185,10 +193,14 @@ mod testes {
             },
         ];
         assert_eq!(
-            detalhes(&enderecos(Some("26.10.20.30")), Some("1.8.0"), &mods),
+            detalhes(&enderecos(Some("26.10.20.30")), 25565, Some("1.8.0"), &mods),
             "Endereço (Radmin VPN): 26.10.20.30:25565\nMapa: http://26.10.20.30:8100\nModpack: COBBLEVERSE 1.8.0\nMods a mais para instalar no seu perfil:\n- Chunk Loaders 1.2.9\n- Sem versão"
         );
-        let sem = detalhes(&enderecos(None), None, &[]);
+        assert!(
+            detalhes(&enderecos(Some("26.10.20.30")), 25566, None, &[])
+                .starts_with("Endereço (Radmin VPN): 26.10.20.30:25566\n")
+        );
+        let sem = detalhes(&enderecos(None), 25565, None, &[]);
         assert!(sem.contains("ligue a Radmin VPN"));
         assert!(sem.contains("Modpack: COBBLEVERSE\n"));
         assert!(sem.ends_with("Nenhum mod a mais para instalar."));
@@ -261,7 +273,7 @@ mod testes {
 
     #[test]
     fn testa_as_duas_portas_no_ip_da_radmin() {
-        let r = testar(&enderecos(Some("26.10.20.30")), |_, porta| {
+        let r = testar(&enderecos(Some("26.10.20.30")), PORTA_JOGO, |_, porta| {
             porta == PORTA_JOGO
         });
         assert_eq!(
@@ -279,13 +291,23 @@ mod testes {
                 },
             ]
         );
-        assert!(testar(&enderecos(None), |_, _| true).is_empty());
+        assert!(testar(&enderecos(None), PORTA_JOGO, |_, _| true).is_empty());
+    }
+
+    #[test]
+    fn porta_do_jogo_vem_do_server_properties() {
+        assert_eq!(porta_do_jogo(Some(25566)), 25566);
+        assert_eq!(porta_do_jogo(Some(0)), PORTA_JOGO);
+        assert_eq!(porta_do_jogo(None), PORTA_JOGO);
+        let r = testar(&enderecos(Some("26.10.20.30")), 25566, |_, _| true);
+        assert_eq!(r[0].porta, 25566);
+        assert_eq!(r[1].porta, 8100);
     }
 
     #[test]
     fn seguranca_so_portas_fixas_e_ip_da_radmin() {
         let chamados = std::cell::RefCell::new(Vec::new());
-        testar(&enderecos(Some("26.1.2.3")), |ip, porta| {
+        testar(&enderecos(Some("26.1.2.3")), PORTA_JOGO, |ip, porta| {
             chamados.borrow_mut().push((ip, porta));
             false
         });
@@ -299,7 +321,10 @@ mod testes {
         // Um "IP da Radmin" que não é da faixa 26.x não é testado.
         for ip in ["8.8.8.8", "192.168.0.1", "lixo", "26.1.2.3:80"] {
             assert!(
-                testar(&enderecos(Some(ip)), |_, _| panic!("não devia testar {ip}")).is_empty()
+                testar(&enderecos(Some(ip)), PORTA_JOGO, |_, _| panic!(
+                    "não devia testar {ip}"
+                ))
+                .is_empty()
             );
         }
     }

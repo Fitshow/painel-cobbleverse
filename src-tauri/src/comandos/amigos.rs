@@ -25,6 +25,8 @@ use crate::servidor::resumo;
 pub struct AcessoAmigos {
     pub enderecos: EnderecosRede,
     pub portas: Vec<TestePorta>,
+    /// Porta do jogo do `server.properties` (25565 quando não há).
+    pub porta_jogo: u16,
     /// Meio da mensagem, montado agora com o IP, o COBBLEVERSE e os mods da pasta do servidor.
     pub detalhes: String,
     /// Título e recado escritos pelo usuário.
@@ -47,7 +49,7 @@ fn pasta_dados(app: &AppHandle) -> Option<PathBuf> {
     app.try_state::<Pastas>().map(|p| p.dados())
 }
 
-/// IPs do PC, portas 25565 e 8100 testadas pelo IP da Radmin e a mensagem pronta para colar.
+/// IPs do PC, porta do jogo e 8100 testadas pelo IP da Radmin e a mensagem pronta para colar.
 #[tauri::command]
 pub async fn acesso_amigos(app: AppHandle) -> Result<AcessoAmigos, String> {
     nivel::exigir("acesso_amigos")?;
@@ -58,9 +60,9 @@ pub async fn acesso_amigos(app: AppHandle) -> Result<AcessoAmigos, String> {
             .map(|a| obter_em(&a).pasta_servidor)
             .filter(|p| !p.trim().is_empty())
             .map(PathBuf::from);
-        let (versao, mods) = match &pasta {
+        let (versao, mods, porta) = match &pasta {
             Some(servidor) => {
-                let (mundo, _) = mundo_e_porta(servidor);
+                let (mundo, porta) = mundo_e_porta(servidor);
                 let base = arquivo(&app)
                     .ok()
                     .and_then(|c| {
@@ -71,13 +73,16 @@ pub async fn acesso_amigos(app: AppHandle) -> Result<AcessoAmigos, String> {
                 (
                     resumo::versoes(servidor).cobbleverse,
                     mods_do_cliente(&pacotes),
+                    Some(porta),
                 )
             }
-            None => (None, Vec::new()),
+            None => (None, Vec::new(), None),
         };
+        let porta_jogo = amigos::porta_do_jogo(porta);
         Ok(AcessoAmigos {
-            portas: testar(&enderecos, porta_aberta),
-            detalhes: detalhes(&enderecos, versao.as_deref(), &mods),
+            portas: testar(&enderecos, porta_jogo, porta_aberta),
+            porta_jogo,
+            detalhes: detalhes(&enderecos, porta_jogo, versao.as_deref(), &mods),
             textos: pasta_dados(&app)
                 .map(|p| amigos::ler_textos(&p))
                 .unwrap_or_default(),
@@ -148,11 +153,13 @@ mod testes {
                 local: None,
             },
             portas: Vec::new(),
+            porta_jogo: 25566,
             detalhes: "x".into(),
             textos: salvo,
         })
         .unwrap();
         assert_eq!(json["textos"]["recado"], "Chega mais");
+        assert_eq!(json["portaJogo"], 25566);
         std::fs::remove_dir_all(pasta).unwrap();
     }
 

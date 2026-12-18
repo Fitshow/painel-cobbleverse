@@ -18,13 +18,7 @@ import { ModalAviso, ModalMensagem } from './ModaisRede'
 import type { DadosRede } from './useRede'
 import './rede.css'
 
-const PORTA_JOGO = 25565
 const PORTA_MAPA = 8100
-
-const NOME_PORTA: Record<number, string> = {
-  [PORTA_JOGO]: 'Minecraft',
-  [PORTA_MAPA]: 'BlueMap',
-}
 
 const AVISOS: readonly { chave: TipoAviso; rotulo: string }[] = [
   { chave: 'ligou', rotulo: 'Servidor ligou' },
@@ -70,11 +64,16 @@ function CartaoEndereco({ rotulo, valor, nota, vazio }: Endereco) {
   )
 }
 
-function LinhaPorta({ teste }: { teste: TestePorta }) {
+function nomeDaPorta(porta: number, portaJogo: number) {
+  if (porta === portaJogo) return 'Minecraft'
+  return porta === PORTA_MAPA ? 'BlueMap' : 'Porta'
+}
+
+function LinhaPorta({ teste, portaJogo }: { teste: TestePorta; portaJogo: number }) {
   return (
     <li className="rede-porta">
       <span>
-        {teste.porta} · {NOME_PORTA[teste.porta] ?? 'Porta'}
+        {teste.porta} · {nomeDaPorta(teste.porta, portaJogo)}
       </span>
       <Badge tom={teste.aberta ? 'success' : 'danger'}>{teste.aberta ? 'Aberta' : 'Fechada'}</Badge>
     </li>
@@ -242,17 +241,18 @@ export function TelaRede({ dados }: { dados: DadosRede }) {
   const mensagem = acesso && montarMensagem(acesso.textos, acesso.detalhes)
   const radmin = acesso?.enderecos.radmin ?? null
   const local = acesso?.enderecos.local ?? null
+  const portaJogo = acesso?.portaJogo ?? 25565
 
   const enderecos: Endereco[] = [
     {
       rotulo: 'IP do Radmin (amigos)',
-      valor: radmin && `${radmin}:${PORTA_JOGO}`,
+      valor: radmin && `${radmin}:${portaJogo}`,
       nota: 'Use este fora de casa, pela rede Radmin.',
       vazio: SEM_RADMIN,
     },
     {
       rotulo: 'IP local (mesma casa)',
-      valor: local && `${local}:${PORTA_JOGO}`,
+      valor: local && `${local}:${portaJogo}`,
       nota: 'Para PCs no mesmo roteador.',
       vazio: 'Não foi possível achar o IP deste PC na rede.',
     },
@@ -308,7 +308,7 @@ export function TelaRede({ dados }: { dados: DadosRede }) {
               ) : (
                 <ul className="rede-lista" aria-label="Portas">
                   {acesso.portas.map((t) => (
-                    <LinhaPorta key={t.porta} teste={t} />
+                    <LinhaPorta key={t.porta} teste={t} portaJogo={portaJogo} />
                   ))}
                 </ul>
               )}

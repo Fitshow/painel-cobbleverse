@@ -439,9 +439,10 @@ export function criarBackendSimulado(): BackendSimulado {
     listarPacotes: async () => pacotes.map((p) => ({ ...p })),
     acessoAmigos: async () => {
       const radmin = '26.10.20.30'
+      const porta = Number(propriedades['server-port']) || 25565
       const extras = pacotes.filter((p) => p.tipo === 'mod' && p.ligado && p.clienteTambem)
       const linhas = [
-        `Endereço (Radmin VPN): ${radmin}:25565`,
+        `Endereço (Radmin VPN): ${radmin}:${porta}`,
         `Mapa: http://${radmin}:8100`,
         'Modpack: COBBLEVERSE 1.8.0',
         ...(extras.length
@@ -454,9 +455,10 @@ export function criarBackendSimulado(): BackendSimulado {
       return {
         enderecos: { radmin, local: '192.168.0.10' },
         portas: [
-          { ip: radmin, porta: 25565, aberta: ligado() },
+          { ip: radmin, porta, aberta: ligado() },
           { ip: radmin, porta: 8100, aberta: ligado() },
         ],
+        portaJogo: porta,
         detalhes: linhas.join('\n'),
         textos: { ...textosAmigos },
       }

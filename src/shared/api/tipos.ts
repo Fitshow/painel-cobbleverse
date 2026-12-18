@@ -300,6 +300,8 @@ export interface TextosAmigos {
 export interface AcessoAmigos {
   enderecos: EnderecosRede
   portas: TestePorta[]
+  /** Porta do jogo do `server.properties` (25565 quando não há). */
+  portaJogo: number
   /** Meio da mensagem, montado na hora com o IP, o COBBLEVERSE e os mods a mais. */
   detalhes: string
   textos: TextosAmigos
