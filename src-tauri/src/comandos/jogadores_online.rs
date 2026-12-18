@@ -19,6 +19,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::comandos::config::{arquivo, obter_em};
 use crate::comandos::console::enviar_com;
 use crate::comandos::servidor::mundo_e_porta;
+use crate::comandos::sessoes::Sessoes;
 use crate::seguranca::nivel;
 use crate::servidor::comando::Comando;
 use crate::servidor::jogadores_online::{
@@ -197,6 +198,15 @@ impl Online {
         self.consultar(agora);
     }
 
+    /// Quem está online agora, em minúsculas (para o histórico de sessões).
+    pub fn nomes_online(&self) -> std::collections::BTreeSet<String> {
+        travar(&self.rastreio)
+            .nomes()
+            .iter()
+            .map(|n| n.as_str().to_ascii_lowercase())
+            .collect()
+    }
+
     /// Lista para a tela. Relê o time de todos, que pode ter mudado no último salvamento.
     pub fn resumo(&self, agora: u64, dia: i64) -> ResumoOnline {
         let nomes = travar(&self.rastreio).nomes();
@@ -276,15 +286,22 @@ impl Servidor for ServidorReal {
     }
 }
 
-/// Cria (no `setup`) e inicia a thread do rastreio.
-pub fn iniciar(app: &AppHandle, gerenciador: Arc<Gerenciador>) -> Arc<Online> {
+/// Cria (no `setup`) e inicia a thread do rastreio. Cada mudança na lista vai também para o
+/// histórico de sessões (#42).
+pub fn iniciar(
+    app: &AppHandle,
+    gerenciador: Arc<Gerenciador>,
+    sessoes: Arc<Sessoes>,
+) -> Arc<Online> {
     let emissor = app.clone();
     let online = Arc::new(Online::novo(
         Box::new(ServidorReal {
             app: app.clone(),
             gerenciador,
         }),
-        Box::new(move |lista| {
+        Box::new(move |lista: Vec<JogadorOnline>| {
+            let nomes: Vec<String> = lista.iter().map(|j| j.nome.clone()).collect();
+            sessoes.observar(&nomes, agora());
             let _ = emissor.emit("jogadores://mudou", lista);
         }),
     ));

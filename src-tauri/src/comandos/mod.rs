@@ -26,6 +26,7 @@ pub mod raids;
 pub mod rede;
 pub mod regras;
 pub mod servidor;
+pub mod sessoes;
 pub mod sistema;
 pub mod spark;
 pub mod teleporte_itens;

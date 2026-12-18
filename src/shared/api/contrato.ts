@@ -14,6 +14,8 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   ResumoOnline,
+  ResumoSessoes,
+  SessaoDoDia,
   StatusDiscord,
   TextosAmigos,
   TipoAviso,
@@ -180,6 +182,13 @@ export interface Backend {
    * com as vagas e o pico do dia. Mudanças chegam pelo evento `jogadores://mudou`.
    */
   jogadoresOnline(): Promise<ResumoOnline>
+  /**
+   * `historico_sessoes`: minutos jogados nesta semana (de segunda 00:00) por jogador, do maior
+   * para o menor, com as entradas e saídas gravadas pelo painel e os logs antigos.
+   */
+  historicoSessoes(): Promise<ResumoSessoes[]>
+  /** `sessoes_jogador`: entradas e saídas de um jogador nesta semana (nome validado no Rust). */
+  sessoesJogador(jogador: string): Promise<SessaoDoDia[]>
   /** `listas_jogadores`: whitelist, OPs e banidos lidos dos arquivos do servidor. */
   listasJogadores(): Promise<ListasJogadores>
   /** `acao_jogador` (A): muda por comando do servidor, com nome e motivo validados no Rust. */

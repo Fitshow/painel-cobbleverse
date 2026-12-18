@@ -35,6 +35,7 @@ pub mod regras;
 pub mod resetar;
 pub mod restaurar;
 pub mod resumo;
+pub mod sessoes;
 pub mod spark;
 pub mod textile;
 pub mod time_pokemon;

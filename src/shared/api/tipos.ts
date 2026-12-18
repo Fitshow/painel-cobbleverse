@@ -113,6 +113,23 @@ export interface ResumoOnline {
   picoHoje: number
 }
 
+/** Minutos jogados nesta semana (`servidor::sessoes::ResumoSessoes`). */
+export interface ResumoSessoes {
+  nome: string
+  minutosSemana: number
+}
+
+/** Uma sessão de um jogador nesta semana (`servidor::sessoes::SessaoDoDia`). */
+export interface SessaoDoDia {
+  /** Dia local da entrada, `AAAA-MM-DD`. */
+  dia: string
+  /** Segundos desde 1970; uma sessão que começou antes da semana conta a partir da segunda. */
+  entrada: number
+  /** `null`: ainda online. */
+  saida: number | null
+  minutos: number
+}
+
 export type OrigemBackup = 'automatico' | 'manual' | 'antes_reset' | 'ao_desligar'
 
 export interface Backup {

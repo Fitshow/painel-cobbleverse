@@ -70,8 +70,13 @@ pub fn run() {
             let ouvir_chunky = Arc::clone(&chunky);
             log.ao_receber(move |linha| ouvir_chunky.ver_linha(linha));
             app.manage(chunky);
-            let online =
-                comandos::jogadores_online::iniciar(app.handle(), Arc::clone(&gerenciador));
+            let sessoes = comandos::sessoes::iniciar(app.handle());
+            let online = comandos::jogadores_online::iniciar(
+                app.handle(),
+                Arc::clone(&gerenciador),
+                Arc::clone(&sessoes),
+            );
+            app.manage(sessoes);
             let ouvir_online = Arc::clone(&online);
             log.ao_receber(move |linha| {
                 use comandos::jogadores_online::{agora, hoje};
@@ -155,6 +160,8 @@ pub fn run() {
             comandos::mods::adicionar_mod,
             comandos::amigos::acesso_amigos,
             comandos::jogadores_online::jogadores_online,
+            comandos::sessoes::historico_sessoes,
+            comandos::sessoes::sessoes_jogador,
             comandos::amigos::salvar_mensagem_amigos,
             comandos::bandeja::escolher_ao_fechar,
             comandos::bandeja::sair_do_painel,
