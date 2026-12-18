@@ -112,6 +112,15 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenNthCalledWith(4, 'dar_item', item)
   })
 
+  it('chama definir_modo_jogo com o jogador e o modo', async () => {
+    vi.mocked(invoke).mockResolvedValue('ok')
+    await backend.definirModoJogo('Fulano1', 'espectador')
+    expect(invoke).toHaveBeenCalledWith('definir_modo_jogo', {
+      jogador: 'Fulano1',
+      modo: 'espectador',
+    })
+  })
+
   it('pede as métricas', async () => {
     vi.mocked(invoke).mockResolvedValue(null)
     await backend.metricasAtuais()

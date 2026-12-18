@@ -46,6 +46,7 @@ function montar(dados: Partial<DadosJogadores> = {}) {
     aoAdicionar: vi.fn(),
     aoConfirmarMudanca: vi.fn(),
     aoVerSessoes: vi.fn(),
+    aoMudarModo: vi.fn(),
   }
   render(<TelaJogadores dados={{ ...base, ...dados }} {...props} />)
   return props
@@ -314,6 +315,85 @@ describe('tela Jogadores', () => {
       expect(aoAbrirAcao).toHaveBeenLastCalledWith(acao, 'Visitante')
     }
     expect(tituloDaAcao('kick', 'Fulano1')).toBe('Expulsar Fulano1?')
+  })
+
+  it('os botões de modo de jogo ficam entre o ping e o Teleportar, na ordem A, C, S e E', async () => {
+    const usuario = userEvent.setup()
+    const { aoMudarModo } = montar()
+    const cabecalhos = screen.getAllByRole('columnheader').map((c) => c.textContent ?? '')
+    const ping = cabecalhos.findIndex((t) => t.startsWith('Ping'))
+    expect(cabecalhos[ping + 1]).toBe('Modo')
+    expect(cabecalhos[ping + 2]).toBe('Ações')
+    const botoes = within(
+      screen.getByRole('group', { name: 'Modo de jogo de Visitante' }),
+    ).getAllByRole('button')
+    expect(botoes.map((b) => b.textContent)).toEqual(['A', 'C', 'S', 'E'])
+    expect(botoes.map((b) => b.title)).toEqual([
+      'Aventura',
+      'Criativo',
+      'Sobrevivência',
+      'Espectador',
+    ])
+    // Mesma classe de tamanho em todos e uma cor diferente em cada.
+    expect(botoes.every((b) => b.classList.contains('jogadores-modo'))).toBe(true)
+    const cores = botoes.map((b) => [...b.classList].find((c) => c.startsWith('jogadores-modo-')))
+    expect(new Set(cores).size).toBe(4)
+    for (const [nome, modo] of [
+      ['Aventura', 'aventura'],
+      ['Criativo', 'criativo'],
+      ['Sobrevivência', 'sobrevivencia'],
+      ['Espectador', 'espectador'],
+    ] as const) {
+      await usuario.click(screen.getByRole('button', { name: `Modo ${nome} para Visitante` }))
+      expect(aoMudarModo).toHaveBeenLastCalledWith('Visitante', modo)
+    }
+    expect(aoMudarModo).toHaveBeenCalledTimes(4)
+  })
+
+  it('enquanto um modo é enviado, os quatro botões ficam desabilitados', async () => {
+    const usuario = userEvent.setup()
+    const aoMudarModo = vi.fn()
+    render(
+      <TelaJogadores
+        dados={base}
+        aoAbrirAcao={vi.fn()}
+        aoAlternarWhitelist={vi.fn()}
+        aoAdicionar={vi.fn()}
+        aoConfirmarMudanca={vi.fn()}
+        aoMudarModo={aoMudarModo}
+        mudandoModo
+      />,
+    )
+    const botoes = within(
+      screen.getByRole('group', { name: 'Modo de jogo de Fulano1' }),
+    ).getAllByRole('button')
+    expect(botoes).toHaveLength(4)
+    for (const botao of botoes) {
+      expect(botao).toBeDisabled()
+      await usuario.click(botao)
+    }
+    expect(aoMudarModo).not.toHaveBeenCalled()
+  })
+
+  it('sem quem mude o modo, a coluna Modo não aparece', () => {
+    render(
+      <TelaJogadores
+        dados={base}
+        aoAbrirAcao={vi.fn()}
+        aoAlternarWhitelist={vi.fn()}
+        aoAdicionar={vi.fn()}
+        aoConfirmarMudanca={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('columnheader', { name: 'Modo' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Modo de jogo de Fulano1' })).toBeNull()
+  })
+
+  it('nome com HTML nos botões de modo fica como texto', () => {
+    const nome = '<img src=x onerror=alert(1)>'
+    montar({ online: [{ ...jogadorOnline, nome }] })
+    expect(screen.getByRole('button', { name: `Modo Criativo para ${nome}` })).toBeInTheDocument()
+    expect(document.querySelector('img[src="x"]')).toBeNull()
   })
 
   it('interruptor da whitelist avisa a mudança e apaga a lista desligada', async () => {

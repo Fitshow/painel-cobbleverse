@@ -1,5 +1,6 @@
-//! Teleportar e dar item. Cada ação tem uma prévia (V) que devolve o comando exato que o modal
-//! mostra, e o envio (A) monta o mesmo comando pelo mesmo caminho.
+//! Teleportar, dar item e mudar o modo de jogo. Teleportar e dar item têm uma prévia (V) que
+//! devolve o comando exato que o modal mostra, e o envio (A) monta o mesmo comando pelo mesmo
+//! caminho. O modo de jogo vai direto, pelos botões da lista online.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,7 +14,9 @@ use crate::comandos::console::{ESPERA_RESPOSTA, enviar_com};
 use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
 use crate::servidor::catalogo::{Cache, TipoCatalogo};
-use crate::servidor::comando::{Comando, Coordenadas, give, tp_para_coordenadas, tp_para_jogador};
+use crate::servidor::comando::{
+    Comando, Coordenadas, ModoJogo, gamemode, give, tp_para_coordenadas, tp_para_jogador,
+};
 use crate::servidor::itens::{ESPACOS_INVENTARIO, espacos, tamanho_pilha};
 use crate::servidor::processo::Gerenciador;
 use crate::servidor::validacao::{IdJogo, NomeJogador};
@@ -24,6 +27,27 @@ use crate::servidor::validacao::{IdJogo, NomeJogador};
 pub enum Destino {
     Jogador { nome: String },
     Coordenadas { x: i32, y: i32, z: i32 },
+}
+
+/// Modo de jogo como o front manda; qualquer outro texto é recusado na leitura do JSON.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Modo {
+    Aventura,
+    Criativo,
+    Sobrevivencia,
+    Espectador,
+}
+
+impl From<Modo> for ModoJogo {
+    fn from(modo: Modo) -> Self {
+        match modo {
+            Modo::Aventura => Self::Aventura,
+            Modo::Criativo => Self::Criativo,
+            Modo::Sobrevivencia => Self::Sobrevivencia,
+            Modo::Espectador => Self::Espectador,
+        }
+    }
 }
 
 /// O que o modal mostra antes de enviar.
@@ -51,6 +75,10 @@ pub fn montar_teleporte(jogador: &str, destino: &Destino) -> Result<Comando, Str
             },
         ),
     }
+}
+
+pub fn montar_modo_jogo(jogador: &str, modo: Modo) -> Result<Comando, String> {
+    gamemode(modo.into(), &NomeJogador::novo(jogador)?)
 }
 
 /// Monta o `give` só com item que está no catálogo de itens.
@@ -183,6 +211,19 @@ pub async fn dar_item(
     enviar_e_registrar("dar_item", &app, &gerenciador, comando).await
 }
 
+/// Muda o modo de jogo de um jogador online pelo console.
+#[tauri::command]
+pub async fn definir_modo_jogo(
+    app: AppHandle,
+    gerenciador: State<'_, Arc<Gerenciador>>,
+    jogador: String,
+    modo: Modo,
+) -> Result<String, String> {
+    nivel::exigir("definir_modo_jogo")?;
+    let comando = montar_modo_jogo(&jogador, modo);
+    enviar_e_registrar("definir_modo_jogo", &app, &gerenciador, comando).await
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -304,6 +345,59 @@ mod testes {
             "MINECRAFT:DIAMOND",
         ] {
             assert!(montar_dar_item("Fulano1", item, 1, &c).is_err(), "{item:?}");
+        }
+    }
+
+    #[test]
+    fn monta_os_quatro_modos_de_jogo() {
+        for (modo, esperado) in [
+            (Modo::Aventura, "gamemode adventure Fulano1"),
+            (Modo::Criativo, "gamemode creative Fulano1"),
+            (Modo::Sobrevivencia, "gamemode survival Fulano1"),
+            (Modo::Espectador, "gamemode spectator Fulano1"),
+        ] {
+            assert_eq!(
+                montar_modo_jogo("Fulano1", modo).unwrap().as_str(),
+                esperado
+            );
+        }
+    }
+
+    #[test]
+    fn modo_de_jogo_recusa_nomes_maliciosos() {
+        use crate::servidor::maliciosas::maliciosas;
+        for nome in maliciosas("nomesJogador") {
+            assert!(montar_modo_jogo(&nome, Modo::Criativo).is_err(), "{nome:?}");
+        }
+    }
+
+    #[test]
+    fn modo_vem_do_json_do_front_e_recusa_o_resto() {
+        for (texto, modo) in [
+            ("aventura", Modo::Aventura),
+            ("criativo", Modo::Criativo),
+            ("sobrevivencia", Modo::Sobrevivencia),
+            ("espectador", Modo::Espectador),
+        ] {
+            assert_eq!(
+                serde_json::from_str::<Modo>(&format!("\"{texto}\"")).unwrap(),
+                modo
+            );
+        }
+        for invalido in [
+            r#""creative""#,
+            r#""Criativo""#,
+            r#""criativo spectator""#,
+            r#""criativo\nstop""#,
+            r#""""#,
+            "1",
+            "null",
+            r#"{"modo":"criativo"}"#,
+        ] {
+            assert!(
+                serde_json::from_str::<Modo>(invalido).is_err(),
+                "{invalido}"
+            );
         }
     }
 

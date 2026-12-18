@@ -168,9 +168,11 @@ O histórico de sessões (`comandos::sessoes`, regras em `servidor::sessoes`) ob
 
 A tela Jogadores (`features/jogadores/useJogadores.ts`) lê as listas, os jogadores online, os minutos da semana (`historico_sessoes`) e o `white-list` do `server.properties`, e relê tudo depois de cada mudança e quando o servidor muda de estado. A lista online também muda pelo evento `jogadores://mudou`. Quem está na whitelist e não jogou na semana aparece no Histórico com 0 min. Clicar no nome no Histórico abre as sessões da semana (`sessoes_jogador`), por dia.
 
-### Teleportar e dar item (`servidor::itens` e `comandos::teleporte_itens`)
+### Teleportar, dar item e modo de jogo (`servidor::itens` e `comandos::teleporte_itens`)
 
 Cada ação tem uma prévia (V) e o envio (A), que montam o comando pelos mesmos construtores, então o comando enviado é igual ao que o modal mostra. `teleportar` aceita outro jogador ou coordenadas dentro do mundo (x e z até ±30.000.000, y de −64 a 320). `dar_item` só aceita item que está no catálogo de itens (#36) e quantidade de 1 a 2304 (o inventário inteiro); a prévia diz quanto o item empilha (1, 16 ou 64, por regras do nome do id, porque o tamanho da pilha não fica nos arquivos dos mods) e quantos espaços ocupa, avisando quando passa dos 36 espaços. Nomes passam por `NomeJogador`, então seletores como `@a` e `@e` são recusados.
+
+`definir_modo_jogo` (A, #175) é o que os botões A, C, S e E da lista online chamam: manda `gamemode adventure|creative|survival|spectator <jogador>` pelo console, sem prévia. O modo chega do front como `aventura`, `criativo`, `sobrevivencia` ou `espectador`; qualquer outro texto é recusado na leitura do JSON, antes de montar o comando.
 
 ### Métricas (`servidor::metricas` e `comandos::metricas`)
 

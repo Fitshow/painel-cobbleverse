@@ -82,6 +82,15 @@ pub enum Lista {
     TirarOp,
 }
 
+/// Modo de jogo do `/gamemode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModoJogo {
+    Aventura,
+    Criativo,
+    Sobrevivencia,
+    Espectador,
+}
+
 /// O que procurar no `/locate`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Alvo {
@@ -139,6 +148,17 @@ pub fn lista(acao: Lista, jogador: &NomeJogador) -> Result<Comando, String> {
 /// `whitelist on|off`: liga ou desliga a whitelist.
 pub fn whitelist_ligada(ligada: bool) -> Result<Comando, String> {
     Comando::montar(&["whitelist", if ligada { "on" } else { "off" }])
+}
+
+/// `gamemode <modo> <jogador>`.
+pub fn gamemode(modo: ModoJogo, jogador: &NomeJogador) -> Result<Comando, String> {
+    let modo = match modo {
+        ModoJogo::Aventura => "adventure",
+        ModoJogo::Criativo => "creative",
+        ModoJogo::Sobrevivencia => "survival",
+        ModoJogo::Espectador => "spectator",
+    };
+    Comando::montar(&["gamemode", modo, jogador.as_str()])
 }
 
 /// `say <mensagem>`.
@@ -324,6 +344,24 @@ mod testes {
     fn liga_e_desliga_a_whitelist() {
         assert_eq!(whitelist_ligada(true).unwrap().as_str(), "whitelist on");
         assert_eq!(whitelist_ligada(false).unwrap().as_str(), "whitelist off");
+    }
+
+    #[test]
+    fn gamemode_nos_quatro_modos() {
+        let em = |modo| gamemode(modo, &jogador("Fulano1")).unwrap();
+        assert_eq!(
+            em(ModoJogo::Aventura).as_str(),
+            "gamemode adventure Fulano1"
+        );
+        assert_eq!(em(ModoJogo::Criativo).as_str(), "gamemode creative Fulano1");
+        assert_eq!(
+            em(ModoJogo::Sobrevivencia).as_str(),
+            "gamemode survival Fulano1"
+        );
+        assert_eq!(
+            em(ModoJogo::Espectador).as_str(),
+            "gamemode spectator Fulano1"
+        );
     }
 
     #[test]

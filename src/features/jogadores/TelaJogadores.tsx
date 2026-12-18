@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { EstadoServidor, Jogador } from '@/shared/api'
+import type { EstadoServidor, Jogador, ModoJogo } from '@/shared/api'
 import {
   Badge,
   Button,
@@ -14,6 +14,7 @@ import {
 } from '@/shared/ui'
 
 import { CartaoLista } from './CartaoLista'
+import { MODOS_JOGO } from './modos'
 import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
 import { useJanelaAlta } from './useJanelaAlta'
 import './jogadores.css'
@@ -98,6 +99,10 @@ export interface TelaJogadoresProps {
   ) => void | Promise<void>
   /** Clique no nome do Histórico: abre as sessões da semana. */
   aoVerSessoes?: (jogador: string) => void
+  /** Botões A, C, S e E da lista online: muda o modo de jogo pelo console. */
+  aoMudarModo?: (jogador: string, modo: ModoJogo) => void
+  /** Um modo de jogo está esperando o backend. */
+  mudandoModo?: boolean
 }
 
 function NomeComAvatar({ nome, detalhe }: { nome: string; detalhe?: string | null }) {
@@ -121,6 +126,8 @@ export function TelaJogadores({
   aoAdicionar,
   aoConfirmarMudanca,
   aoVerSessoes,
+  aoMudarModo,
+  mudandoModo = false,
 }: TelaJogadoresProps) {
   const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
@@ -161,6 +168,38 @@ export function TelaJogadores({
       valor: (j) => j.pingMs ?? -1,
       celula: (j) => <span className="muted">{j.pingMs === null ? '—' : `${j.pingMs} ms`}</span>,
     },
+    ...(aoMudarModo
+      ? [
+          {
+            id: 'modo',
+            titulo: 'Modo',
+            largura: 'var(--jogadores-modo)',
+            valor: () => '',
+            celula: (j: Jogador) => (
+              <span
+                className="jogadores-acoes jogadores-modos"
+                role="group"
+                aria-label={`Modo de jogo de ${j.nome}`}
+              >
+                {MODOS_JOGO.map((m) => (
+                  <Button
+                    key={m.modo}
+                    tamanho="sm"
+                    variante="ghost"
+                    className={`jogadores-modo jogadores-modo-${m.modo}`}
+                    aria-label={`Modo ${m.nome} para ${j.nome}`}
+                    title={m.nome}
+                    desabilitado={mudandoModo}
+                    onClick={() => aoMudarModo(j.nome, m.modo)}
+                  >
+                    {m.letra}
+                  </Button>
+                ))}
+              </span>
+            ),
+          } satisfies Coluna<Jogador>,
+        ]
+      : []),
     {
       id: 'acoes',
       titulo: 'Ações',

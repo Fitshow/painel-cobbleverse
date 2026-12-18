@@ -36,6 +36,7 @@ export function criarBackendIndisponivel(): Backend {
     teleportar: falhar,
     previaDarItem: falhar,
     darItem: falhar,
+    definirModoJogo: falhar,
     metricasAtuais: falhar,
     serieMetricas: falhar,
     gerarRelatorioSpark: falhar,

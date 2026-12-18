@@ -16,6 +16,7 @@ import type {
   ConfigPainel,
   ConfigTextile,
   DestinoTeleporte,
+  ModoJogo,
   EnderecosRede,
   EscolhaFechar,
   ExecucaoTarefa,
@@ -180,6 +181,8 @@ export function criarBackendTauri(): Backend {
       conferirRelatorio(await chamar<EstadoRelatorioSpark>('estado_relatorio_spark', {})),
     darItem: (jogador: string, item: string, quantidade: number) =>
       chamar<string>('dar_item', { jogador, item, quantidade }),
+    definirModoJogo: (jogador: string, modo: ModoJogo) =>
+      chamar<string>('definir_modo_jogo', { jogador, modo }),
     async definirTituloJanela(titulo) {
       try {
         await getCurrentWindow().setTitle(titulo)

@@ -6,11 +6,13 @@ import {
   type EstadoServidor,
   type Jogador,
   type ListasJogadores,
+  type ModoJogo,
   type ResumoSessoes,
 } from '@/shared/api'
 import { useAcao, useToasts } from '@/shared/ui'
 
 import { acaoDaLista, historicoComWhitelist, textoSucesso } from './dados'
+import { textoModoMudou } from './modos'
 import type { DadosJogadores, ListaEditavel } from './tipos'
 
 export type SituacaoJogadores =
@@ -130,6 +132,22 @@ export function useJogadores() {
     [interruptor, recarregar],
   )
 
+  /** Botões de modo de jogo: um envio por vez, com o resultado em toast. */
+  const executarModo = useCallback(
+    async (jogador: string, modo: ModoJogo) =>
+      (await obterBackend()).definirModoJogo(jogador, modo),
+    [],
+  )
+  const modoJogo = useAcao({
+    executar: executarModo,
+    sucesso: (_r, jogador, modo) => textoModoMudou(jogador, modo),
+    falha: 'Não foi possível mudar o modo de jogo',
+  })
+  const mudarModo = useCallback(
+    (jogador: string, modo: ModoJogo) => void modoJogo.rodar(jogador, modo),
+    [modoJogo],
+  )
+
   const verSessoes = useCallback(
     async (jogador: string) => (await obterBackend()).sessoesJogador(jogador),
     [],
@@ -157,6 +175,8 @@ export function useJogadores() {
     adicionar,
     alternarWhitelist,
     mudandoWhitelist: interruptor.carregando,
+    mudarModo,
+    mudandoModo: modoJogo.carregando,
     verSessoes,
   }
 }

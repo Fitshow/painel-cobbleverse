@@ -62,6 +62,31 @@ describe('página Jogadores', () => {
     expect(cartao('Online agora')).toHaveTextContent('3 jogadores')
   })
 
+  it('os botões de modo de jogo mandam o gamemode e avisam', async () => {
+    const usuario = userEvent.setup()
+    const modo = vi.spyOn(backend, 'definirModoJogo')
+    montar()
+    await pronta()
+    await act(async () => backend.iniciarServidor())
+    await usuario.click(await screen.findByRole('button', { name: 'Modo Criativo para Jacare_' }))
+    expect(modo).toHaveBeenCalledWith('Jacare_', 'criativo')
+    expect(await screen.findByText('Jacare_ agora está no modo Criativo.')).toBeInTheDocument()
+  })
+
+  it('erro ao mudar o modo de jogo vira aviso', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(backend, 'definirModoJogo').mockRejectedValueOnce(
+      new ErroApi('backend', 'O servidor não respondeu.'),
+    )
+    montar()
+    await pronta()
+    await act(async () => backend.iniciarServidor())
+    await usuario.click(await screen.findByRole('button', { name: 'Modo Espectador para Fulano1' }))
+    expect(
+      await screen.findByText(/Não foi possível mudar o modo de jogo: O servidor não respondeu\./),
+    ).toBeInTheDocument()
+  })
+
   it('erro ao carregar e Tentar de novo', async () => {
     const usuario = userEvent.setup()
     const listas = vi
