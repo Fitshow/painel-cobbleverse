@@ -309,23 +309,65 @@ describe('catálogo no modo simulado', () => {
 })
 
 describe('listas de jogadores no modo simulado', () => {
+  it('começa com os 40 nomes de exemplo, sem banido na whitelist nem nos operadores', async () => {
+    const backend = criarBackendSimulado()
+    const listas = await backend.listasJogadores()
+    const banidos = new Set(listas.banidos.map((b) => b.nome))
+    expect(listas.whitelist.length + listas.banidos.length).toBe(40)
+    expect(listas.whitelist.some((j) => banidos.has(j.nome))).toBe(false)
+    expect(listas.ops.some((j) => banidos.has(j.nome))).toBe(false)
+    expect(await backend.historicoSessoes()).toHaveLength(40)
+  })
+
   it('muda as listas pelas ações e devolve cópias', async () => {
     const backend = criarBackendSimulado()
-    await backend.acaoJogador('whitelist_adicionar', 'Fulano1')
-    await backend.acaoJogador('op', 'Fulano1')
-    await backend.acaoJogador('ban', 'Intruso', 'griefing')
-    await backend.acaoJogador('kick', 'Visitante')
+    const nomes = async (l: 'whitelist' | 'ops') =>
+      (await backend.listasJogadores())[l].map((j) => j.nome)
+    await backend.acaoJogador('whitelist_adicionar', 'Novato_1')
+    await backend.acaoJogador('op', 'Novato_1')
+    expect(await nomes('whitelist')).toContain('Novato_1')
+    expect(await nomes('ops')).toContain('Novato_1')
     const listas = await backend.listasJogadores()
-    expect(listas.whitelist.map((j) => j.nome)).toEqual(['Fulano1'])
-    expect(listas.ops.map((j) => j.nome)).toEqual(['Fulano1'])
-    expect(listas.banidos).toEqual([{ nome: 'Intruso', motivo: 'griefing', desde: null }])
     listas.ops.length = 0
-    expect((await backend.listasJogadores()).ops).toHaveLength(1)
-    await backend.acaoJogador('deop', 'Fulano1')
-    await backend.acaoJogador('whitelist_remover', 'Fulano1')
-    await backend.acaoJogador('pardon', 'Intruso')
-    expect(await backend.listasJogadores()).toEqual({ whitelist: [], ops: [], banidos: [] })
-    await expect(backend.definirWhitelist(true)).resolves.toContain('ligada')
+    expect((await backend.listasJogadores()).ops.length).toBeGreaterThan(0)
+    await backend.acaoJogador('deop', 'Novato_1')
+    await backend.acaoJogador('whitelist_remover', 'Novato_1')
+    expect(await nomes('whitelist')).not.toContain('Novato_1')
+    expect(await nomes('ops')).not.toContain('Novato_1')
+  })
+
+  it('ban tira o operador e a whitelist; o Unban devolve à whitelist', async () => {
+    const backend = criarBackendSimulado()
+    await backend.acaoJogador('ban', 'MestreDoPC', 'griefing')
+    let listas = await backend.listasJogadores()
+    expect(listas.banidos).toContainEqual({ nome: 'MestreDoPC', motivo: 'griefing', desde: null })
+    expect(listas.ops.map((j) => j.nome)).not.toContain('MestreDoPC')
+    expect(listas.whitelist.map((j) => j.nome)).not.toContain('MestreDoPC')
+    await backend.acaoJogador('pardon', 'MestreDoPC')
+    listas = await backend.listasJogadores()
+    expect(listas.banidos.map((b) => b.nome)).not.toContain('MestreDoPC')
+    expect(listas.whitelist.map((j) => j.nome)).toContain('MestreDoPC')
+    expect(listas.ops.map((j) => j.nome)).not.toContain('MestreDoPC')
+  })
+
+  it('kick só ligado; kick e ban tiram da lista online pelo evento', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.acaoJogador('kick', 'Visitante')).rejects.toBeInstanceOf(ErroApi)
+    await backend.iniciarServidor()
+    const eventos: string[][] = []
+    await backend.ouvir('jogadores://mudou', (l) => eventos.push(l.map((j) => j.nome)))
+    await backend.acaoJogador('kick', 'Visitante')
+    await backend.acaoJogador('ban', 'Jacare_')
+    expect(eventos).toEqual([['Fulano1', 'Jacare_'], ['Fulano1']])
+    expect((await backend.jogadoresOnline()).jogadores.map((j) => j.nome)).toEqual(['Fulano1'])
+  })
+
+  it('o interruptor da whitelist grava white-list no server.properties simulado', async () => {
+    const backend = criarBackendSimulado()
+    const pasta = (await backend.obterConfig()).pastaServidor
+    expect((await backend.lerPropriedades(pasta))['white-list']).toBe('true')
+    await expect(backend.definirWhitelist(false)).resolves.toContain('desligada')
+    expect((await backend.lerPropriedades(pasta))['white-list']).toBe('false')
   })
 
   it('recusa nomes, motivos e ações inválidos', async () => {
@@ -800,10 +842,15 @@ describe('histórico de sessões no modo simulado', () => {
     expect(minutos).toEqual([...minutos].sort((a, b) => b - a))
     const [primeiro] = resumo
     const sessoes = await backend.sessoesJogador(primeiro.nome.toUpperCase())
-    expect(sessoes).toHaveLength(1)
-    expect(sessoes[0].minutos).toBe(primeiro.minutosSemana)
-    expect(sessoes[0].dia).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(sessoes[0].saida! - sessoes[0].entrada).toBe(primeiro.minutosSemana * 60)
+    expect(sessoes.reduce((s, x) => s + x.minutos, 0)).toBe(primeiro.minutosSemana)
+    for (const s of sessoes) {
+      expect(s.dia).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(s.saida! - s.entrada).toBe(s.minutos * 60)
+    }
+    const ultimo = resumo.at(-1)!
+    expect(await backend.sessoesJogador(ultimo.nome)).toHaveLength(
+      ultimo.minutosSemana > 120 ? 2 : 1,
+    )
     expect(await backend.sessoesJogador('Ninguem_Aqui')).toEqual([])
   })
 

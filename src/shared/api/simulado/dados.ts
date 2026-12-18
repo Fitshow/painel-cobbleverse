@@ -99,6 +99,7 @@ export const propriedadesExemplo: Propriedades = {
   pvp: 'true',
   'enable-command-block': 'false',
   'server-port': '25565',
+  'white-list': 'true',
 }
 
 export const configExemplo: ConfigPainel = {

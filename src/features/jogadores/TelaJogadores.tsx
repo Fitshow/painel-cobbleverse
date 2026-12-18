@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { Jogador } from '@/shared/api'
+import type { EstadoServidor, Jogador } from '@/shared/api'
 import {
   Badge,
   Button,
@@ -26,6 +26,14 @@ const POR_PAGINA_ONLINE = { alta: 8, baixa: 5 } as const
 const MAXIMO_LISTA = 20
 const MAXIMO_OPERADORES = 20
 const WHITELIST_DESLIGADA = 'Ligue a whitelist para mudar a lista.'
+
+/** Tabela online vazia com o servidor fora do Online. */
+const FORA_DO_AR: Record<Exclude<EstadoServidor, 'online'>, string> = {
+  desligado: 'O servidor está desligado.',
+  travou: 'O servidor travou e está desligado.',
+  iniciando: 'O servidor está iniciando.',
+  parando: 'O servidor está parando.',
+}
 
 function tempo(min: number): string {
   const h = Math.floor(min / 60)
@@ -75,8 +83,21 @@ export interface TelaJogadoresProps {
   dados: DadosJogadores
   aoAbrirAcao: (acao: AcaoNaLinha, jogador: string) => void
   aoAlternarWhitelist: (ligada: boolean) => void
-  aoAdicionar: (lista: ListaEditavel, jogador: string) => void
-  aoRemover: (lista: ListaEditavel, jogador: string) => void
+  /** O interruptor da whitelist está esperando o backend. */
+  mudandoWhitelist?: boolean
+  /** Adicionar pelo campo da whitelist (sem confirmação: só acrescenta). */
+  aoAdicionar: (lista: ListaEditavel, jogador: string) => void | Promise<void>
+  /**
+   * Mudança confirmada no modal (remover da whitelist, Promote, Demote, Unban). O modal espera a
+   * promessa e mostra o erro se ela falhar.
+   */
+  aoConfirmarMudanca: (
+    lista: ListaEditavel,
+    jogador: string,
+    adicionar: boolean,
+  ) => void | Promise<void>
+  /** Clique no nome do Histórico: abre as sessões da semana. */
+  aoVerSessoes?: (jogador: string) => void
 }
 
 function NomeComAvatar({ nome, detalhe }: { nome: string; detalhe?: string | null }) {
@@ -96,8 +117,10 @@ export function TelaJogadores({
   dados,
   aoAbrirAcao,
   aoAlternarWhitelist,
+  mudandoWhitelist = false,
   aoAdicionar,
-  aoRemover,
+  aoConfirmarMudanca,
+  aoVerSessoes,
 }: TelaJogadoresProps) {
   const [confirmar, setConfirmar] = useState<Confirmacao | null>(null)
   const online = dados.online.length
@@ -173,12 +196,13 @@ export function TelaJogadores({
     },
   ]
 
-  function concluir() {
+  async function concluir() {
     if (!confirmar) return
-    if (confirmar.tipo === 'tirar_whitelist') aoRemover('whitelist', confirmar.jogador)
-    else if (confirmar.tipo === 'promover') aoAdicionar('ops', confirmar.jogador)
-    else if (confirmar.tipo === 'unban') aoRemover('banidos', confirmar.jogador)
-    else aoRemover('ops', confirmar.jogador)
+    const { tipo, jogador } = confirmar
+    if (tipo === 'tirar_whitelist') await aoConfirmarMudanca('whitelist', jogador, false)
+    else if (tipo === 'promover') await aoConfirmarMudanca('ops', jogador, true)
+    else if (tipo === 'unban') await aoConfirmarMudanca('banidos', jogador, false)
+    else await aoConfirmarMudanca('ops', jogador, false)
   }
 
   const texto = confirmar ? TEXTOS_CONFIRMACAO[confirmar.tipo] : null
@@ -200,7 +224,13 @@ export function TelaJogadores({
           linhas={dados.online}
           chave={(j) => j.nome}
           porPagina={porPaginaOnline}
-          vazio={<EmptyState titulo="Ninguém online agora." />}
+          vazio={
+            <EmptyState
+              titulo={
+                dados.estado === 'online' ? 'Ninguém online agora.' : FORA_DO_AR[dados.estado]
+              }
+            />
+          }
         />
       </Card>
 
@@ -216,6 +246,7 @@ export function TelaJogadores({
                 ligado={dados.whitelistLigada}
                 aoMudar={aoAlternarWhitelist}
                 rotulo="Whitelist"
+                desabilitado={mudandoWhitelist}
               />
             </span>
           }
@@ -284,7 +315,18 @@ export function TelaJogadores({
             const operador = operadores.has(h.nome)
             return (
               <>
-                <NomeComAvatar nome={h.nome} detalhe={tempo(h.minutosSemana)} />
+                {aoVerSessoes ? (
+                  <button
+                    type="button"
+                    className="jogadores-ver-sessoes"
+                    aria-label={`Ver sessões de ${h.nome}`}
+                    onClick={() => aoVerSessoes(h.nome)}
+                  >
+                    <NomeComAvatar nome={h.nome} detalhe={tempo(h.minutosSemana)} />
+                  </button>
+                ) : (
+                  <NomeComAvatar nome={h.nome} detalhe={tempo(h.minutosSemana)} />
+                )}
                 <span
                   className="jogadores-acoes"
                   role="group"

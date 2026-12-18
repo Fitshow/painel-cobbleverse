@@ -43,6 +43,7 @@ import {
   resumoExemplo,
 } from './dados'
 import { criarAgendaSimulada } from './agenda'
+import { listasExemplo, semanaExemplo } from './jogadores'
 import { criarJogoSimulado } from './jogo'
 import { criarDiscordSimulado } from './discord'
 import { validarVariasLinhas } from './textos'
@@ -293,7 +294,16 @@ export function criarBackendSimulado(): BackendSimulado {
     for (const ouvinte of ouvintes[evento] as Set<(d: Eventos[N]) => void>) ouvinte(dados)
   }
   let config: ConfigPainel = { ...configExemplo }
-  const listas: ListasJogadores = { whitelist: [], ops: [], banidos: [] }
+  const listas: ListasJogadores = listasExemplo()
+  /** Expulsos ou banidos até o servidor reiniciar (saem da lista online). */
+  const foraDoJogo = new Set<string>()
+  const onlineAgora = () =>
+    estado === 'online' ? jogadoresExemplo.filter((j) => !foraDoJogo.has(j.nome)) : []
+  const sairDoJogo = (jogador: string) => {
+    if (estado !== 'online' || !jogadoresExemplo.some((j) => j.nome === jogador)) return
+    foraDoJogo.add(jogador)
+    emitir('jogadores://mudou', structuredClone(onlineAgora()))
+  }
   let estado: EstadoServidor = 'desligado'
   let sparkDesde: number | null = null
   let propriedades: Propriedades = { ...propriedadesExemplo }
@@ -680,6 +690,7 @@ export function criarBackendSimulado(): BackendSimulado {
       if (estado !== 'desligado' && estado !== 'travou') {
         throw new ErroApi('backend', 'O servidor já está ligado ou ligando.')
       }
+      foraDoJogo.clear()
       mudar('iniciando')
       mudar('online')
     },
@@ -728,28 +739,32 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     enderecosRede: async () => ({ radmin: '26.12.34.56', local: '192.168.1.42' }),
     jogadoresOnline: async () => {
-      const jogadores = estado === 'online' ? structuredClone(jogadoresExemplo) : []
+      const jogadores = structuredClone(onlineAgora())
       return { jogadores, maximo: 10, picoHoje: jogadoresExemplo.length }
     },
-    historicoSessoes: async () =>
-      jogadoresExemplo
-        .map((j, i) => ({ nome: j.nome, minutosSemana: 45 + i * 97 }))
-        .sort((a, b) => b.minutosSemana - a.minutosSemana),
+    historicoSessoes: async () => semanaExemplo(),
     sessoesJogador: async (jogador) => {
       nomeValido(jogador)
-      const i = jogadoresExemplo.findIndex((j) => j.nome.toLowerCase() === jogador.toLowerCase())
-      if (i < 0) return []
+      const resumo = semanaExemplo().find((s) => s.nome.toLowerCase() === jogador.toLowerCase())
+      if (!resumo) return []
       const segunda = new Date()
       segunda.setHours(0, 0, 0, 0)
       segunda.setDate(segunda.getDate() - ((segunda.getDay() + 6) % 7))
-      const entrada = Math.floor(segunda.getTime() / 1000) + 19 * 3600
-      const minutos = 45 + i * 97
-      const dia = [
-        segunda.getFullYear(),
-        String(segunda.getMonth() + 1).padStart(2, '0'),
-        String(segunda.getDate()).padStart(2, '0'),
-      ].join('-')
-      return [{ dia, entrada, saida: entrada + minutos * 60, minutos }]
+      // Segunda às 19:00 (até 2 h) e o resto na terça às 20:00.
+      const sessao = (dias: number, hora: number, minutos: number) => {
+        const d = new Date(segunda)
+        d.setDate(d.getDate() + dias)
+        const entrada = Math.floor(d.getTime() / 1000) + hora * 3600
+        const dia = [
+          d.getFullYear(),
+          String(d.getMonth() + 1).padStart(2, '0'),
+          String(d.getDate()).padStart(2, '0'),
+        ].join('-')
+        return { dia, entrada, saida: entrada + minutos * 60, minutos }
+      }
+      const primeira = Math.min(resumo.minutosSemana, 120)
+      const resto = resumo.minutosSemana - primeira
+      return resto > 0 ? [sessao(0, 19, primeira), sessao(1, 20, resto)] : [sessao(0, 19, primeira)]
     },
     listasJogadores: async () => structuredClone(listas),
     acaoJogador: async (acao, jogador, motivo) => {
@@ -786,15 +801,25 @@ export function criarBackendSimulado(): BackendSimulado {
           listas.ops = tirar(listas.ops)
           break
         case 'ban':
+          // Banido perde o operador e sai da whitelist, como no backend.
           listas.banidos = [
             ...tirar(listas.banidos),
             { nome: jogador, motivo: texto || null, desde: null },
           ]
+          listas.ops = tirar(listas.ops)
+          listas.whitelist = tirar(listas.whitelist)
+          sairDoJogo(jogador)
           break
         case 'pardon':
+          // O Unban devolve à whitelist.
           listas.banidos = tirar(listas.banidos)
+          listas.whitelist = [...tirar(listas.whitelist), entrada]
           break
         case 'kick':
+          if (estado !== 'online') {
+            throw new ErroApi('backend', 'Kick só com o servidor ligado.')
+          }
+          sairDoJogo(jogador)
           break
         default:
           throw new ErroApi('backend', 'Ação de jogador inválida.')
@@ -910,7 +935,10 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     darItem: async (jogador, item, quantidade) =>
       `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
-    definirWhitelist: async (ligada) => `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`,
+    definirWhitelist: async (ligada) => {
+      propriedades = { ...propriedades, 'white-list': String(ligada) }
+      return `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`
+    },
     catalogo: async (tipo) => {
       if (!Object.hasOwn(catalogoExemplo, tipo)) {
         throw new ErroApi('backend', 'Tipo de catálogo inválido: use item, bioma ou estrutura.')
