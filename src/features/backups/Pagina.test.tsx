@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { MockInstance } from 'vitest'
 
 import { ErroApi, obterBackend } from '@/shared/api'
 import { criarBackendSimulado, type BackendSimulado } from '@/shared/api/simulado'
@@ -21,6 +22,22 @@ beforeEach(() => {
 })
 
 afterEach(() => vi.useRealTimers())
+
+/**
+ * Avança o intervalo de 2 s até a tela consultar o backup de novo. O botão "Fazendo backup…"
+ * aparece antes de o React criar o setInterval (o efeito roda depois da renderização); avançar o
+ * relógio uma vez só podia cair antes disso, e aí a consulta esperava 2 s de verdade, mais que o
+ * findByText aguenta (#153).
+ */
+async function avancarAteConsultar(estado: MockInstance) {
+  const antes = estado.mock.calls.length
+  await vi.waitFor(async () => {
+    await act(async () => {
+      vi.advanceTimersByTime(INTERVALO_BACKUP)
+    })
+    expect(estado.mock.calls.length).toBeGreaterThan(antes)
+  })
+}
 
 function montar() {
   render(
@@ -63,30 +80,28 @@ describe('Página Backups', () => {
     vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
     await backend.iniciarServidor()
     const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const estado = vi.spyOn(backend, 'estadoBackup')
     montar()
     await screen.findByRole('heading', { name: 'Backups salvos (12)' })
     await usuario.click(screen.getByRole('button', { name: 'Fazer backup agora' }))
     await usuario.type(screen.getByLabelText('Comentário (opcional)'), 'antes da raid')
     await usuario.click(screen.getByRole('button', { name: 'Fazer backup' }))
     expect(await screen.findByRole('button', { name: /Fazendo backup…/ })).toBeDisabled()
-    await act(async () => {
-      vi.setSystemTime(new Date('2026-12-11T12:00:06Z'))
-      vi.advanceTimersByTime(INTERVALO_BACKUP)
-    })
+    vi.setSystemTime(new Date('2026-12-11T12:00:06Z'))
+    await avancarAteConsultar(estado)
     expect(await screen.findByText('Backup concluído.')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Backups salvos (13)' })).toBeInTheDocument()
   })
 
   it('toast de aviso quando o backup falha', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
-    vi.spyOn(backend, 'estadoBackup')
+    const estado = vi
+      .spyOn(backend, 'estadoBackup')
       .mockResolvedValueOnce({ estado: 'emAndamento', desde: 1 })
       .mockResolvedValue({ estado: 'erro', mensagem: 'O Textile Backup não conseguiu terminar.' })
     montar()
     expect(await screen.findByRole('button', { name: /Fazendo backup…/ })).toBeInTheDocument()
-    await act(async () => {
-      vi.advanceTimersByTime(INTERVALO_BACKUP)
-    })
+    await avancarAteConsultar(estado)
     expect(
       await screen.findByText(/O backup falhou: O Textile Backup não conseguiu terminar./),
     ).toBeInTheDocument()
