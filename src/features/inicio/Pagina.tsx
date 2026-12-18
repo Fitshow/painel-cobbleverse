@@ -1,7 +1,36 @@
-import { dadosExemplo } from './exemplo'
-import { TelaInicio } from './TelaInicio'
+import { ErrorState, LoadingState } from '@/shared/ui'
 
-/** Até a #35, a tela mostra dados de exemplo e o backup fica desabilitado. */
+import { TelaInicio } from './TelaInicio'
+import { useInicio } from './useInicio'
+
+export const MOTIVO_BACKUP_DESLIGADO = 'Ligue o servidor para fazer backup.'
+
 export function Pagina() {
-  return <TelaInicio dados={dadosExemplo} motivoBackup="Os backups chegam com a tela de Backups." />
+  const { situacao, backupEmAndamento, fazerBackup, recarregar } = useInicio()
+  if (situacao.tipo === 'carregando') {
+    return (
+      <div className="tela-compacta tela-arejada">
+        <LoadingState rotulo="Carregando o Início" />
+      </div>
+    )
+  }
+  if (situacao.tipo === 'erro') {
+    return (
+      <div className="tela-compacta tela-arejada">
+        <ErrorState
+          erro={situacao.erro}
+          titulo="Não foi possível ler o servidor"
+          aoTentarDeNovo={() => void recarregar()}
+        />
+      </div>
+    )
+  }
+  return (
+    <TelaInicio
+      dados={situacao.dados}
+      aoFazerBackup={() => void fazerBackup()}
+      backupEmAndamento={backupEmAndamento}
+      motivoBackup={situacao.dados.estado === 'online' ? null : MOTIVO_BACKUP_DESLIGADO}
+    />
+  )
 }

@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
-import type { Jogador } from '@/shared/api'
+import type { EstadoServidor, Jogador } from '@/shared/api'
 import {
   AcoesDaTela,
   Badge,
@@ -72,12 +72,6 @@ const COLUNAS: readonly Coluna<Jogador>[] = [
       ),
   },
   {
-    id: 'bioma',
-    titulo: 'Bioma',
-    valor: (j) => j.bioma ?? '',
-    celula: (j) => <span className="muted">{j.bioma ?? '—'}</span>,
-  },
-  {
     id: 'time',
     titulo: 'Time Pokémon',
     valor: (j) => j.time?.quantidade ?? 0,
@@ -102,6 +96,14 @@ const COLUNAS: readonly Coluna<Jogador>[] = [
   },
 ]
 
+/** Lista vazia com o servidor fora do Online. */
+const FORA_DO_AR: Record<Exclude<EstadoServidor, 'online'>, string> = {
+  desligado: 'O servidor está desligado.',
+  travou: 'O servidor travou e está desligado.',
+  iniciando: 'O servidor está iniciando.',
+  parando: 'O servidor está parando.',
+}
+
 const ROTULO_ORIGEM = {
   automatico: 'automático',
   manual: 'manual',
@@ -119,12 +121,19 @@ function horaCurta(iso: string): string {
 export interface TelaInicioProps {
   dados: DadosInicio
   aoFazerBackup?: () => void
+  /** Um backup pedido pelo painel ainda está rodando. */
+  backupEmAndamento?: boolean
   /** Motivo do botão Fazer backup agora estar desabilitado. */
   motivoBackup?: string | null
 }
 
 /** Tela Início: versões, KPIs, jogadores online com filtros, último backup, agenda e histórico. */
-export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaInicioProps) {
+export function TelaInicio({
+  dados,
+  aoFazerBackup,
+  backupEmAndamento = false,
+  motivoBackup = null,
+}: TelaInicioProps) {
   const [busca, setBusca] = useState('')
   const [dimensao, setDimensao] = useState<FiltroDimensao>('todas')
   const [ordem, setOrdem] = useState<Ordem>('tempo')
@@ -142,8 +151,13 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
     <div className="inicio tela-compacta tela-arejada">
       <AcoesDaTela>
         <span className="small muted">{dados.versoes}</span>
-        <Button variante="primary" motivoDesabilitado={motivoBackup} onClick={aoFazerBackup}>
-          Fazer backup agora
+        <Button
+          variante="primary"
+          motivoDesabilitado={motivoBackup}
+          carregando={backupEmAndamento}
+          onClick={aoFazerBackup}
+        >
+          {backupEmAndamento ? 'Fazendo backup…' : 'Fazer backup agora'}
         </Button>
       </AcoesDaTela>
 
@@ -153,9 +167,7 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
           valor={dados.jogadores.length}
           unidade={`/ ${dados.maximoJogadores}`}
           formatar={(n) => String(n)}
-          nota={
-            dados.pico ? `Pico hoje: ${dados.pico.quantidade} às ${dados.pico.hora}` : undefined
-          }
+          nota={dados.picoHoje === null ? undefined : `Pico hoje: ${dados.picoHoje}`}
         />
         <KpiCard
           rotulo="TPS"
@@ -255,9 +267,11 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
             vazio={
               <EmptyState
                 titulo={
-                  dados.jogadores.length === 0
-                    ? 'Ninguém online agora.'
-                    : 'Nenhum jogador com esse filtro agora.'
+                  dados.estado !== 'online'
+                    ? FORA_DO_AR[dados.estado]
+                    : dados.jogadores.length === 0
+                      ? 'Ninguém online agora.'
+                      : 'Nenhum jogador com esse filtro agora.'
                 }
               />
             }
@@ -304,7 +318,7 @@ export function TelaInicio({ dados, aoFazerBackup, motivoBackup = null }: TelaIn
             {dados.historico.length === 0 ? (
               <p className="muted">Nenhuma ação ainda.</p>
             ) : (
-              dados.historico.slice(0, 8).map((a, i) => (
+              dados.historico.map((a, i) => (
                 <div className="kv" key={`${a.quando}-${i}`}>
                   <span className="inicio-acao" title={a.acao}>
                     {a.acao}

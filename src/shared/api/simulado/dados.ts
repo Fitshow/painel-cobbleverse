@@ -203,6 +203,7 @@ export const resumoExemplo: ResumoInicio = {
     nome: 'cobbleverse-2026-12-07_23-05.zip',
     quando: '2026-12-07T23:05:00Z',
     bytes: 3.2 * GB,
+    origem: 'automatico',
   },
 }
 
