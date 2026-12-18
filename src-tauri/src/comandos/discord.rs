@@ -2,8 +2,9 @@
 //! nunca em arquivo; os avisos vão por uma fila com limite por minuto, numa thread.
 //!
 //! Comandos: `status_discord` (V, nunca devolve a URL), `definir_webhook_discord` (A),
-//! `salvar_avisos_discord` (A) e `testar_discord` (O).
+//! `salvar_avisos_discord` (A), `salvar_texto_aviso_discord` (A) e `testar_discord` (O).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -15,7 +16,8 @@ use tauri::{AppHandle, Manager, State};
 use crate::comandos::historico::registrar;
 use crate::seguranca::nivel;
 use crate::servidor::discord::{
-    self, Aviso, Avisos, Fila, UrlWebhook, aviso_do_estado, corpo, erro_http, validar_url,
+    self, Aviso, Avisos, EDITAVEIS, Fila, Textos, UrlWebhook, aviso_da_linha, aviso_do_estado,
+    corpo, erro_http, validar_texto, validar_url,
 };
 use crate::servidor::pastas::Pastas;
 use crate::servidor::processo::Estado;
@@ -23,6 +25,8 @@ use crate::servidor::processo::Estado;
 const SERVICO: &str = "br.dev.cobbleverse.painel";
 const CONTA: &str = "webhook-discord";
 const TEMPO_LIMITE: Duration = Duration::from_secs(10);
+/// Um erro do Textile costuma vir em várias linhas: um aviso de falha a cada 5 minutos, no máximo.
+const INTERVALO_FALHA: Duration = Duration::from_secs(300);
 
 /// Onde a URL fica guardada. O de verdade é o Gerenciador de Credenciais; os testes usam um
 /// em memória.
@@ -101,12 +105,18 @@ impl Envio for EnvioHttps {
 pub struct StatusDiscord {
     pub configurado: bool,
     pub avisos: Avisos,
+    /// Texto de cada aviso que pode ser editado (o do usuário ou o padrão).
+    pub textos: BTreeMap<Aviso, String>,
+    /// Avisos com texto do usuário (os outros usam o padrão).
+    pub editados: Vec<Aviso>,
 }
 
 struct Interno {
     avisos: Avisos,
+    textos: Textos,
     fila: Fila,
     ultimo_estado: Option<Estado>,
+    ultima_falha: Option<Instant>,
 }
 
 pub struct Discord {
@@ -123,14 +133,20 @@ impl Discord {
             .as_deref()
             .map(discord::ler_avisos)
             .unwrap_or_default();
+        let textos = dados
+            .as_deref()
+            .map(discord::ler_textos)
+            .unwrap_or_default();
         Self {
             cofre,
             envio,
             dados,
             interno: Mutex::new(Interno {
                 avisos,
+                textos,
                 fila: Fila::default(),
                 ultimo_estado: None,
+                ultima_falha: None,
             }),
             acordar: Mutex::new(None),
         }
@@ -146,10 +162,40 @@ impl Discord {
     }
 
     pub fn status(&self) -> Result<StatusDiscord, String> {
+        let configurado = self.url()?.is_some();
+        let interno = self.travar();
         Ok(StatusDiscord {
-            configurado: self.url()?.is_some(),
-            avisos: self.travar().avisos,
+            configurado,
+            avisos: interno.avisos,
+            textos: EDITAVEIS
+                .iter()
+                .map(|a| (*a, a.texto_em(&interno.textos).to_string()))
+                .collect(),
+            editados: interno.textos.keys().copied().collect(),
         })
+    }
+
+    fn pasta(&self) -> Result<&std::path::Path, String> {
+        self.dados
+            .as_deref()
+            .ok_or_else(|| String::from("Não achei a pasta de dados do painel."))
+    }
+
+    /// Muda o texto de um aviso; `None` (ou o próprio padrão) volta ao padrão.
+    pub fn salvar_texto(&self, aviso: Aviso, texto: Option<&str>) -> Result<StatusDiscord, String> {
+        if !EDITAVEIS.contains(&aviso) {
+            return Err("O texto desse aviso não pode ser mudado.".into());
+        }
+        let texto = texto.map(validar_texto).transpose()?;
+        let pasta = self.pasta()?;
+        let mut textos = self.travar().textos.clone();
+        match texto.filter(|t| t != aviso.texto()) {
+            Some(t) => textos.insert(aviso, t),
+            None => textos.remove(&aviso),
+        };
+        discord::gravar_textos(pasta, &textos)?;
+        self.travar().textos = textos;
+        self.status()
     }
 
     /// Valida e guarda a URL (ou apaga, com `None`).
@@ -165,10 +211,7 @@ impl Discord {
     }
 
     pub fn salvar_avisos(&self, avisos: Avisos) -> Result<StatusDiscord, String> {
-        let pasta = self
-            .dados
-            .as_deref()
-            .ok_or_else(|| String::from("Não achei a pasta de dados do painel."))?;
+        let pasta = self.pasta()?;
         discord::gravar_avisos(pasta, &avisos)?;
         self.travar().avisos = avisos;
         self.status()
@@ -196,17 +239,41 @@ impl Discord {
         let Some(aviso) = aviso_do_estado(anterior, novo) else {
             return;
         };
-        if aviso.ligado_em(&interno.avisos) {
-            interno.fila.empurrar(aviso.texto().to_string());
-            drop(interno);
-            if let Some(acordar) = self
-                .acordar
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
+        self.enfileirar(interno, aviso);
+    }
+
+    /// Recebe cada linha do log e avisa backup concluído ou com falha.
+    pub fn ao_ver_linha(&self, linha: &str, agora: Instant) {
+        let Some(aviso) = aviso_da_linha(linha) else {
+            return;
+        };
+        let mut interno = self.travar();
+        if aviso == Aviso::BackupFalhou {
+            if interno
+                .ultima_falha
+                .is_some_and(|t| agora.duration_since(t) < INTERVALO_FALHA)
             {
-                let _ = acordar.send(());
+                return;
             }
+            interno.ultima_falha = Some(agora);
+        }
+        self.enfileirar(interno, aviso);
+    }
+
+    fn enfileirar(&self, mut interno: MutexGuard<'_, Interno>, aviso: Aviso) {
+        if !aviso.ligado_em(&interno.avisos) {
+            return;
+        }
+        let texto = aviso.texto_em(&interno.textos).to_string();
+        interno.fila.empurrar(texto);
+        drop(interno);
+        if let Some(acordar) = self
+            .acordar
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            let _ = acordar.send(());
         }
     }
 
@@ -294,6 +361,23 @@ pub fn salvar_avisos_discord(
     nivel::exigir("salvar_avisos_discord")?;
     let resultado = discord.salvar_avisos(avisos);
     registrar("salvar_avisos_discord", &resultado, "");
+    resultado
+}
+
+/// Muda o texto de um aviso (`null` volta ao padrão). O texto não vai para o histórico.
+#[tauri::command]
+pub fn salvar_texto_aviso_discord(
+    discord: State<'_, Arc<Discord>>,
+    aviso: Aviso,
+    texto: Option<String>,
+) -> Result<StatusDiscord, String> {
+    nivel::exigir("salvar_texto_aviso_discord")?;
+    let resultado = discord.salvar_texto(aviso, texto.as_deref());
+    let detalhe = serde_json::to_value(aviso)
+        .ok()
+        .and_then(|v| v.as_str().map(String::from))
+        .unwrap_or_default();
+    registrar("salvar_texto_aviso_discord", &resultado, &detalhe);
     resultado
 }
 
@@ -449,9 +533,8 @@ mod testes {
         discord.definir(Some(FALSA)).unwrap();
         discord
             .salvar_avisos(Avisos {
-                ligou: true,
                 desligou: false,
-                travou: true,
+                ..Avisos::default()
             })
             .unwrap();
         for estado in [
@@ -494,5 +577,93 @@ mod testes {
     fn salvar_avisos_sem_pasta_e_erro() {
         let (discord, _, _) = montar(None);
         assert!(discord.salvar_avisos(Avisos::default()).is_err());
+        assert!(discord.salvar_texto(Aviso::Ligou, Some("Oi")).is_err());
+    }
+
+    #[test]
+    fn texto_editado_vai_no_aviso_e_volta_ao_padrao() {
+        let dados = pasta("textos");
+        let (discord, _, envio) = montar(Some(dados.clone()));
+        discord.definir(Some(FALSA)).unwrap();
+        let status = discord
+            .salvar_texto(Aviso::Ligou, Some("  Bora jogar!  "))
+            .unwrap();
+        assert_eq!(status.textos[&Aviso::Ligou], "Bora jogar!");
+        assert_eq!(status.editados, [Aviso::Ligou]);
+        assert_eq!(status.textos.len(), EDITAVEIS.len());
+        assert!(!status.textos.contains_key(&Aviso::Teste));
+        discord.ao_mudar_estado(Estado::Online);
+        discord.esvaziar(Instant::now());
+        assert!(envio.enviados.lock().unwrap()[0].1.contains("Bora jogar!"));
+        // Sobrevive a reabrir o painel.
+        let (reaberto, _, _) = montar(Some(dados.clone()));
+        assert_eq!(reaberto.status().unwrap().editados, [Aviso::Ligou]);
+        // Voltar ao padrão: com null ou com o próprio texto padrão.
+        assert!(
+            discord
+                .salvar_texto(Aviso::Ligou, None)
+                .unwrap()
+                .editados
+                .is_empty()
+        );
+        discord.salvar_texto(Aviso::Travou, Some("x")).unwrap();
+        let status = discord
+            .salvar_texto(Aviso::Travou, Some(Aviso::Travou.texto()))
+            .unwrap();
+        assert!(status.editados.is_empty());
+        fs::remove_dir_all(dados).unwrap();
+    }
+
+    #[test]
+    fn seguranca_texto_invalido_ou_do_teste_e_recusado() {
+        let dados = pasta("textos-ruins");
+        let (discord, _, _) = montar(Some(dados.clone()));
+        assert!(discord.salvar_texto(Aviso::Teste, Some("Oi")).is_err());
+        for ruim in ["", "a\u{1b}b", "§kx", "\u{202E}gpj.exe"] {
+            assert!(
+                discord.salvar_texto(Aviso::Ligou, Some(ruim)).is_err(),
+                "{ruim:?}"
+            );
+        }
+        assert!(discord.status().unwrap().editados.is_empty());
+        // O tipo do aviso só vem da lista fechada.
+        assert!(serde_json::from_str::<Aviso>("\"outro\"").is_err());
+        fs::remove_dir_all(dados).unwrap();
+    }
+
+    #[test]
+    fn avisos_de_backup_vem_do_log() {
+        let dados = pasta("backup");
+        let (discord, _, envio) = montar(Some(dados.clone()));
+        discord.definir(Some(FALSA)).unwrap();
+        let agora = Instant::now();
+        discord.ao_ver_linha("[1] [Server thread/INFO]: <Fulano1> oi", agora);
+        discord.ao_ver_linha("[1] [Server thread/INFO]: [Textile Backup] Done!", agora);
+        let falha = "[1] [pool-1/ERROR]: [Textile Backup] Something went wrong while making backup";
+        discord.ao_ver_linha(falha, agora);
+        // Mais linhas do mesmo erro não repetem o aviso.
+        discord.ao_ver_linha(falha, agora + Duration::from_secs(10));
+        assert_eq!(discord.esvaziar(agora), 2);
+        discord.ao_ver_linha(falha, agora + INTERVALO_FALHA);
+        assert_eq!(discord.esvaziar(agora + INTERVALO_FALHA), 1);
+        let textos: Vec<String> = envio
+            .enviados
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(_, c)| c.clone())
+            .collect();
+        assert!(textos[0].contains("concluído"));
+        assert!(textos[1].contains("falhou"));
+        // Desligado na tela: nada vai.
+        discord
+            .salvar_avisos(Avisos {
+                backup_concluido: false,
+                ..Avisos::default()
+            })
+            .unwrap();
+        discord.ao_ver_linha("[1] [Server thread/INFO]: [Textile Backup] Done!", agora);
+        assert_eq!(discord.esvaziar(agora + INTERVALO_FALHA), 0);
+        fs::remove_dir_all(dados).unwrap();
     }
 }

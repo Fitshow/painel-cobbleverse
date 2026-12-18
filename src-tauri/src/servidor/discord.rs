@@ -4,7 +4,7 @@
 //! A URL do webhook é um segredo (quem a tem posta em nome do servidor): ela fica só no
 //! Gerenciador de Credenciais do Windows, nunca em arquivo, log, histórico ou resposta ao front.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -12,11 +12,18 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::servidor::backups::erro_do_textile;
 use crate::servidor::copia::gravar_atomico;
 use crate::servidor::processo::Estado;
+use crate::servidor::validacao::TextoVariasLinhas;
 
 /// Quais avisos mandar, em `painel/discord.json` (sem a URL).
 pub const ARQUIVO_AVISOS: &str = "discord.json";
+/// Textos que o usuário mudou, em `painel/discord-textos.json`.
+pub const ARQUIVO_TEXTOS: &str = "discord-textos.json";
+/// Limites de um texto de aviso escrito no painel.
+pub const MAXIMO_TEXTO_AVISO: usize = 300;
+pub const LINHAS_TEXTO_AVISO: usize = 5;
 /// Envios por minuto (o Discord aceita 30; o painel fica bem abaixo).
 pub const ENVIOS_POR_MINUTO: usize = 5;
 /// Mensagens esperando na fila; acima disso as novas são descartadas.
@@ -88,6 +95,10 @@ pub struct Avisos {
     pub desligou: bool,
     #[serde(default = "sim")]
     pub travou: bool,
+    #[serde(default = "sim")]
+    pub backup_concluido: bool,
+    #[serde(default = "sim")]
+    pub backup_falhou: bool,
 }
 
 fn sim() -> bool {
@@ -100,19 +111,36 @@ impl Default for Avisos {
             ligou: true,
             desligou: true,
             travou: true,
+            backup_concluido: true,
+            backup_falhou: true,
         }
     }
 }
 
 /// Um aviso para o Discord.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Aviso {
     Ligou,
     Desligou,
     Travou,
+    BackupConcluido,
+    BackupFalhou,
     /// Botão Testar.
     Teste,
 }
+
+/// Avisos cujo texto o usuário pode mudar (todos menos o Teste).
+pub const EDITAVEIS: [Aviso; 5] = [
+    Aviso::Ligou,
+    Aviso::Desligou,
+    Aviso::Travou,
+    Aviso::BackupConcluido,
+    Aviso::BackupFalhou,
+];
+
+/// Textos mudados pelo usuário; o que não está aqui usa o padrão.
+pub type Textos = BTreeMap<Aviso, String>;
 
 impl Aviso {
     pub fn ligado_em(self, avisos: &Avisos) -> bool {
@@ -120,15 +148,25 @@ impl Aviso {
             Self::Ligou => avisos.ligou,
             Self::Desligou => avisos.desligou,
             Self::Travou => avisos.travou,
+            Self::BackupConcluido => avisos.backup_concluido,
+            Self::BackupFalhou => avisos.backup_falhou,
             Self::Teste => true,
         }
     }
 
+    /// Texto do usuário, se houver, ou o padrão.
+    pub fn texto_em(self, textos: &Textos) -> &str {
+        textos.get(&self).map_or(self.texto(), String::as_str)
+    }
+
+    /// Texto padrão.
     pub fn texto(self) -> &'static str {
         match self {
             Self::Ligou => "🟢 O servidor COBBLEVERSE está online.",
             Self::Desligou => "⚪ O servidor COBBLEVERSE foi desligado.",
             Self::Travou => "🔴 O servidor COBBLEVERSE travou e parou sem ser desligado.",
+            Self::BackupConcluido => "💾 Backup do mundo COBBLEVERSE concluído.",
+            Self::BackupFalhou => "⚠️ O backup do mundo COBBLEVERSE falhou. Confira o painel.",
             Self::Teste => "✅ Teste do Painel COBBLEVERSE: o webhook está funcionando.",
         }
     }
@@ -144,6 +182,26 @@ pub fn aviso_do_estado(anterior: Option<Estado>, novo: Estado) -> Option<Aviso> 
         (_, Estado::Travou) => Some(Aviso::Travou),
         _ => None,
     }
+}
+
+/// Aviso de backup que uma linha do log indica. Vale para todo backup do Textile Backup, manual
+/// ou automático. Linha de chat (`<nome> …`), `say` (`[Server] …`) ou `/me` (`* nome …`) não
+/// imitam, porque o texto tem de começar com a assinatura do Textile.
+pub fn aviso_da_linha(linha: &str) -> Option<Aviso> {
+    let mensagem = linha.split_once("]: ").map_or(linha, |(_, m)| m).trim();
+    if mensagem
+        .strip_prefix("[Textile Backup] ")
+        .is_some_and(|resto| resto.starts_with("Done"))
+    {
+        return Some(Aviso::BackupConcluido);
+    }
+    erro_do_textile(linha).map(|_| Aviso::BackupFalhou)
+}
+
+/// Valida o texto de um aviso escrito no painel.
+pub fn validar_texto(texto: &str) -> Result<String, String> {
+    TextoVariasLinhas::novo(texto, MAXIMO_TEXTO_AVISO, LINHAS_TEXTO_AVISO)
+        .map(TextoVariasLinhas::into_string)
 }
 
 /// Corpo JSON da mensagem. `allowed_mentions` vazio: nenhum texto vira @everyone ou menção.
@@ -239,6 +297,36 @@ pub fn gravar_avisos(pasta_dados: &Path, avisos: &Avisos) -> Result<(), String> 
     gravar_atomico(pasta_dados, ARQUIVO_AVISOS, &json)
 }
 
+/// Lê os textos mudados; arquivo ausente ou estranho vale o padrão. Entrada inválida (editada à
+/// mão) é ignorada.
+pub fn ler_textos(pasta_dados: &Path) -> Textos {
+    let caminho = pasta_dados.join(ARQUIVO_TEXTOS);
+    let Ok(info) = fs::symlink_metadata(&caminho) else {
+        return Textos::new();
+    };
+    if !info.is_file() || info.len() > 64 * 1024 {
+        return Textos::new();
+    }
+    let lidos: BTreeMap<String, String> = fs::read_to_string(&caminho)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    lidos
+        .into_iter()
+        .filter_map(|(chave, texto)| {
+            let aviso: Aviso = serde_json::from_value(serde_json::Value::String(chave)).ok()?;
+            let texto = validar_texto(&texto).ok()?;
+            EDITAVEIS.contains(&aviso).then_some((aviso, texto))
+        })
+        .collect()
+}
+
+pub fn gravar_textos(pasta_dados: &Path, textos: &Textos) -> Result<(), String> {
+    let json = serde_json::to_vec_pretty(textos)
+        .map_err(|_| String::from("Não foi possível guardar os textos dos avisos."))?;
+    gravar_atomico(pasta_dados, ARQUIVO_TEXTOS, &json)
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -317,9 +405,13 @@ mod testes {
             ligou: false,
             desligou: false,
             travou: true,
+            backup_concluido: false,
+            backup_falhou: true,
         };
         assert!(!Aviso::Ligou.ligado_em(&so_travou));
         assert!(Aviso::Travou.ligado_em(&so_travou));
+        assert!(!Aviso::BackupConcluido.ligado_em(&so_travou));
+        assert!(Aviso::BackupFalhou.ligado_em(&so_travou));
         assert!(Aviso::Teste.ligado_em(&so_travou));
     }
 
@@ -335,8 +427,81 @@ mod testes {
         assert_eq!(json["content"], "\"oi\" @everyone </script>");
         let longo: serde_json::Value = serde_json::from_str(&corpo(&"á".repeat(3000))).unwrap();
         assert_eq!(longo["content"].as_str().unwrap().chars().count(), 2000);
-        for aviso in [Aviso::Ligou, Aviso::Desligou, Aviso::Travou, Aviso::Teste] {
+        for aviso in EDITAVEIS.into_iter().chain([Aviso::Teste]) {
             assert!(aviso.texto().contains("COBBLEVERSE"));
+        }
+    }
+
+    #[test]
+    fn texto_do_usuario_ou_o_padrao() {
+        let mut textos = Textos::new();
+        assert_eq!(Aviso::Ligou.texto_em(&textos), Aviso::Ligou.texto());
+        textos.insert(Aviso::Ligou, "Bora jogar!".into());
+        assert_eq!(Aviso::Ligou.texto_em(&textos), "Bora jogar!");
+        assert_eq!(Aviso::Travou.texto_em(&textos), Aviso::Travou.texto());
+    }
+
+    #[test]
+    fn avisos_de_backup_pelo_log() {
+        // Linhas no formato do Textile Backup 3.1.
+        for linha in [
+            "[22:31:40] [Server thread/INFO]: [Textile Backup] Done!",
+            "[22:31:40] [pool-10-thread-1/INFO]: [Textile Backup] Done!",
+        ] {
+            assert_eq!(
+                aviso_da_linha(linha),
+                Some(Aviso::BackupConcluido),
+                "{linha}"
+            );
+        }
+        assert_eq!(
+            aviso_da_linha(
+                "[22:31:40] [pool-10-thread-1/ERROR]: [Textile Backup] Something went wrong while making backup"
+            ),
+            Some(Aviso::BackupFalhou)
+        );
+        for linha in [
+            "[22:30:00] [Server thread/INFO]: [Textile Backup] Starting backup",
+            "[22:30:00] [Server thread/INFO]: [Textile Backup] Compression took: 18.093 seconds.",
+            "[22:30:00] [Server thread/INFO]: <Fulano1> [Textile Backup] Done!",
+            "[22:30:00] [Server thread/INFO]: [Server] [Textile Backup] Done!",
+            "[22:30:00] [Server thread/INFO]: * Fulano1 [Textile Backup] Done!",
+            "[22:30:00] [Server thread/INFO]: <Fulano1> o backup failed kkk",
+            "[22:30:00] [Server thread/INFO]: Done (12.345s)! For help, type \"help\"",
+        ] {
+            assert_eq!(aviso_da_linha(linha), None, "{linha}");
+        }
+    }
+
+    #[test]
+    fn texto_de_aviso_valido() {
+        assert_eq!(
+            validar_texto("  Servidor no ar!\r\nEntrem aí  ").unwrap(),
+            "Servidor no ar!\nEntrem aí"
+        );
+        assert!(validar_texto("   ").is_err());
+        assert!(validar_texto(&"a".repeat(MAXIMO_TEXTO_AVISO + 1)).is_err());
+        assert!(validar_texto(&"a\n".repeat(LINHAS_TEXTO_AVISO + 1)).is_err());
+    }
+
+    #[test]
+    fn seguranca_texto_de_aviso_malicioso() {
+        // HTML e afins vão como texto puro no JSON (o Discord não interpreta HTML); controle,
+        // § e caracteres invisíveis são recusados.
+        for texto in maliciosas("textoServidor") {
+            match validar_texto(&texto) {
+                Ok(valido) => {
+                    assert!(!valido.chars().any(|c| c.is_control() && c != '\n'));
+                    let json: serde_json::Value = serde_json::from_str(&corpo(&valido)).unwrap();
+                    assert_eq!(json["content"], valido.as_str());
+                }
+                Err(_) => assert!(
+                    texto.contains('§')
+                        || texto.chars().any(char::is_control)
+                        || texto.contains('\u{202E}'),
+                    "{texto:?}"
+                ),
+            }
         }
     }
 
@@ -393,8 +558,8 @@ mod testes {
         assert_eq!(ler_avisos(&pasta), Avisos::default());
         let avisos = Avisos {
             ligou: false,
-            desligou: true,
-            travou: true,
+            backup_concluido: false,
+            ..Avisos::default()
         };
         gravar_avisos(&pasta, &avisos).unwrap();
         assert_eq!(ler_avisos(&pasta), avisos);
@@ -404,6 +569,31 @@ mod testes {
         assert_eq!(ler_avisos(&pasta), Avisos::default());
         fs::write(pasta.join(ARQUIVO_AVISOS), "{\"ligou\":false}").unwrap();
         assert!(!ler_avisos(&pasta).ligou);
+        assert!(ler_avisos(&pasta).backup_concluido);
+        fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn grava_e_le_os_textos() {
+        let pasta = pasta("textos");
+        assert!(ler_textos(&pasta).is_empty());
+        let mut textos = Textos::new();
+        textos.insert(Aviso::BackupConcluido, "Backup feito.".into());
+        gravar_textos(&pasta, &textos).unwrap();
+        assert_eq!(ler_textos(&pasta), textos);
+        let json = fs::read_to_string(pasta.join(ARQUIVO_TEXTOS)).unwrap();
+        assert!(json.contains("backupConcluido"), "{json}");
+        // Editado à mão: chave estranha, Teste e texto inválido são ignorados.
+        fs::write(
+            pasta.join(ARQUIVO_TEXTOS),
+            r#"{"ligou":"Oi","teste":"x","outro":"y","travou":"a\u001bb","desligou":""}"#,
+        )
+        .unwrap();
+        let lidos = ler_textos(&pasta);
+        assert_eq!(lidos.len(), 1);
+        assert_eq!(lidos[&Aviso::Ligou], "Oi");
+        fs::write(pasta.join(ARQUIVO_TEXTOS), "[").unwrap();
+        assert!(ler_textos(&pasta).is_empty());
         fs::remove_dir_all(pasta).unwrap();
     }
 }

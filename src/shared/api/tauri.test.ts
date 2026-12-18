@@ -167,6 +167,9 @@ describe('criarBackendTauri', () => {
     vi.mocked(invoke).mockResolvedValueOnce({ portas: [] })
     await backend.acessoAmigos()
     expect(invoke).toHaveBeenCalledWith('acesso_amigos', {})
+    vi.mocked(invoke).mockResolvedValueOnce({ titulo: 'Oi', recado: '' })
+    await backend.salvarMensagemAmigos('Oi', '')
+    expect(invoke).toHaveBeenLastCalledWith('salvar_mensagem_amigos', { titulo: 'Oi', recado: '' })
   })
 
   it('responde o X da janela e sai do painel', async () => {
@@ -212,9 +215,25 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('definir_webhook_discord', { url })
     await backend.definirWebhookDiscord(null)
     expect(invoke).toHaveBeenLastCalledWith('definir_webhook_discord', { url: null })
-    const avisos = { ligou: true, desligou: false, travou: true }
+    const avisos = {
+      ligou: true,
+      desligou: false,
+      travou: true,
+      backupConcluido: false,
+      backupFalhou: true,
+    }
     await backend.salvarAvisosDiscord(avisos)
     expect(invoke).toHaveBeenLastCalledWith('salvar_avisos_discord', { avisos })
+    await backend.salvarTextoAvisoDiscord('backupConcluido', 'Backup feito.')
+    expect(invoke).toHaveBeenLastCalledWith('salvar_texto_aviso_discord', {
+      aviso: 'backupConcluido',
+      texto: 'Backup feito.',
+    })
+    await backend.salvarTextoAvisoDiscord('ligou', null)
+    expect(invoke).toHaveBeenLastCalledWith('salvar_texto_aviso_discord', {
+      aviso: 'ligou',
+      texto: null,
+    })
     await backend.testarDiscord()
     expect(invoke).toHaveBeenLastCalledWith('testar_discord', {})
   })

@@ -117,6 +117,47 @@ impl fmt::Display for TextoLivre {
     }
 }
 
+/// Texto de várias linhas escrito no painel (mensagem dos amigos, aviso do Discord). Igual ao
+/// `TextoLivre`, mas aceita quebras de linha (`\r\n` vira `\n`), até `linhas` delas.
+/// Nunca vai para o console do servidor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextoVariasLinhas(String);
+
+impl TextoVariasLinhas {
+    pub fn novo(texto: &str, maximo: usize, linhas: usize) -> Result<Self, String> {
+        let texto = texto.replace("\r\n", "\n");
+        let texto = texto
+            .trim()
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n");
+        if texto.is_empty() {
+            return Err("Escreva o texto.".into());
+        }
+        if texto.chars().count() > maximo {
+            return Err(format!("O texto passa de {maximo} caracteres."));
+        }
+        if texto.lines().count() > linhas {
+            return Err(format!("O texto passa de {linhas} linhas."));
+        }
+        if texto
+            .chars()
+            .any(|c| (c.is_control() && c != '\n') || c == '§' || formatacao_invisivel(c))
+        {
+            return Err(
+                "O texto não pode ter códigos de cor (§), caracteres de controle nem invisíveis."
+                    .into(),
+            );
+        }
+        Ok(Self(texto))
+    }
+
+    pub fn into_string(self) -> String {
+        self.0
+    }
+}
+
 /// Caracteres de formatação Unicode que mudam a direção ou escondem texto (R12).
 pub fn formatacao_invisivel(c: char) -> bool {
     matches!(

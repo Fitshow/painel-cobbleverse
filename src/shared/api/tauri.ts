@@ -21,6 +21,8 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   StatusDiscord,
+  TextosAmigos,
+  TipoAviso,
   ConfigVigia,
   ChanceRaid,
   CategoriaAviso,
@@ -126,6 +128,8 @@ export function criarBackendTauri(): Backend {
     abrirBlueMap: () => chamar<void>('abrir_bluemap', {}),
     listarPacotes: () => chamar<Pacote[]>('listar_pacotes', {}),
     acessoAmigos: () => chamar<AcessoAmigos>('acesso_amigos', {}),
+    salvarMensagemAmigos: (titulo: string, recado: string) =>
+      chamar<TextosAmigos>('salvar_mensagem_amigos', { titulo, recado }),
     escolherAoFechar: (escolha: EscolhaFechar, lembrar: boolean) =>
       chamar<void>('escolher_ao_fechar', { escolha, lembrar }),
     sairDoPainel: (pararServidor: boolean) => chamar<void>('sair_do_painel', { pararServidor }),
@@ -138,6 +142,8 @@ export function criarBackendTauri(): Backend {
       chamar<StatusDiscord>('definir_webhook_discord', { url }),
     salvarAvisosDiscord: (avisos: AvisosDiscord) =>
       chamar<StatusDiscord>('salvar_avisos_discord', { avisos }),
+    salvarTextoAvisoDiscord: (aviso: TipoAviso, texto: string | null) =>
+      chamar<StatusDiscord>('salvar_texto_aviso_discord', { aviso, texto }),
     testarDiscord: () => chamar<void>('testar_discord', {}),
     obterConfigVigia: () => chamar<ConfigVigia>('obter_config_vigia', {}),
     salvarConfigVigia: (config: ConfigVigia) =>

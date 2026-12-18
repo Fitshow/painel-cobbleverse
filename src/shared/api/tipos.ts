@@ -289,11 +289,22 @@ export interface TestePorta {
   aberta: boolean
 }
 
+/** Título e recado da mensagem para os amigos, escritos pelo usuário. */
+export interface TextosAmigos {
+  titulo: string
+  /** Texto no fim da mensagem; vazio quando não há. */
+  recado: string
+}
+
 /** IPs, portas testadas e a mensagem para os amigos (`comandos::amigos::AcessoAmigos`). */
 export interface AcessoAmigos {
   enderecos: EnderecosRede
   portas: TestePorta[]
-  mensagem: string
+  /** Porta do jogo do `server.properties` (25565 quando não há). */
+  portaJogo: number
+  /** Meio da mensagem, montado na hora com o IP, o COBBLEVERSE e os mods a mais. */
+  detalhes: string
+  textos: TextosAmigos
 }
 
 export type TipoLinha = 'info' | 'warn' | 'error' | 'chat' | 'entrada' | 'saida' | 'spawn'
@@ -424,12 +435,21 @@ export interface AvisosDiscord {
   ligou: boolean
   desligou: boolean
   travou: boolean
+  backupConcluido: boolean
+  backupFalhou: boolean
 }
+
+/** Aviso cujo texto pode ser mudado. */
+export type TipoAviso = keyof AvisosDiscord
 
 /** Situação do webhook do Discord. A URL nunca volta do backend. */
 export interface StatusDiscord {
   configurado: boolean
   avisos: AvisosDiscord
+  /** Texto de cada aviso: o do usuário ou o padrão. */
+  textos: Record<TipoAviso, string>
+  /** Avisos com texto do usuário. */
+  editados: TipoAviso[]
 }
 
 /** O que fazer quando o servidor trava (`servidor::vigia::ConfigVigia`). */
