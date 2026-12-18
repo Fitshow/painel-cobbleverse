@@ -1,20 +1,26 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { ProvedorToasts } from '@/shared/ui'
+import type { Jogador } from '@/shared/api'
 import { maliciosas } from '@/test/maliciosas'
 
-import { dadosExemplo } from './exemplo'
-import { Pagina } from './Pagina'
 import { nomeValido } from './regras'
 import { TelaJogadores } from './TelaJogadores'
 import type { DadosJogadores } from './tipos'
 import { tituloDaAcao } from './titulos'
 
-const jogadorOnline = dadosExemplo.online[0]
+const jogadorOnline: Jogador = {
+  nome: 'Fulano1',
+  sessaoMin: 59,
+  dimensao: 'Overworld',
+  bioma: null,
+  time: null,
+  pingMs: 15,
+}
 
 /** Três jogadores: Fulano1 é operador e Intruso está banido. */
 const base: DadosJogadores = {
+  estado: 'online',
   online: [
     { ...jogadorOnline, nome: 'Fulano1' },
     { ...jogadorOnline, nome: 'Visitante' },
@@ -38,7 +44,8 @@ function montar(dados: Partial<DadosJogadores> = {}) {
     aoAbrirAcao: vi.fn(),
     aoAlternarWhitelist: vi.fn(),
     aoAdicionar: vi.fn(),
-    aoRemover: vi.fn(),
+    aoConfirmarMudanca: vi.fn(),
+    aoVerSessoes: vi.fn(),
   }
   render(<TelaJogadores dados={{ ...base, ...dados }} {...props} />)
   return props
@@ -48,14 +55,6 @@ const lista = (nome: string) => screen.getByRole('list', { name: nome })
 const cartao = (nome: string) => screen.getByRole('region', { name: nome })
 const paginas = (nome: string) => screen.getByRole('navigation', { name: `Páginas de ${nome}` })
 const permissoes = (nome: string) => screen.getByRole('group', { name: `Permissões de ${nome}` })
-
-function renderizarPagina() {
-  render(
-    <ProvedorToasts>
-      <Pagina />
-    </ProvedorToasts>,
-  )
-}
 
 /**
  * Simula o navegador medindo os cartões: área de `altura` x `largura` e linhas de 36 px. Devolve
@@ -138,7 +137,7 @@ describe('tela Jogadores', () => {
 
   it('Ban abre o modal; Promote e Demote pedem confirmação', async () => {
     const usuario = userEvent.setup()
-    const { aoAbrirAcao, aoAdicionar, aoRemover } = montar()
+    const { aoAbrirAcao, aoConfirmarMudanca } = montar()
     await usuario.click(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' }))
     expect(aoAbrirAcao).toHaveBeenCalledWith('ban', 'Visitante')
 
@@ -146,19 +145,19 @@ describe('tela Jogadores', () => {
     let modal = screen.getByRole('dialog')
     expect(modal).toHaveTextContent('Tornar Visitante operador?')
     await usuario.click(within(modal).getByRole('button', { name: 'Cancelar' }))
-    expect(aoAdicionar).not.toHaveBeenCalled()
+    expect(aoConfirmarMudanca).not.toHaveBeenCalled()
     await usuario.click(within(permissoes('Visitante')).getByRole('button', { name: 'Promote' }))
     modal = screen.getByRole('dialog')
     // Promover dá permissão: o botão do modal é verde.
     expect(within(modal).getByRole('button', { name: 'Promover' })).toHaveClass('btn-success')
     await usuario.click(within(modal).getByRole('button', { name: 'Promover' }))
-    expect(aoAdicionar).toHaveBeenCalledWith('ops', 'Visitante')
+    expect(aoConfirmarMudanca).toHaveBeenCalledWith('ops', 'Visitante', true)
 
     await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Demote' }))
     modal = screen.getByRole('dialog')
     expect(modal).toHaveTextContent('Tirar o operador de Fulano1?')
     await usuario.click(within(modal).getByRole('button', { name: 'Rebaixar' }))
-    expect(aoRemover).toHaveBeenCalledWith('ops', 'Fulano1')
+    expect(aoConfirmarMudanca).toHaveBeenCalledWith('ops', 'Fulano1', false)
   })
 
   it('a busca do histórico filtra pelo nome e volta para a primeira página', async () => {
@@ -281,15 +280,6 @@ describe('tela Jogadores', () => {
     expect(within(lista('Blacklist')).getAllByRole('listitem')).toHaveLength(2)
   })
 
-  it('o exemplo traz 40 jogadores, e banido não fica na whitelist', () => {
-    expect(dadosExemplo.historico).toHaveLength(40)
-    expect(new Set(dadosExemplo.historico.map((h) => h.nome)).size).toBe(40)
-    expect(dadosExemplo.historico.every((h) => nomeValido(h.nome))).toBe(true)
-    const banidos = new Set(dadosExemplo.listas.banidos.map((b) => b.nome))
-    expect(dadosExemplo.listas.whitelist).toHaveLength(40 - banidos.size)
-    expect(dadosExemplo.listas.whitelist.some((j) => banidos.has(j.nome))).toBe(false)
-  })
-
   it('mostra os estados vazios de cada cartão', () => {
     montar({
       online: [],
@@ -324,90 +314,6 @@ describe('tela Jogadores', () => {
       expect(aoAbrirAcao).toHaveBeenLastCalledWith(acao, 'Visitante')
     }
     expect(tituloDaAcao('kick', 'Fulano1')).toBe('Expulsar Fulano1?')
-  })
-
-  it('na página, cada ação abre o modal com o título certo', async () => {
-    const usuario = userEvent.setup()
-    renderizarPagina()
-    const linha = screen.getByRole('group', { name: 'Ações para Jacare_' })
-    for (const [botao, titulo] of [
-      ['Teleportar', 'Teleportar Jacare_'],
-      ['Dar item', 'Dar item a Jacare_'],
-      ['Kick', 'Expulsar Jacare_?'],
-      ['Ban', 'Banir Jacare_?'],
-    ] as const) {
-      await usuario.click(within(linha).getByRole('button', { name: botao }))
-      const modal = screen.getByRole('dialog')
-      expect(within(modal).getByRole('heading', { name: titulo })).toBeInTheDocument()
-      await usuario.click(within(modal).getByRole('button', { name: 'Fechar' }))
-    }
-  })
-
-  it('na página, Kick tira da lista online e Ban leva para a blacklist', async () => {
-    const usuario = userEvent.setup()
-    renderizarPagina()
-    await usuario.click(
-      within(screen.getByRole('group', { name: 'Ações para Jacare_' })).getByRole('button', {
-        name: 'Kick',
-      }),
-    )
-    await usuario.click(screen.getByRole('button', { name: 'Expulsar Jacare_' }))
-    await waitFor(() =>
-      expect(screen.queryByRole('group', { name: 'Ações para Jacare_' })).toBeNull(),
-    )
-
-    await usuario.click(
-      within(screen.getByRole('group', { name: 'Ações para Visitante' })).getByRole('button', {
-        name: 'Ban',
-      }),
-    )
-    await usuario.type(screen.getByLabelText('Motivo'), 'grief')
-    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
-    await usuario.click(screen.getByRole('button', { name: 'Banir Visitante' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar na blacklist' }), 'Visit')
-    expect(within(lista('Blacklist')).getByText('grief')).toBeInTheDocument()
-    // Banido sai do histórico e da whitelist; o Unban da blacklist traz de volta aos dois.
-    expect(paginas('Whitelist')).toHaveTextContent('de 33')
-    await usuario.type(
-      screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
-      'Visitante',
-    )
-    expect(screen.getByText('Nenhum jogador com esse nome.')).toBeInTheDocument()
-    const linha = within(lista('Blacklist')).getByText('Visitante').closest('li')!
-    await usuario.click(within(linha).getByRole('button', { name: 'Unban' }))
-    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unban' }))
-    expect(within(permissoes('Visitante')).getByRole('button', { name: 'Ban' })).toBeEnabled()
-    expect(paginas('Whitelist')).toHaveTextContent('de 34')
-  })
-
-  it('na página, banir um operador tira o operador', async () => {
-    const usuario = userEvent.setup()
-    renderizarPagina()
-    expect(cartao('Operadores')).toHaveTextContent('6')
-    await usuario.type(
-      screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }),
-      'Raio_Azul',
-    )
-    await usuario.click(within(permissoes('Raio_Azul')).getByRole('button', { name: 'Ban' }))
-    await usuario.type(screen.getByLabelText(/Digite CONFIRMAR/), 'CONFIRMAR')
-    await usuario.click(screen.getByRole('button', { name: 'Banir Raio_Azul' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(cartao('Operadores')).toHaveTextContent('5')
-    expect(within(lista('Operadores')).queryByText('Raio_Azul')).toBeNull()
-  })
-
-  it('na página, Promote e Demote mudam os operadores na memória', async () => {
-    const usuario = userEvent.setup()
-    renderizarPagina()
-    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }), 'Fulano1')
-    await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Promote' }))
-    await usuario.click(screen.getByRole('button', { name: 'Promover' }))
-    expect(cartao('Operadores')).toHaveTextContent('7')
-    expect(within(permissoes('Fulano1')).getByRole('button', { name: 'Promote' })).toBeDisabled()
-    await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Demote' }))
-    await usuario.click(screen.getByRole('button', { name: 'Rebaixar' }))
-    expect(cartao('Operadores')).toHaveTextContent('6')
   })
 
   it('interruptor da whitelist avisa a mudança e apaga a lista desligada', async () => {
@@ -450,47 +356,55 @@ describe('tela Jogadores', () => {
 
   it('remover da whitelist e Unban pedem confirmação', async () => {
     const usuario = userEvent.setup()
-    const { aoRemover } = montar({
+    const { aoConfirmarMudanca } = montar({
       listas: { ...base.listas, whitelist: [{ nome: 'Fulano1', uuid: '' }] },
     })
     await usuario.click(screen.getByRole('button', { name: 'Remover' }))
-    expect(aoRemover).not.toHaveBeenCalled()
+    expect(aoConfirmarMudanca).not.toHaveBeenCalled()
     let modal = screen.getByRole('dialog')
     expect(modal).toHaveTextContent('Tirar Fulano1 da whitelist?')
     await usuario.click(within(modal).getByRole('button', { name: 'Cancelar' }))
-    expect(aoRemover).not.toHaveBeenCalled()
+    expect(aoConfirmarMudanca).not.toHaveBeenCalled()
     await usuario.click(screen.getByRole('button', { name: 'Remover' }))
     modal = screen.getByRole('dialog')
     await usuario.click(within(modal).getByRole('button', { name: 'Remover' }))
-    expect(aoRemover).toHaveBeenCalledWith('whitelist', 'Fulano1')
+    expect(aoConfirmarMudanca).toHaveBeenCalledWith('whitelist', 'Fulano1', false)
     await usuario.click(screen.getByRole('button', { name: 'Unban' }))
-    expect(aoRemover).not.toHaveBeenCalledWith('banidos', 'Intruso')
+    expect(aoConfirmarMudanca).not.toHaveBeenCalledWith('banidos', 'Intruso', false)
     modal = screen.getByRole('dialog')
     expect(modal).toHaveTextContent('Desbanir Intruso?')
     // Laranja, como o botão Unban.
     const confirmar = within(modal).getByRole('button', { name: 'Unban' })
     expect(confirmar).toHaveClass('btn-warning')
     await usuario.click(confirmar)
-    expect(aoRemover).toHaveBeenCalledWith('banidos', 'Intruso')
+    expect(aoConfirmarMudanca).toHaveBeenCalledWith('banidos', 'Intruso', false)
   })
 
-  it('a página muda as listas na memória', async () => {
+  it('a confirmação espera o backend e mostra o erro sem fechar', async () => {
     const usuario = userEvent.setup()
-    renderizarPagina()
-    await usuario.type(screen.getByLabelText('Nome para a whitelist'), 'Novo_1{Enter}')
-    expect(paginas('Whitelist')).toHaveTextContent('1–5 de 35')
-    // Quem entra na whitelist aparece no histórico, ainda sem tempo jogado.
-    await usuario.type(screen.getByRole('searchbox', { name: 'Pesquisar no histórico' }), 'Novo_1')
-    expect(within(lista('Histórico')).getByText('0 min')).toBeInTheDocument()
-    // Adicionar de novo não repete.
-    await usuario.type(screen.getByLabelText('Nome para a whitelist'), 'Novo_1{Enter}')
-    expect(within(lista('Histórico')).getAllByRole('listitem')).toHaveLength(1)
-    await usuario.click(screen.getByRole('switch', { name: 'Whitelist' }))
-    expect(screen.getByRole('switch', { name: 'Whitelist' })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    )
-    expect(cartao('Whitelist')).toHaveTextContent('Desligada')
+    const { aoConfirmarMudanca } = montar()
+    aoConfirmarMudanca.mockRejectedValueOnce(new Error('O servidor recusou o deop.'))
+    await usuario.click(within(permissoes('Fulano1')).getByRole('button', { name: 'Demote' }))
+    await usuario.click(screen.getByRole('button', { name: 'Rebaixar' }))
+    const modal = await screen.findByRole('dialog')
+    expect(await within(modal).findByText(/O servidor recusou o deop/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['desligado', 'O servidor está desligado.'],
+    ['travou', 'O servidor travou e está desligado.'],
+    ['iniciando', 'O servidor está iniciando.'],
+    ['parando', 'O servidor está parando.'],
+  ] as const)('servidor %s: a tabela online diz por quê', (estado, texto) => {
+    montar({ estado, online: [] })
+    expect(screen.getByText(texto)).toBeInTheDocument()
+  })
+
+  it('o nome no histórico abre as sessões', async () => {
+    const usuario = userEvent.setup()
+    const { aoVerSessoes } = montar()
+    await usuario.click(screen.getByRole('button', { name: 'Ver sessões de Visitante' }))
+    expect(aoVerSessoes).toHaveBeenCalledWith('Visitante')
   })
 
   it('nomes sempre como texto', () => {
@@ -510,7 +424,7 @@ describe('tela Jogadores', () => {
         aoAbrirAcao={vi.fn()}
         aoAlternarWhitelist={vi.fn()}
         aoAdicionar={vi.fn()}
-        aoRemover={vi.fn()}
+        aoConfirmarMudanca={vi.fn()}
       />,
     )
     const perigoso = 'script, img[src="x"], svg[onload], b, a[href^="javascript"]'

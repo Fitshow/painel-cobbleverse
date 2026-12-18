@@ -1,9 +1,7 @@
-import type { Jogador } from '@/shared/api'
+import type { ListasJogadores, ResumoSessoes } from '../tipos'
 
-import type { DadosJogadores } from './tipos'
-
-/** 40 nomes inventados, para ver as páginas e a busca com as listas cheias. */
-const NOMES = [
+/** 40 nomes inventados, para ver as páginas e a busca da tela Jogadores com as listas cheias. */
+export const NOMES_EXEMPLO = [
   'Fulano1',
   'Visitante',
   'Jacare_',
@@ -44,19 +42,7 @@ const NOMES = [
   'Lagarto_2',
   'Abelha_Rei',
   'Farol_Velho',
-]
-
-const DIMENSOES = ['Overworld', 'Overworld', 'Nether', 'Overworld', 'End'] as const
-
-/** Os 12 primeiros estão online, com sessão e ping variados. */
-const ONLINE: Jogador[] = NOMES.slice(0, 12).map((nome, i) => ({
-  nome,
-  sessaoMin: (i * 47 + 12) % 250,
-  dimensao: DIMENSOES[i % DIMENSOES.length],
-  bioma: null,
-  time: null,
-  pingMs: 15 + ((i * 13) % 60),
-}))
+] as const
 
 const BANIDOS = [
   { nome: 'Cacto99', motivo: 'grief na vila', desde: null },
@@ -70,19 +56,21 @@ const banido = new Set(BANIDOS.map((b) => b.nome))
 
 const OPERADORES = ['MestreDoPC', 'Raio_Azul', 'Beltrano', 'Coruja_7', 'Faisca', 'Lanterna']
 
-/**
- * Dados de exemplo da tela Jogadores até a ligação com o backend (#46). Não é o modo simulado:
- * é só o conteúdo provisório da tela, sem a marca do adaptador simulado.
- */
-export const dadosExemplo: DadosJogadores = {
-  online: ONLINE,
-  listas: {
-    // Banido não fica na whitelist.
-    whitelist: NOMES.filter((nome) => !banido.has(nome)).map((nome) => ({ nome, uuid: '' })),
+/** Listas iniciais do modo simulado. Banido não fica na whitelist nem é operador. */
+export function listasExemplo(): ListasJogadores {
+  return {
+    whitelist: NOMES_EXEMPLO.filter((nome) => !banido.has(nome)).map((nome) => ({
+      nome,
+      uuid: '',
+    })),
     ops: OPERADORES.map((nome) => ({ nome, uuid: '' })),
-    banidos: BANIDOS,
-  },
-  whitelistLigada: true,
-  // Minutos da semana variados, de 10 min a 40 h.
-  historico: NOMES.map((nome, i) => ({ nome, minutosSemana: 10 + ((i * 397) % 2400) })),
+    banidos: BANIDOS.map((b) => ({ ...b })),
+  }
+}
+
+/** Minutos da semana variados, de 10 min a 40 h, do maior para o menor. */
+export function semanaExemplo(): ResumoSessoes[] {
+  return NOMES_EXEMPLO.map((nome, i) => ({ nome, minutosSemana: 10 + ((i * 397) % 2400) })).sort(
+    (a, b) => b.minutosSemana - a.minutosSemana || a.nome.localeCompare(b.nome),
+  )
 }

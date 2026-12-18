@@ -193,7 +193,7 @@ export interface Backend {
   listasJogadores(): Promise<ListasJogadores>
   /** `acao_jogador` (A): muda por comando do servidor, com nome e motivo validados no Rust. */
   acaoJogador(acao: AcaoJogador, jogador: string, motivo?: string): Promise<string>
-  /** `definir_whitelist` (A): liga ou desliga a whitelist. */
+  /** `definir_whitelist` (A): liga ou desliga; desligado, grava `white-list` no server.properties. */
   definirWhitelist(ligada: boolean): Promise<string>
   /** `previa_teleporte`: comando que o modal Teleportar mostra. */
   previaTeleporte(jogador: string, destino: DestinoTeleporte): Promise<PreviaComando>

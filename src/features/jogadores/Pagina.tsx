@@ -1,14 +1,16 @@
 import { useState } from 'react'
 
 import { obterBackend } from '@/shared/api'
+import { ErrorState, LoadingState } from '@/shared/ui'
 
 import type { AcoesJogador } from './acoes'
-import { dadosExemplo } from './exemplo'
 import { ModalAcaoJogador } from './ModalAcaoJogador'
+import { ModalSessoes } from './ModalSessoes'
 import { TelaJogadores } from './TelaJogadores'
-import type { AcaoNaLinha, DadosJogadores, ListaEditavel } from './tipos'
+import type { AcaoNaLinha } from './tipos'
+import { useJogadores } from './useJogadores'
 
-/** Os modais Teleportar e Dar item falam com o backend (prévia e envio passam pelo Rust). */
+/** Os modais Teleportar, Dar item, Kick e Ban falam com o backend (prévia e envio pelo Rust). */
 const acoes: AcoesJogador = {
   previaTeleporte: async (jogador, destino) =>
     (await obterBackend()).previaTeleporte(jogador, destino),
@@ -22,69 +24,43 @@ const acoes: AcoesJogador = {
     (await obterBackend()).acaoJogador(acao, jogador, motivo),
 }
 
-/** Até a #46, a lista de jogadores vem de exemplo e as listas mudam só na memória. */
 export function Pagina() {
-  const [dados, setDados] = useState<DadosJogadores>(dadosExemplo)
+  const j = useJogadores()
   const [aberto, setAberto] = useState<{ acao: AcaoNaLinha; jogador: string } | null>(null)
+  const [sessoes, setSessoes] = useState<string | null>(null)
 
-  function mudarLista(lista: ListaEditavel, mudar: (nomes: string[]) => string[]) {
-    setDados((d) => {
-      const nomes = mudar(d.listas[lista].map((j) => j.nome))
-      const listas =
-        lista === 'banidos'
-          ? { ...d.listas, banidos: nomes.map((nome) => ({ nome, motivo: null, desde: null })) }
-          : { ...d.listas, [lista]: nomes.map((nome) => ({ nome, uuid: '' })) }
-      return { ...d, listas }
-    })
+  if (j.situacao.tipo === 'carregando') return <LoadingState rotulo="Carregando os jogadores" />
+  if (j.situacao.tipo === 'erro') {
+    return (
+      <ErrorState
+        erro={j.situacao.erro}
+        titulo="Não foi possível ler os jogadores"
+        aoTentarDeNovo={() => void j.recarregar()}
+      />
+    )
   }
-
-  /** Até a #46, o resultado do Kick e do Ban também muda só na memória. */
-  function concluir(acao: 'kick' | 'ban', jogador: string, motivo: string | null) {
-    setDados((d) => {
-      const online = d.online.filter((j) => j.nome !== jogador)
-      if (acao === 'kick' || d.listas.banidos.some((b) => b.nome === jogador)) {
-        return { ...d, online }
-      }
-      // Banido perde os privilégios: deixa de ser operador e sai da whitelist.
-      const banidos = [...d.listas.banidos, { nome: jogador, motivo, desde: null }]
-      const ops = d.listas.ops.filter((j) => j.nome !== jogador)
-      const whitelist = d.listas.whitelist.filter((j) => j.nome !== jogador)
-      return { ...d, online, listas: { ...d.listas, banidos, ops, whitelist } }
-    })
-  }
-
+  const dados = j.situacao.dados
   return (
     <>
       <TelaJogadores
         dados={dados}
+        mudandoWhitelist={j.mudandoWhitelist}
         aoAbrirAcao={(acao, jogador) => setAberto({ acao, jogador })}
-        aoAlternarWhitelist={(ligada) => setDados((d) => ({ ...d, whitelistLigada: ligada }))}
-        aoAdicionar={(lista, nome) => {
-          mudarLista(lista, (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
-          // Quem entra na whitelist aparece no histórico, ainda sem tempo jogado.
-          if (lista === 'whitelist') {
-            setDados((d) =>
-              d.historico.some((h) => h.nome === nome)
-                ? d
-                : { ...d, historico: [...d.historico, { nome, minutosSemana: 0 }] },
-            )
-          }
-        }}
-        aoRemover={(lista, nome) => {
-          mudarLista(lista, (nomes) => nomes.filter((n) => n !== nome))
-          // Desbanido volta para a whitelist.
-          if (lista === 'banidos') {
-            mudarLista('whitelist', (nomes) => (nomes.includes(nome) ? nomes : [...nomes, nome]))
-          }
-        }}
+        aoAlternarWhitelist={(ligada) => void j.alternarWhitelist(ligada)}
+        aoAdicionar={(lista, nome) => j.adicionar(lista, nome)}
+        aoConfirmarMudanca={(lista, nome, adicionar) => j.mudarLista(lista, nome, adicionar)}
+        aoVerSessoes={setSessoes}
       />
       <ModalAcaoJogador
         aberto={aberto}
-        online={dados.online.map((j) => j.nome)}
+        online={dados.online.map((o) => o.nome)}
         acoes={acoes}
         aoFechar={() => setAberto(null)}
-        aoConcluir={concluir}
+        aoConcluir={() => void j.recarregar()}
       />
+      {sessoes && (
+        <ModalSessoes jogador={sessoes} carregar={j.verSessoes} aoFechar={() => setSessoes(null)} />
+      )}
     </>
   )
 }

@@ -1,6 +1,8 @@
 //! Whitelist, OPs, banidos, kick e ban, com nome e motivo validados. Com o servidor ligado, toda
 //! mudança vai por comando; desligado, vai direto nos arquivos das listas.
 
+use std::collections::BTreeMap;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -11,13 +13,16 @@ use crate::comandos::config::{arquivo, obter_em};
 use crate::comandos::console::{ESPERA_RESPOSTA, enviar_com};
 use crate::comandos::historico::registrar;
 use crate::comandos::servidor::mundo_e_porta;
+use crate::seguranca::caminho::resolver_dentro;
 use crate::seguranca::nivel;
 use crate::servidor::comando::{
     self, Comando, Lista, TAMANHO_MAXIMO_TEXTO, ban, kick, lista, pardon,
 };
+use crate::servidor::copia::gravar_com_copia;
 use crate::servidor::listas::{Listas, ler_listas};
 use crate::servidor::listas_arquivo::{self, BuscaPerfil, Mojang, Mudanca};
 use crate::servidor::processo::{Gerenciador, ja_rodando};
+use crate::servidor::propriedades::{self, ARQUIVO};
 use crate::servidor::validacao::{NomeJogador, TextoLivre};
 
 /// Monta o comando de uma ação sobre um jogador, validando nome e motivo.
@@ -96,6 +101,31 @@ pub fn acao_nos_arquivos(
         .format("%Y-%m-%d %H:%M:%S %z")
         .to_string();
     listas_arquivo::aplicar(base, &mudanca, &nome, busca, &criado, SystemTime::now())
+}
+
+/// Tamanho máximo do `server.properties` lido para gravar a whitelist.
+const PROPRIEDADES_MAXIMO: u64 = 256 * 1024;
+
+/// Grava `white-list` no `server.properties` do servidor desligado, com cópia antes. Só essa
+/// linha muda; sem a chave, ela entra no fim.
+pub fn whitelist_no_arquivo(base: &Path, ligada: bool) -> Result<String, String> {
+    let caminho = resolver_dentro(base, ARQUIVO)?;
+    let erro_leitura = || format!("Não foi possível ler o {ARQUIVO} do servidor.");
+    let meta = fs::symlink_metadata(&caminho).map_err(|_| erro_leitura())?;
+    if !meta.is_file() || meta.len() > PROPRIEDADES_MAXIMO {
+        return Err(erro_leitura());
+    }
+    let conteudo = fs::read_to_string(&caminho).map_err(|_| erro_leitura())?;
+    let valor = if ligada { "true" } else { "false" };
+    let (novo, alteradas) =
+        propriedades::substituir(&conteudo, &BTreeMap::from([("white-list", valor.into())]));
+    if !alteradas.is_empty() {
+        gravar_com_copia(base, ARQUIVO, novo.as_bytes(), SystemTime::now())?;
+    }
+    Ok(format!(
+        "Whitelist {} no {ARQUIVO}. Vale quando o servidor ligar.",
+        if ligada { "ligada" } else { "desligada" }
+    ))
 }
 
 /// O servidor está ligado, pelo painel ou fora dele?
@@ -193,7 +223,8 @@ pub async fn acao_jogador(
         .join("\n"))
 }
 
-/// Liga ou desliga a whitelist.
+/// Liga ou desliga a whitelist. Com o servidor desligado, grava `white-list` no
+/// `server.properties`.
 #[tauri::command]
 pub async fn definir_whitelist(
     app: AppHandle,
@@ -201,6 +232,17 @@ pub async fn definir_whitelist(
     ligada: bool,
 ) -> Result<String, String> {
     nivel::exigir("definir_whitelist")?;
+    let base = pasta(&app).ok().filter(|p| !p.as_os_str().is_empty());
+    if let Some(base) = base.filter(|b| !ligado(&gerenciador, b)) {
+        let resultado =
+            tauri::async_runtime::spawn_blocking(move || whitelist_no_arquivo(&base, ligada))
+                .await
+                .map_err(|_| format!("Não foi possível gravar o {ARQUIVO}."))
+                .and_then(|r| r);
+        let detalhe = format!("white-list={ligada} (servidor desligado, no {ARQUIVO})");
+        registrar("definir_whitelist", &resultado, &detalhe);
+        return resultado;
+    }
     let comando = comando::whitelist_ligada(ligada);
     enviar_e_registrar("definir_whitelist", &app, &gerenciador, comando).await
 }
@@ -322,5 +364,80 @@ mod testes {
                 "aceitou {nome:?}"
             );
         }
+    }
+
+    fn pasta_props(nome: &str, conteudo: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!("painel-wl-{nome}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        fs::write(p.join(ARQUIVO), conteudo).unwrap();
+        p
+    }
+
+    fn copias(base: &Path) -> usize {
+        fs::read_dir(base.join(crate::servidor::copia::PASTA_COPIAS))
+            .map(|d| d.count())
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn whitelist_desligado_muda_so_a_linha_white_list() {
+        let original = "#Minecraft server properties\r\nmotd=Servidor \\u00e9 nosso\r\nwhite-list=false\r\nrcon.password=segredo\r\nmax-players=5\r\n";
+        let p = pasta_props("linha", original);
+        let texto = whitelist_no_arquivo(&p, true).unwrap();
+        assert!(texto.contains("ligada"), "{texto}");
+        let novo = fs::read_to_string(p.join(ARQUIVO)).unwrap();
+        assert_eq!(
+            novo,
+            original.replace("white-list=false", "white-list=true")
+        );
+        assert_eq!(copias(&p), 1, "cópia antes de gravar");
+        // Sem mudança, nem grava nem copia de novo.
+        whitelist_no_arquivo(&p, true).unwrap();
+        assert_eq!(copias(&p), 1);
+        whitelist_no_arquivo(&p, false).unwrap();
+        assert_eq!(fs::read_to_string(p.join(ARQUIVO)).unwrap(), original);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn whitelist_desligado_sem_a_chave_acrescenta_no_fim() {
+        let p = pasta_props("sem-chave", "motd=oi\n");
+        whitelist_no_arquivo(&p, true).unwrap();
+        assert_eq!(
+            fs::read_to_string(p.join(ARQUIVO)).unwrap(),
+            "motd=oi\nwhite-list=true\n"
+        );
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn whitelist_desligado_recusa_arquivo_grande_ou_ausente() {
+        let p = pasta_props("grande", &"x".repeat(300 * 1024));
+        assert!(whitelist_no_arquivo(&p, true).is_err());
+        fs::remove_file(p.join(ARQUIVO)).unwrap();
+        let erro = whitelist_no_arquivo(&p, true).unwrap_err();
+        assert!(
+            !erro.contains(&*p.to_string_lossy()),
+            "não mostra o caminho: {erro}"
+        );
+        assert_eq!(copias(&p), 0);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn whitelist_desligado_nao_segue_link() {
+        let p = pasta_props("link", "");
+        let fora = pasta_props("link-fora", "white-list=false\n");
+        fs::remove_file(p.join(ARQUIVO)).unwrap();
+        std::os::unix::fs::symlink(fora.join(ARQUIVO), p.join(ARQUIVO)).unwrap();
+        assert!(whitelist_no_arquivo(&p, true).is_err());
+        assert_eq!(
+            fs::read_to_string(fora.join(ARQUIVO)).unwrap(),
+            "white-list=false\n"
+        );
+        fs::remove_dir_all(p).unwrap();
+        fs::remove_dir_all(fora).unwrap();
     }
 }

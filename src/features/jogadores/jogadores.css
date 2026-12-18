@@ -265,3 +265,41 @@
     padding: 0;
   }
 }
+
+/* Nome do Histórico que abre as sessões da semana. */
+.jogadores-ver-sessoes {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.jogadores-ver-sessoes:hover .body-strong {
+  text-decoration: underline;
+}
+
+.jogadores-ver-sessoes:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.jogadores-sessoes,
+.jogadores-sessoes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jogadores-sessoes > li + li {
+  margin-top: var(--space-3);
+}
+
+.jogadores-sessoes ul {
+  margin-top: var(--space-1);
+  padding-inline-start: var(--space-3);
+}
