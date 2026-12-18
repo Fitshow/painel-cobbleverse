@@ -2,18 +2,16 @@ import type { DadosInicio } from './tipos'
 
 const GB = 1024 ** 3
 
-/**
- * Dados de exemplo da tela Início até a ligação com o backend (#35). Não é o modo simulado:
- * é só o conteúdo provisório da tela, sem a marca do adaptador simulado.
- */
+/** Dados de exemplo da tela Início para os testes da tela, sem passar pelo backend. */
 export const dadosExemplo: DadosInicio = {
+  estado: 'online',
   versoes: 'Servidor COBBLEVERSE · Minecraft 1.21.1 · Fabric · Java 21',
   jogadores: [
     {
       nome: 'Fulano1',
       sessaoMin: 134,
       dimensao: 'Overworld',
-      bioma: 'Picos Congelados',
+      bioma: null,
       time: { quantidade: 6, destaque: 'Mega Golurk nv. 72' },
       pingMs: 18,
     },
@@ -21,7 +19,7 @@ export const dadosExemplo: DadosInicio = {
       nome: 'Visitante',
       sessaoMin: 112,
       dimensao: 'Overworld',
-      bioma: 'Floresta',
+      bioma: null,
       time: { quantidade: 5, destaque: 'Sylveon nv. 58' },
       pingMs: 24,
     },
@@ -29,13 +27,13 @@ export const dadosExemplo: DadosInicio = {
       nome: 'Jacare_',
       sessaoMin: 38,
       dimensao: 'Nether',
-      bioma: 'Vale das Almas',
+      bioma: null,
       time: { quantidade: 4, destaque: 'Arcanine nv. 51' },
       pingMs: 41,
     },
   ],
   maximoJogadores: 20,
-  pico: { quantidade: 4, hora: '21:10' },
+  picoHoje: 4,
   tps: 19.8,
   msptMs: 31,
   memoria: { usadaBytes: 7.2 * GB, maximaBytes: 12 * GB },

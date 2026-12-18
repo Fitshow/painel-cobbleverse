@@ -31,6 +31,8 @@ pub struct UltimoBackup {
     /// Data-hora do nome do arquivo (hora do PC) ou, sem data no nome, da modificação (UTC).
     pub quando: String,
     pub bytes: u64,
+    /// Automático, manual, antes do reset ou ao desligar, pelo comentário no nome.
+    pub origem: backups::Origem,
 }
 
 /// Soma o tamanho dos arquivos de uma pasta dentro do servidor, sem seguir links.
@@ -71,6 +73,7 @@ pub fn ultimo_backup(base: &Path) -> Result<Option<UltimoBackup>, String> {
             nome: b.arquivo,
             quando: b.criado_em,
             bytes: b.tamanho_bytes,
+            origem: b.origem,
         }))
 }
 
@@ -243,6 +246,7 @@ mod testes {
                 nome: "world/2026-12-10_18.00.00#antes do evento.zip".into(),
                 quando: "2026-12-10T18:00:00".into(),
                 bytes: 7,
+                origem: backups::Origem::Manual,
             }))
         );
         assert_eq!(tamanho_backups(&t.0), 10);

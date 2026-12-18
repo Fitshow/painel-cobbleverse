@@ -1,12 +1,14 @@
-import type { Acao, Jogador, OrigemBackup } from '@/shared/api'
+import type { Acao, EstadoServidor, Jogador, OrigemBackup } from '@/shared/api'
 
-/** Tudo que a tela Início mostra. Vem do backend na #35; por enquanto, de `exemplo.ts`. */
+/** Tudo que a tela Início mostra, montado em `dados.ts` a partir do backend. */
 export interface DadosInicio {
+  estado: EstadoServidor
   /** Linha do cabeçalho, já montada com as versões. */
   versoes: string
   jogadores: Jogador[]
   maximoJogadores: number
-  pico: { quantidade: number; hora: string } | null
+  /** Mais jogadores ao mesmo tempo hoje; `null` sem dados. */
+  picoHoje: number | null
   tps: number | null
   msptMs: number | null
   memoria: { usadaBytes: number; maximaBytes: number } | null

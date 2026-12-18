@@ -12,7 +12,7 @@ export interface ResumoInicio {
   discoLivreBytes: number | null
   discoTotalBytes: number | null
   backupsBytes: number
-  ultimoBackup: { nome: string; quando: string; bytes: number } | null
+  ultimoBackup: { nome: string; quando: string; bytes: number; origem: OrigemBackup } | null
 }
 
 /** Whitelist, OPs e banidos (`servidor::listas::Listas` no Rust), só leitura. */

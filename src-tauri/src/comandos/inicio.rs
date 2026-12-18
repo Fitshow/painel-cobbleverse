@@ -184,10 +184,9 @@ mod testes {
         assert_eq!(resumo.java, None, "Java fora da regra nem é executado");
         assert_eq!(resumo.memoria_maxima_bytes, 8192 * 1024 * 1024);
         assert_eq!(resumo.backups_bytes, 2048);
-        assert_eq!(
-            resumo.ultimo_backup.map(|b| b.nome).as_deref(),
-            Some("2026-12-10_18.00.00.zip")
-        );
+        let ultimo = resumo.ultimo_backup.expect("último backup");
+        assert_eq!(ultimo.nome, "2026-12-10_18.00.00.zip");
+        assert_eq!(ultimo.origem, crate::servidor::backups::Origem::Automatico);
         assert!(resumo.memoria_usada_bytes.is_some_and(|m| m > 0));
         fs::remove_dir_all(base).unwrap();
     }

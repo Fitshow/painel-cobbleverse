@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { maliciosas } from '@/test/maliciosas'
 
 import { dadosExemplo } from './exemplo'
-import { Pagina } from './Pagina'
 import { TelaInicio } from './TelaInicio'
 import type { DadosInicio } from './tipos'
 
@@ -33,7 +32,7 @@ describe('tela Início', () => {
     montar()
     expect(screen.getByText(dadosExemplo.versoes)).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Jogadores online' })).toHaveTextContent('3 / 20')
-    expect(screen.getByText('Pico hoje: 4 às 21:10')).toBeInTheDocument()
+    expect(screen.getByText('Pico hoje: 4')).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'TPS' })).toHaveTextContent('19,8')
     expect(screen.getByText('MSPT 31 ms · meta abaixo de 50')).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Memória' })).toHaveTextContent('7,2 / 12,0 GB')
@@ -70,7 +69,7 @@ describe('tela Início', () => {
       ultimoBackup: null,
       agendamentos: [],
       historico: [],
-      pico: null,
+      picoHoje: null,
       tps: null,
       msptMs: null,
       memoria: null,
@@ -107,7 +106,7 @@ describe('tela Início', () => {
     })
     expect(within(tabela).getByText('51 ms')).toHaveClass('kpi-warning')
     const segunda = within(tabela).getAllByRole('row')[2]
-    expect(within(segunda).getAllByText('—').length).toBe(4)
+    expect(within(segunda).getAllByText('—').length).toBe(3)
   })
 
   it('Fazer backup agora chama a ação ou mostra o motivo', async () => {
@@ -118,15 +117,30 @@ describe('tela Início', () => {
     expect(aoFazerBackup).toHaveBeenCalledTimes(1)
   })
 
-  it('a página usa os dados de exemplo e deixa o backup desabilitado', () => {
-    render(
-      <MemoryRouter>
-        <Pagina />
-      </MemoryRouter>,
-    )
-    const botao = screen.getByRole('button', { name: /Fazer backup agora/ })
+  it('com backup em andamento, o botão fica ocupado e não chama de novo', async () => {
+    const usuario = userEvent.setup()
+    const aoFazerBackup = vi.fn()
+    montar({}, { aoFazerBackup, backupEmAndamento: true })
+    const botao = screen.getByRole('button', { name: /Fazendo backup…/ })
     expect(botao).toBeDisabled()
-    expect(botao).toHaveAccessibleDescription('Os backups chegam com a tela de Backups.')
+    await usuario.click(botao)
+    expect(aoFazerBackup).not.toHaveBeenCalled()
+  })
+
+  it('sem a coluna Bioma (o console não diz o bioma)', () => {
+    const tabela = montar()
+    expect(within(tabela).queryByRole('columnheader', { name: /Bioma/ })).toBeNull()
+    expect(within(tabela).getByRole('columnheader', { name: /Dimensão/ })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['desligado', 'O servidor está desligado.'],
+    ['travou', 'O servidor travou e está desligado.'],
+    ['iniciando', 'O servidor está iniciando.'],
+    ['parando', 'O servidor está parando.'],
+  ] as const)('servidor %s: a lista diz por que está vazia', (estado, texto) => {
+    montar({ estado, jogadores: [] })
+    expect(screen.getByText(texto)).toBeInTheDocument()
   })
 
   it('nome de jogador com HTML aparece como texto', () => {
