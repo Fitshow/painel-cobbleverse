@@ -731,6 +731,26 @@ export function criarBackendSimulado(): BackendSimulado {
       const jogadores = estado === 'online' ? structuredClone(jogadoresExemplo) : []
       return { jogadores, maximo: 10, picoHoje: jogadoresExemplo.length }
     },
+    historicoSessoes: async () =>
+      jogadoresExemplo
+        .map((j, i) => ({ nome: j.nome, minutosSemana: 45 + i * 97 }))
+        .sort((a, b) => b.minutosSemana - a.minutosSemana),
+    sessoesJogador: async (jogador) => {
+      nomeValido(jogador)
+      const i = jogadoresExemplo.findIndex((j) => j.nome.toLowerCase() === jogador.toLowerCase())
+      if (i < 0) return []
+      const segunda = new Date()
+      segunda.setHours(0, 0, 0, 0)
+      segunda.setDate(segunda.getDate() - ((segunda.getDay() + 6) % 7))
+      const entrada = Math.floor(segunda.getTime() / 1000) + 19 * 3600
+      const minutos = 45 + i * 97
+      const dia = [
+        segunda.getFullYear(),
+        String(segunda.getMonth() + 1).padStart(2, '0'),
+        String(segunda.getDate()).padStart(2, '0'),
+      ].join('-')
+      return [{ dia, entrada, saida: entrada + minutos * 60, minutos }]
+    },
     listasJogadores: async () => structuredClone(listas),
     acaoJogador: async (acao, jogador, motivo) => {
       if (!/^[A-Za-z0-9_]{3,16}$/.test(jogador)) {

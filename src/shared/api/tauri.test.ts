@@ -169,6 +169,15 @@ describe('criarBackendTauri', () => {
     expect(invoke).toHaveBeenLastCalledWith('jogadores_online', {})
   })
 
+  it('pede o histórico de sessões e as sessões de um jogador pelo nome', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce([{ nome: 'Fulano1', minutosSemana: 90 }])
+    expect(await backend.historicoSessoes()).toEqual([{ nome: 'Fulano1', minutosSemana: 90 }])
+    expect(invoke).toHaveBeenLastCalledWith('historico_sessoes', {})
+    vi.mocked(invoke).mockResolvedValueOnce([])
+    await backend.sessoesJogador('Fulano1')
+    expect(invoke).toHaveBeenLastCalledWith('sessoes_jogador', { jogador: 'Fulano1' })
+  })
+
   it('pede o acesso dos amigos sem passar IP nem porta', async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ portas: [] })
     await backend.acessoAmigos()

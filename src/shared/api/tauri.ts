@@ -21,6 +21,8 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   ResumoOnline,
+  ResumoSessoes,
+  SessaoDoDia,
   StatusDiscord,
   TextosAmigos,
   TipoAviso,
@@ -96,6 +98,8 @@ export function criarBackendTauri(): Backend {
     resumoInicio: () => chamar<ResumoInicio>('resumo_inicio', {}),
     catalogo: (tipo: TipoCatalogo) => chamar<string[]>('catalogo', { tipo }),
     jogadoresOnline: () => chamar<ResumoOnline>('jogadores_online', {}),
+    historicoSessoes: () => chamar<ResumoSessoes[]>('historico_sessoes', {}),
+    sessoesJogador: (jogador) => chamar<SessaoDoDia[]>('sessoes_jogador', { jogador }),
     listasJogadores: () => chamar<ListasJogadores>('listas_jogadores', {}),
     acaoJogador: (acao: AcaoJogador, jogador: string, motivo?: string) =>
       chamar<string>('acao_jogador', { acao, jogador, motivo: motivo ?? null }),

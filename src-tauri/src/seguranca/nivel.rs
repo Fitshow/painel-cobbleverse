@@ -80,6 +80,8 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("adicionar_mod", Nivel::A),
     ("acesso_amigos", Nivel::V),
     ("jogadores_online", Nivel::V),
+    ("historico_sessoes", Nivel::V),
+    ("sessoes_jogador", Nivel::V),
     ("salvar_mensagem_amigos", Nivel::A),
     ("escolher_ao_fechar", Nivel::O),
     ("sair_do_painel", Nivel::A),
@@ -130,6 +132,7 @@ mod testes {
     const COMANDOS_CATALOGO: &str = include_str!("../comandos/catalogo.rs");
     const COMANDOS_JOGADORES: &str = include_str!("../comandos/jogadores.rs");
     const COMANDOS_JOGADORES_ONLINE: &str = include_str!("../comandos/jogadores_online.rs");
+    const COMANDOS_SESSOES: &str = include_str!("../comandos/sessoes.rs");
     const COMANDOS_TELEPORTE_ITENS: &str = include_str!("../comandos/teleporte_itens.rs");
     const COMANDOS_METRICAS: &str = include_str!("../comandos/metricas.rs");
     const COMANDOS_SPARK: &str = include_str!("../comandos/spark.rs");
@@ -163,6 +166,7 @@ mod testes {
             COMANDOS_CATALOGO,
             COMANDOS_JOGADORES,
             COMANDOS_JOGADORES_ONLINE,
+            COMANDOS_SESSOES,
             COMANDOS_TELEPORTE_ITENS,
             COMANDOS_METRICAS,
             COMANDOS_SPARK,

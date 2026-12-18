@@ -791,6 +791,31 @@ describe('jogadores online no modo simulado', () => {
   })
 })
 
+describe('histórico de sessões no modo simulado', () => {
+  it('minutos da semana do maior para o menor e as sessões de um jogador', async () => {
+    const backend = criarBackendSimulado()
+    const resumo = await backend.historicoSessoes()
+    expect(resumo.length).toBeGreaterThan(0)
+    const minutos = resumo.map((r) => r.minutosSemana)
+    expect(minutos).toEqual([...minutos].sort((a, b) => b - a))
+    const [primeiro] = resumo
+    const sessoes = await backend.sessoesJogador(primeiro.nome.toUpperCase())
+    expect(sessoes).toHaveLength(1)
+    expect(sessoes[0].minutos).toBe(primeiro.minutosSemana)
+    expect(sessoes[0].dia).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(sessoes[0].saida! - sessoes[0].entrada).toBe(primeiro.minutosSemana * 60)
+    expect(await backend.sessoesJogador('Ninguem_Aqui')).toEqual([])
+  })
+
+  it('segurança: nome fora da regra do Minecraft é recusado', async () => {
+    const backend = criarBackendSimulado()
+    for (const nome of maliciosas('nomesJogador')) {
+      if (/^[A-Za-z0-9_]{3,16}$/.test(nome)) continue
+      await expect(backend.sessoesJogador(nome)).rejects.toBeInstanceOf(ErroApi)
+    }
+  })
+})
+
 describe('acesso dos amigos no modo simulado', () => {
   it('mensagem com os mods do cliente e portas abertas só com o servidor ligado', async () => {
     const backend = criarBackendSimulado()

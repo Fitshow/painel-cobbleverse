@@ -68,6 +68,8 @@ describe('escolherBackend', () => {
     await expect(backend.listarPacotes()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.acessoAmigos()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.jogadoresOnline()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.historicoSessoes()).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.sessoesJogador('Fulano1')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.escolherAoFechar('bandeja', true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.sairDoPainel(true)).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.listarTarefas()).rejects.toBeInstanceOf(ErroApi)
