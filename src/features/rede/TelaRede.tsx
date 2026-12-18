@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 
-import type { AvisosDiscord, TestePorta } from '@/shared/api'
+import type { TestePorta, TipoAviso } from '@/shared/api'
 import {
   Badge,
   Button,
@@ -13,6 +13,8 @@ import {
   Switch,
 } from '@/shared/ui'
 
+import { montarMensagem } from './mensagem'
+import { ModalAviso, ModalMensagem } from './ModaisRede'
 import type { DadosRede } from './useRede'
 import './rede.css'
 
@@ -24,10 +26,12 @@ const NOME_PORTA: Record<number, string> = {
   [PORTA_MAPA]: 'BlueMap',
 }
 
-const AVISOS: readonly { chave: keyof AvisosDiscord; rotulo: string }[] = [
+const AVISOS: readonly { chave: TipoAviso; rotulo: string }[] = [
   { chave: 'ligou', rotulo: 'Servidor ligou' },
   { chave: 'desligou', rotulo: 'Servidor desligou' },
   { chave: 'travou', rotulo: 'Servidor travou' },
+  { chave: 'backupConcluido', rotulo: 'Backup concluído' },
+  { chave: 'backupFalhou', rotulo: 'Backup falhou' },
 ]
 
 /** Mesma regra do backend: só a URL de webhook copiada do Discord. */
@@ -81,7 +85,9 @@ function Discord({ dados }: { dados: DadosRede }) {
   const [url, setUrl] = useState('')
   const [erro, setErro] = useState('')
   const [remover, setRemover] = useState(false)
+  const [editando, setEditando] = useState<TipoAviso | null>(null)
   const idCampo = useId()
+  const avisoEditado = AVISOS.find((a) => a.chave === editando)
   const { discord, erroDiscord, ocupadoDiscord } = dados
 
   async function salvar(e: FormEvent) {
@@ -106,7 +112,8 @@ function Discord({ dados }: { dados: DadosRede }) {
       }
     >
       <p className="small muted rede-texto">
-        Cole o link de um webhook para avisar no Discord quando o servidor liga, desliga ou trava.
+        Cole o link de um webhook para avisar no Discord quando o servidor liga, desliga, trava ou
+        faz backup.
       </p>
       {erroDiscord ? (
         <ErrorState erro={erroDiscord} titulo="Não foi possível ler o Discord" />
@@ -160,22 +167,37 @@ function Discord({ dados }: { dados: DadosRede }) {
               {erro}
             </p>
           )}
-          <div className="rede-avisos" role="group" aria-label="Quando avisar">
+          <ul className="rede-lista rede-avisos" aria-label="Quando avisar">
             {AVISOS.map(({ chave, rotulo }) => (
-              <span key={chave} className="rede-aviso small">
+              <li key={chave} className="rede-aviso">
                 <Switch
                   ligado={discord.avisos[chave]}
                   rotulo={rotulo}
                   desabilitado={ocupadoDiscord}
                   aoMudar={(ligado) => void dados.mudarAviso(chave, ligado)}
                 />
-                <span aria-hidden="true">{rotulo}</span>
-              </span>
+                <span className="small rede-aviso-nome" aria-hidden="true">
+                  {rotulo}
+                </span>
+                <span className="caption muted rede-aviso-texto" title={discord.textos[chave]}>
+                  {discord.textos[chave]}
+                </span>
+                <Button
+                  tamanho="sm"
+                  variante="ghost"
+                  aria-label={`Editar a mensagem do aviso ${rotulo}`}
+                  motivoDesabilitado={ocupadoDiscord ? 'Aguarde.' : null}
+                  onClick={() => setEditando(chave)}
+                >
+                  Editar
+                </Button>
+              </li>
             ))}
+          </ul>
+          <div className="rede-rodape rede-discord-rodape">
             <Button
               tamanho="sm"
               variante="secondary"
-              className="rede-testar"
               motivoDesabilitado={
                 !discord.configurado
                   ? 'Salve o webhook primeiro.'
@@ -199,6 +221,16 @@ function Discord({ dados }: { dados: DadosRede }) {
         aoConfirmar={() => void dados.removerWebhook()}
         aoFechar={() => setRemover(false)}
       />
+      {discord && avisoEditado && (
+        <ModalAviso
+          rotulo={avisoEditado.rotulo}
+          texto={discord.textos[avisoEditado.chave]}
+          editado={discord.editados.includes(avisoEditado.chave)}
+          ocupado={ocupadoDiscord}
+          aoSalvar={(texto) => dados.salvarTextoAviso(avisoEditado.chave, texto)}
+          aoFechar={() => setEditando(null)}
+        />
+      )}
     </Card>
   )
 }
@@ -206,6 +238,8 @@ function Discord({ dados }: { dados: DadosRede }) {
 /** Tela Rede e Acesso: endereços para os amigos, teste das portas, mensagem pronta e Discord. */
 export function TelaRede({ dados }: { dados: DadosRede }) {
   const { acesso, erroAcesso, testadoEm, testando } = dados
+  const [editandoMensagem, setEditandoMensagem] = useState(false)
+  const mensagem = acesso && montarMensagem(acesso.textos, acesso.detalhes)
   const radmin = acesso?.enderecos.radmin ?? null
   const local = acesso?.enderecos.local ?? null
 
@@ -230,25 +264,29 @@ export function TelaRede({ dados }: { dados: DadosRede }) {
     },
   ]
 
+  const semAcesso = Boolean(erroAcesso && !acesso)
+
   return (
     <div className="rede tela-compacta tela-arejada">
-      {erroAcesso && !acesso ? (
+      {semAcesso ? (
         <ErrorState
           erro={erroAcesso}
           titulo="Não foi possível ler a rede"
           aoTentarDeNovo={dados.testarPortas}
         />
       ) : (
-        <>
-          <div className="rede-enderecos">
-            {acesso ? (
-              enderecos.map((e) => <CartaoEndereco key={e.rotulo} {...e} />)
-            ) : (
-              <LoadingState linhas={3} rotulo="Procurando os endereços" />
-            )}
-          </div>
+        <div className="rede-enderecos">
+          {acesso ? (
+            enderecos.map((e) => <CartaoEndereco key={e.rotulo} {...e} />)
+          ) : (
+            <LoadingState linhas={3} rotulo="Procurando os endereços" />
+          )}
+        </div>
+      )}
 
-          <div className="rede-meio">
+      <div className="rede-corpo">
+        {!semAcesso && (
+          <div className="rede-coluna">
             <Card
               titulo="Testar portas"
               className="rede-portas"
@@ -286,26 +324,54 @@ export function TelaRede({ dados }: { dados: DadosRede }) {
               titulo="Mensagem pronta para os amigos"
               className="rede-mensagem"
               acoes={
-                acesso && (
-                  <CopyButton
-                    texto={acesso.mensagem}
-                    variante="primary"
-                    descricao="Copiar a mensagem para os amigos"
-                  />
+                acesso &&
+                mensagem && (
+                  <div className="rede-acoes">
+                    <Button
+                      tamanho="sm"
+                      variante="secondary"
+                      aria-label="Editar a mensagem para os amigos"
+                      motivoDesabilitado={dados.salvandoMensagem ? 'Aguarde.' : null}
+                      onClick={() => setEditandoMensagem(true)}
+                    >
+                      Editar
+                    </Button>
+                    <CopyButton
+                      texto={mensagem}
+                      variante="primary"
+                      descricao="Copiar a mensagem para os amigos"
+                    />
+                  </div>
                 )
               }
             >
               {acesso ? (
-                <pre className="rede-texto-pronto">{acesso.mensagem}</pre>
+                <pre className="rede-texto-pronto rede-mensagem-texto">
+                  <strong>{acesso.textos.titulo}</strong>
+                  {`\n${acesso.detalhes}`}
+                  {acesso.textos.recado.trim() && (
+                    <span className="rede-recado">{`\n\n${acesso.textos.recado.trim()}`}</span>
+                  )}
+                </pre>
               ) : (
                 <LoadingState linhas={4} rotulo="Montando a mensagem" />
               )}
             </Card>
           </div>
-        </>
-      )}
+        )}
 
-      <Discord dados={dados} />
+        <Discord dados={dados} />
+      </div>
+
+      {editandoMensagem && acesso && (
+        <ModalMensagem
+          textos={acesso.textos}
+          detalhes={acesso.detalhes}
+          ocupado={dados.salvandoMensagem}
+          aoSalvar={dados.salvarMensagem}
+          aoFechar={() => setEditandoMensagem(false)}
+        />
+      )}
     </div>
   )
 }

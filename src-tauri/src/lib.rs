@@ -74,7 +74,12 @@ pub fn run() {
             app.manage(gerenciador);
             comandos::bandeja::criar(app.handle(), estado_inicial)?;
             app.manage(comandos::agenda::iniciar(app.handle()));
-            app.manage(comandos::discord::iniciar(app.handle()));
+            let discord = comandos::discord::iniciar(app.handle());
+            let ouvir_discord = Arc::clone(&discord);
+            log.ao_receber(move |linha| {
+                ouvir_discord.ao_ver_linha(linha, std::time::Instant::now());
+            });
+            app.manage(discord);
             app.manage(comandos::vigia::iniciar(app.handle(), &log));
             app.manage(log);
             app.manage(comandos::catalogo::CacheCatalogo::default());
@@ -141,6 +146,7 @@ pub fn run() {
             comandos::mods::alternar_pacote,
             comandos::mods::adicionar_mod,
             comandos::amigos::acesso_amigos,
+            comandos::amigos::salvar_mensagem_amigos,
             comandos::bandeja::escolher_ao_fechar,
             comandos::bandeja::sair_do_painel,
             comandos::agenda::listar_tarefas,
@@ -150,6 +156,7 @@ pub fn run() {
             comandos::discord::status_discord,
             comandos::discord::definir_webhook_discord,
             comandos::discord::salvar_avisos_discord,
+            comandos::discord::salvar_texto_aviso_discord,
             comandos::discord::testar_discord,
             comandos::vigia::obter_config_vigia,
             comandos::vigia::salvar_config_vigia,

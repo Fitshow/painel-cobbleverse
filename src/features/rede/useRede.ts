@@ -5,6 +5,8 @@ import {
   type AcessoAmigos,
   type AvisosDiscord,
   type StatusDiscord,
+  type TextosAmigos,
+  type TipoAviso,
 } from '@/shared/api'
 import { useAcao } from '@/shared/ui'
 
@@ -73,6 +75,20 @@ export function useRede() {
     falha: 'Não foi possível salvar os avisos',
   })
 
+  const salvarMensagem = useAcao({
+    executar: async ({ titulo, recado }: TextosAmigos) =>
+      (await obterBackend()).salvarMensagemAmigos(titulo, recado),
+    sucesso: 'Mensagem para os amigos salva.',
+    falha: 'Não foi possível salvar a mensagem',
+  })
+
+  const salvarTexto = useAcao({
+    executar: async ({ aviso, texto }: { aviso: TipoAviso; texto: string | null }) =>
+      (await obterBackend()).salvarTextoAvisoDiscord(aviso, texto),
+    sucesso: 'Mensagem do aviso salva.',
+    falha: 'Não foi possível salvar a mensagem do aviso',
+  })
+
   const testarDiscord = useAcao({
     executar: async () => (await obterBackend()).testarDiscord(),
     sucesso: 'Mensagem de teste enviada ao Discord.',
@@ -88,12 +104,20 @@ export function useRede() {
       const r = await testar.rodar()
       if (r.ok) guardarAcesso(r.valor)
     },
+    salvandoMensagem: salvarMensagem.carregando,
+    /** Devolve se salvou, para a tela fechar o modal. */
+    salvarMensagem: async (textos: TextosAmigos) => {
+      const r = await salvarMensagem.rodar(textos)
+      if (r.ok) setAcesso((atual) => atual && { ...atual, textos: r.valor })
+      return r.ok
+    },
     discord,
     erroDiscord,
     ocupadoDiscord:
       salvarWebhook.carregando ||
       removerWebhook.carregando ||
       salvarAvisos.carregando ||
+      salvarTexto.carregando ||
       testarDiscord.carregando,
     /** Devolve se salvou, para a tela limpar o campo: a URL não fica na tela. */
     salvarWebhook: async (url: string) => {
@@ -109,6 +133,12 @@ export function useRede() {
       if (!discord) return
       const r = await salvarAvisos.rodar({ ...discord.avisos, [chave]: ligado })
       if (r.ok) setDiscord(r.valor)
+    },
+    /** Texto de um aviso; `null` volta ao padrão. Devolve se salvou. */
+    salvarTextoAviso: async (aviso: TipoAviso, texto: string | null) => {
+      const r = await salvarTexto.rodar({ aviso, texto })
+      if (r.ok) setDiscord(r.valor)
+      return r.ok
     },
     testarDiscord: async () => {
       await testarDiscord.rodar()

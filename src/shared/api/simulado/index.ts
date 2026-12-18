@@ -1,5 +1,6 @@
 import type { Backend, Cancelar } from '../contrato'
 import { ErroApi } from '../erros'
+import { LINHAS_RECADO_AMIGOS, MAXIMO_RECADO_AMIGOS, MAXIMO_TITULO_AMIGOS } from '../limites'
 import { linkSparkValido } from '../spark'
 import type {
   ConfigPainel,
@@ -15,6 +16,7 @@ import type {
   GameRule,
   ConflitoMod,
   Pacote,
+  TextosAmigos,
   EstadoBackup,
   EstadoRelatorioSpark,
   PreviaComando,
@@ -43,6 +45,7 @@ import {
 import { criarAgendaSimulada } from './agenda'
 import { criarJogoSimulado } from './jogo'
 import { criarDiscordSimulado } from './discord'
+import { validarVariasLinhas } from './textos'
 import { criarMundoSimulado } from './mundo'
 
 const TAMANHO_MAXIMO_COMANDO = 256
@@ -296,6 +299,7 @@ export function criarBackendSimulado(): BackendSimulado {
   let propriedades: Propriedades = { ...propriedadesExemplo }
   let gameRules: GameRule[] = gameRulesExemplo.map((r) => ({ ...r }))
   let pacotes: Pacote[] = pacotesExemplo.map((p) => ({ ...p }))
+  let textosAmigos: TextosAmigos = { titulo: 'Servidor COBBLEVERSE dos amigos', recado: '' }
   /** Pré-geração simulada: total de chunks, progresso guardado e desde quando está rodando. */
   let chunky: {
     total: number
@@ -437,7 +441,6 @@ export function criarBackendSimulado(): BackendSimulado {
       const radmin = '26.10.20.30'
       const extras = pacotes.filter((p) => p.tipo === 'mod' && p.ligado && p.clienteTambem)
       const linhas = [
-        'Servidor COBBLEVERSE dos amigos',
         `Endereço (Radmin VPN): ${radmin}:25565`,
         `Mapa: http://${radmin}:8100`,
         'Modpack: COBBLEVERSE 1.8.0',
@@ -454,8 +457,17 @@ export function criarBackendSimulado(): BackendSimulado {
           { ip: radmin, porta: 25565, aberta: ligado() },
           { ip: radmin, porta: 8100, aberta: ligado() },
         ],
-        mensagem: linhas.join('\n'),
+        detalhes: linhas.join('\n'),
+        textos: { ...textosAmigos },
       }
+    },
+    salvarMensagemAmigos: async (titulo: string, recado: string) => {
+      const novoTitulo = validarVariasLinhas(titulo, MAXIMO_TITULO_AMIGOS, 1)
+      const novoRecado = recado.trim()
+        ? validarVariasLinhas(recado, MAXIMO_RECADO_AMIGOS, LINHAS_RECADO_AMIGOS)
+        : ''
+      textosAmigos = { titulo: novoTitulo, recado: novoRecado }
+      return { ...textosAmigos }
     },
     alternarPacote: async (tipo, arquivo, ligar) => {
       if (estado !== 'desligado' && estado !== 'travou') {

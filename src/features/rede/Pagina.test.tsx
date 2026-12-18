@@ -75,20 +75,79 @@ describe('tela Rede e Acesso', () => {
   it('copia a mensagem pronta para os amigos', async () => {
     const usuario = userEvent.setup()
     montar()
-    const mensagem = await screen.findByText(/Servidor COBBLEVERSE dos amigos/)
+    await screen.findByText('Servidor COBBLEVERSE dos amigos')
     await usuario.click(
       within(cartao('Mensagem pronta para os amigos')).getByRole('button', {
         name: /Copiar a mensagem/,
       }),
     )
-    expect(await navigator.clipboard.readText()).toBe(mensagem.textContent)
+    const copiada = await navigator.clipboard.readText()
+    expect(copiada).toBe(cartao('Mensagem pronta para os amigos').querySelector('pre')?.textContent)
+    expect(copiada.split('\n')[0]).toBe('Servidor COBBLEVERSE dos amigos')
+    expect(copiada).toContain('- Chunk Loaders 1.2.9')
+  })
+
+  it('edita o título e o recado; o meio continua o do servidor', async () => {
+    const usuario = userEvent.setup()
+    const salvar = vi.spyOn(backend, 'salvarMensagemAmigos')
+    montar()
+    await screen.findByText('Servidor COBBLEVERSE dos amigos')
+    await usuario.click(screen.getByRole('button', { name: 'Editar a mensagem para os amigos' }))
+    const modal = screen.getByRole('dialog')
+    const titulo = within(modal).getByLabelText('Título')
+    await usuario.clear(titulo)
+    // Título vazio: não salva.
+    expect(within(modal).getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    expect(within(modal).getByRole('alert')).toHaveTextContent('Escreva o título.')
+    await usuario.type(titulo, 'Servidor da galera')
+    await usuario.type(within(modal).getByLabelText(/Recado no fim/), 'Jogamos às 20h')
+    const previa = within(modal).getByLabelText('Prévia da mensagem')
+    expect(previa).toHaveTextContent(/^Servidor da galera/)
+    expect(previa).toHaveTextContent('Endereço (Radmin VPN): 26.10.20.30:25565')
+    expect(previa).toHaveTextContent(/Jogamos às 20h$/)
+    await usuario.click(within(modal).getByRole('button', { name: 'Salvar' }))
+    expect(salvar).toHaveBeenCalledWith('Servidor da galera', 'Jogamos às 20h')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('Mensagem para os amigos salva.')).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: /Copiar a mensagem/ }))
+    const copiada = await navigator.clipboard.readText()
+    expect(copiada.split('\n')[0]).toBe('Servidor da galera')
+    expect(copiada.endsWith('\n\nJogamos às 20h')).toBe(true)
+  })
+
+  it('recado com linhas demais não salva; erro do backend vira toast', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(backend, 'salvarMensagemAmigos').mockRejectedValueOnce(
+      new ErroApi('backend', 'Disco cheio.'),
+    )
+    montar()
+    await screen.findByText('Servidor COBBLEVERSE dos amigos')
+    await usuario.click(screen.getByRole('button', { name: 'Editar a mensagem para os amigos' }))
+    const modal = screen.getByRole('dialog')
+    const recado = within(modal).getByLabelText(/Recado no fim/)
+    await usuario.type(recado, 'a{Enter}'.repeat(9))
+    expect(within(modal).getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    await usuario.clear(recado)
+    // Texto do servidor como HTML nunca vira elemento.
+    await usuario.type(recado, '<img src=x onerror=alert(1)>')
+    expect(modal.querySelector('img')).toBeNull()
+    await usuario.click(within(modal).getByRole('button', { name: 'Salvar' }))
+    expect(
+      await screen.findByText(/Não foi possível salvar a mensagem: Disco cheio./),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await usuario.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('sem a Radmin, explica e não deixa copiar o que não existe', async () => {
     vi.spyOn(backend, 'acessoAmigos').mockResolvedValue({
       enderecos: { radmin: null, local: null },
       portas: [],
-      mensagem: 'Ligue a Radmin para montar a mensagem.',
+      detalhes: 'Endereço: ligue a Radmin VPN no PC do servidor para ver o IP.',
+      textos: { titulo: 'Servidor da galera', recado: '' },
     })
     montar()
     const radmin = await screen.findByRole('region', { name: 'IP do Radmin (amigos)' })
@@ -197,7 +256,13 @@ describe('Discord na tela Rede e Acesso', () => {
     const travou = screen.getByRole('switch', { name: 'Servidor travou' })
     expect(travou).toHaveAttribute('aria-checked', 'true')
     await usuario.click(travou)
-    expect(avisos).toHaveBeenCalledWith({ ligou: true, desligou: true, travou: false })
+    expect(avisos).toHaveBeenCalledWith({
+      ligou: true,
+      desligou: true,
+      travou: false,
+      backupConcluido: true,
+      backupFalhou: true,
+    })
     await waitFor(() => expect(travou).toHaveAttribute('aria-checked', 'false'))
 
     await usuario.click(screen.getByRole('button', { name: 'Remover' }))
@@ -206,6 +271,57 @@ describe('Discord na tela Rede e Acesso', () => {
     await usuario.click(within(modal).getByRole('button', { name: 'Remover' }))
     expect(definir).toHaveBeenCalledWith(null)
     expect(await waitFor(() => campoWebhook())).toHaveValue('')
+  })
+
+  it('avisa de backup e edita a mensagem de cada aviso', async () => {
+    const usuario = userEvent.setup()
+    const salvar = vi.spyOn(backend, 'salvarTextoAvisoDiscord')
+    montar()
+    const lista = await screen.findByRole('list', { name: 'Quando avisar' })
+    expect(within(lista).getAllByRole('switch')).toHaveLength(5)
+    expect(within(lista).getByRole('switch', { name: 'Backup concluído' })).toBeInTheDocument()
+    expect(within(lista).getByRole('switch', { name: 'Backup falhou' })).toBeInTheDocument()
+
+    await usuario.click(
+      screen.getByRole('button', { name: 'Editar a mensagem do aviso Backup concluído' }),
+    )
+    let modal = screen.getByRole('dialog')
+    expect(modal).toHaveTextContent('Mensagem do aviso: Backup concluído')
+    // Texto padrão: não há o que restaurar.
+    expect(within(modal).queryByRole('button', { name: 'Voltar ao texto padrão' })).toBeNull()
+    const campo = within(modal).getByLabelText('Mensagem')
+    await usuario.clear(campo)
+    expect(within(modal).getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    await usuario.type(campo, 'Backup feito, pode jogar!')
+    await usuario.click(within(modal).getByRole('button', { name: 'Salvar' }))
+    expect(salvar).toHaveBeenCalledWith('backupConcluido', 'Backup feito, pode jogar!')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(lista).getByText('Backup feito, pode jogar!')).toBeInTheDocument()
+
+    await usuario.click(
+      screen.getByRole('button', { name: 'Editar a mensagem do aviso Backup concluído' }),
+    )
+    modal = screen.getByRole('dialog')
+    await usuario.click(within(modal).getByRole('button', { name: 'Voltar ao texto padrão' }))
+    expect(salvar).toHaveBeenLastCalledWith('backupConcluido', null)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(lista).getByText(/Backup do mundo COBBLEVERSE concluído/)).toBeInTheDocument()
+  })
+
+  it('erro ao salvar a mensagem de um aviso vira toast e o modal fica aberto', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(backend, 'salvarTextoAvisoDiscord').mockRejectedValueOnce(
+      new ErroApi('backend', 'O texto passa de 5 linhas.'),
+    )
+    montar()
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Editar a mensagem do aviso Servidor ligou' }),
+    )
+    await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar' }))
+    expect(
+      await screen.findByText(/Não foi possível salvar a mensagem do aviso: O texto passa/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('erro ao ler o Discord aparece só no bloco dele', async () => {

@@ -14,6 +14,8 @@ import type {
   ExecucaoTarefa,
   AvisosDiscord,
   StatusDiscord,
+  TextosAmigos,
+  TipoAviso,
   ConfigVigia,
   ChanceRaid,
   CategoriaAviso,
@@ -105,6 +107,8 @@ export interface Backend {
   definirWebhookDiscord(url: string | null): Promise<StatusDiscord>
   /** `salvar_avisos_discord` (A). */
   salvarAvisosDiscord(avisos: AvisosDiscord): Promise<StatusDiscord>
+  /** `salvar_texto_aviso_discord` (A): texto de um aviso; `null` volta ao padrão. */
+  salvarTextoAvisoDiscord(aviso: TipoAviso, texto: string | null): Promise<StatusDiscord>
   /** `testar_discord` (O): manda a mensagem de teste agora. */
   testarDiscord(): Promise<void>
   /** `obter_config_vigia`: reinício automático depois de um travamento. */
@@ -121,6 +125,8 @@ export interface Backend {
   salvarAvisosSpawn(categorias: CategoriaAviso[]): Promise<string>
   /** `acesso_amigos`: IPs, portas 25565 e 8100 testadas pela Radmin e a mensagem pronta. */
   acessoAmigos(): Promise<AcessoAmigos>
+  /** `salvar_mensagem_amigos` (A): título (1 linha) e recado (opcional) da mensagem. */
+  salvarMensagemAmigos(titulo: string, recado: string): Promise<TextosAmigos>
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
   alternarPacote(tipo: TipoPacote, arquivo: string, ligar: boolean): Promise<void>
   /**

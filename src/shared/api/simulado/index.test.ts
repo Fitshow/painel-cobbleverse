@@ -776,13 +776,42 @@ describe('acesso dos amigos no modo simulado', () => {
     const backend = criarBackendSimulado()
     const desligado = await backend.acessoAmigos()
     expect(desligado.portas.every((p) => !p.aberta)).toBe(true)
-    expect(desligado.mensagem).toContain('Endereço (Radmin VPN): 26.10.20.30:25565')
-    expect(desligado.mensagem).toContain('- Chunk Loaders 1.2.9')
+    expect(desligado.detalhes).toContain('Endereço (Radmin VPN): 26.10.20.30:25565')
+    expect(desligado.detalhes).toContain('- Chunk Loaders 1.2.9')
+    expect(desligado.textos).toEqual({ titulo: 'Servidor COBBLEVERSE dos amigos', recado: '' })
     await backend.iniciarServidor()
     expect((await backend.acessoAmigos()).portas.map((p) => [p.porta, p.aberta])).toEqual([
       [25565, true],
       [8100, true],
     ])
+  })
+})
+
+describe('mensagem dos amigos no modo simulado', () => {
+  it('guarda título e recado limpos e a lista de mods segue a pasta', async () => {
+    const backend = criarBackendSimulado()
+    expect(await backend.salvarMensagemAmigos('  Servidor da galera ', ' Chega mais\r\n ')).toEqual(
+      { titulo: 'Servidor da galera', recado: 'Chega mais' },
+    )
+    expect((await backend.acessoAmigos()).textos.titulo).toBe('Servidor da galera')
+    expect((await backend.salvarMensagemAmigos('Oi', '   ')).recado).toBe('')
+    // Desligar o mod do cliente tira ele da mensagem na próxima leitura.
+    await backend.alternarPacote('mod', 'chunkloaders-1.2.9.jar', false)
+    expect((await backend.acessoAmigos()).detalhes).toContain('Nenhum mod a mais para instalar.')
+  })
+
+  it('recusa título vazio, de várias linhas ou grande demais', async () => {
+    const backend = criarBackendSimulado()
+    for (const [titulo, recado] of [
+      ['', 'x'],
+      ['duas\nlinhas', ''],
+      ['a'.repeat(81), ''],
+      ['Oi', 'a'.repeat(501)],
+      ['Oi', 'a\n'.repeat(9)],
+    ]) {
+      await expect(backend.salvarMensagemAmigos(titulo, recado)).rejects.toBeInstanceOf(ErroApi)
+    }
+    expect((await backend.acessoAmigos()).textos.titulo).toBe('Servidor COBBLEVERSE dos amigos')
   })
 })
 
