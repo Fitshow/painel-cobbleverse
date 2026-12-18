@@ -45,6 +45,7 @@ describe('escolherBackend', () => {
       ErroApi,
     )
     await expect(backend.darItem('Visi', 'minecraft:stone', 1)).rejects.toBeInstanceOf(ErroApi)
+    await expect(backend.definirModoJogo('Visi', 'criativo')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.metricasAtuais()).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.serieMetricas('1h')).rejects.toBeInstanceOf(ErroApi)
     await expect(backend.gerarRelatorioSpark()).rejects.toBeInstanceOf(ErroApi)

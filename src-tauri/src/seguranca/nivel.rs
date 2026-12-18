@@ -46,6 +46,7 @@ pub const NIVEIS: &[(&str, Nivel)] = &[
     ("teleportar", Nivel::A),
     ("previa_dar_item", Nivel::V),
     ("dar_item", Nivel::A),
+    ("definir_modo_jogo", Nivel::A),
     ("metricas_atuais", Nivel::V),
     ("serie_metricas", Nivel::V),
     ("gerar_relatorio_spark", Nivel::O),

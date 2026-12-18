@@ -13,6 +13,7 @@ import type {
   CentroChunky,
   ConfigTextile,
   DestinoTeleporte,
+  ModoJogo,
   GameRule,
   ConflitoMod,
   Pacote,
@@ -207,6 +208,14 @@ function previaTeleporte(jogador: string, destino: DestinoTeleporte): PreviaComa
     alvo = `${x} ${y} ${z}`
   }
   return { comando: `tp ${jogador} ${alvo}`, pilha: null, espacos: null, passaDoInventario: false }
+}
+
+/** Mesmo comando de `servidor::comando::gamemode` no Rust. */
+const GAMEMODE: Record<ModoJogo, string> = {
+  aventura: 'adventure',
+  criativo: 'creative',
+  sobrevivencia: 'survival',
+  espectador: 'spectator',
 }
 
 /** Mesmas regras de `montar_dar_item` (a pilha vem de um exemplo simples: tesoura 1, resto 64). */
@@ -935,6 +944,14 @@ export function criarBackendSimulado(): BackendSimulado {
     },
     darItem: async (jogador, item, quantidade) =>
       `Comando simulado: ${previaDarItem(jogador, item, quantidade).comando}`,
+    definirModoJogo: async (jogador, modo) => {
+      nomeValido(jogador)
+      if (!Object.hasOwn(GAMEMODE, modo)) throw new ErroApi('backend', 'Modo de jogo inválido.')
+      if (estado !== 'online') {
+        throw new ErroApi('backend', 'O modo de jogo só muda com o servidor ligado.')
+      }
+      return `Comando simulado: gamemode ${GAMEMODE[modo]} ${jogador}`
+    },
     definirWhitelist: async (ligada) => {
       propriedades = { ...propriedades, 'white-list': String(ligada) }
       return `Whitelist ${ligada ? 'ligada' : 'desligada'} (simulado)`

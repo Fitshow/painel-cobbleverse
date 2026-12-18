@@ -13,6 +13,8 @@
   --jogadores-sessao: auto;
   --jogadores-dimensao: auto;
   --jogadores-ping: auto;
+  /* Quatro botões quadrados, três vãos e o respiro da célula. */
+  --jogadores-modo: calc(var(--control-height-sm) * 4 + var(--space-1) * 3 + var(--space-3) * 2);
   --jogadores-acoes: 24rem;
   flex: none;
   gap: 0;
@@ -62,6 +64,39 @@
 .jogadores-acoes {
   display: inline-flex;
   gap: var(--space-1);
+}
+
+/* Modo de jogo: quatro botões quadrados do mesmo tamanho, cada um com a sua cor. */
+.jogadores-acoes > .jogadores-modo {
+  flex: none;
+  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
+  padding: 0;
+  justify-content: center;
+  font-weight: 600;
+  color: var(--jogadores-modo-cor);
+  background: color-mix(in srgb, var(--jogadores-modo-cor) 14%, transparent);
+}
+
+.jogadores-acoes > .jogadores-modo:hover:not(:disabled) {
+  color: var(--jogadores-modo-cor);
+  background: color-mix(in srgb, var(--jogadores-modo-cor) 26%, transparent);
+}
+
+.jogadores-modo-aventura {
+  --jogadores-modo-cor: var(--warning);
+}
+
+.jogadores-modo-criativo {
+  --jogadores-modo-cor: var(--info);
+}
+
+.jogadores-modo-sobrevivencia {
+  --jogadores-modo-cor: var(--success);
+}
+
+.jogadores-modo-espectador {
+  --jogadores-modo-cor: var(--mythical);
 }
 
 /* Os quatro cartões das listas, na altura que sobra. */

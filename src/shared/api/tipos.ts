@@ -26,6 +26,9 @@ export interface ListasJogadores {
 export type AcaoJogador =
   'whitelist_adicionar' | 'whitelist_remover' | 'op' | 'deop' | 'kick' | 'ban' | 'pardon'
 
+/** Modo de jogo do `gamemode` (`comandos::teleporte_itens::Modo` no Rust). */
+export type ModoJogo = 'aventura' | 'criativo' | 'sobrevivencia' | 'espectador'
+
 /** Destino do teleporte (`comandos::teleporte_itens::Destino` no Rust). */
 export type DestinoTeleporte =
   { tipo: 'jogador'; nome: string } | { tipo: 'coordenadas'; x: number; y: number; z: number }

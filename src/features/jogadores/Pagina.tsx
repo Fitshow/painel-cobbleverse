@@ -50,6 +50,8 @@ export function Pagina() {
         aoAdicionar={(lista, nome) => j.adicionar(lista, nome)}
         aoConfirmarMudanca={(lista, nome, adicionar) => j.mudarLista(lista, nome, adicionar)}
         aoVerSessoes={setSessoes}
+        aoMudarModo={j.mudarModo}
+        mudandoModo={j.mudandoModo}
       />
       <ModalAcaoJogador
         aberto={aberto}

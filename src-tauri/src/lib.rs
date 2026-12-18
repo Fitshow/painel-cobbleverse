@@ -132,6 +132,7 @@ pub fn run() {
             comandos::teleporte_itens::teleportar,
             comandos::teleporte_itens::previa_dar_item,
             comandos::teleporte_itens::dar_item,
+            comandos::teleporte_itens::definir_modo_jogo,
             comandos::metricas::metricas_atuais,
             comandos::metricas::serie_metricas,
             comandos::spark::gerar_relatorio_spark,

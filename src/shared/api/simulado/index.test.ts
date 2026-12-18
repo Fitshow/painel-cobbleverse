@@ -442,6 +442,35 @@ describe('teleporte e dar item no modo simulado', () => {
   })
 })
 
+describe('modo de jogo no modo simulado', () => {
+  it('manda o gamemode dos quatro modos só com o servidor ligado', async () => {
+    const backend = criarBackendSimulado()
+    await expect(backend.definirModoJogo('Visitante', 'criativo')).rejects.toThrow('ligado')
+    await backend.iniciarServidor()
+    for (const [modo, comando] of [
+      ['aventura', 'adventure'],
+      ['criativo', 'creative'],
+      ['sobrevivencia', 'survival'],
+      ['espectador', 'spectator'],
+    ] as const) {
+      await expect(backend.definirModoJogo('Visitante', modo)).resolves.toContain(
+        `gamemode ${comando} Visitante`,
+      )
+    }
+  })
+
+  it('recusa nomes maliciosos e modo fora da lista', async () => {
+    const backend = criarBackendSimulado()
+    await backend.iniciarServidor()
+    for (const alvo of ['@a', '@e[type=player]', 'Fulano1\nstop', 'Fit show', '']) {
+      await expect(backend.definirModoJogo(alvo, 'criativo')).rejects.toBeInstanceOf(ErroApi)
+    }
+    for (const modo of ['creative', 'Criativo', 'criativo spectator', 'toString', '__proto__']) {
+      await expect(backend.definirModoJogo('Fulano1', modo as never)).rejects.toThrow('inválido')
+    }
+  })
+})
+
 describe('métricas no modo simulado', () => {
   it('só tem métrica atual com o servidor online', async () => {
     const backend = criarBackendSimulado()
