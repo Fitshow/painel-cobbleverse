@@ -213,6 +213,24 @@ mod testes {
         fs::remove_dir_all(base).unwrap();
     }
 
+    #[test]
+    fn grava_arquivo_no_limite_e_recusa_um_byte_a_mais() {
+        let mut conteudo = String::from("server-port=0\ndifficulty=easy\n#");
+        conteudo.push_str(&"x".repeat(256 * 1024 - conteudo.len()));
+        let base = pasta("limite", &conteudo);
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let r = salvar_em(&base, &g, &mapa(&[("difficulty", "hard")])).unwrap();
+        assert_eq!(r.alteradas, ["difficulty"]);
+
+        fs::write(base.join(ARQUIVO), format!("{conteudo}x")).unwrap();
+        let erro = salvar_em(&base, &g, &mapa(&[("difficulty", "easy")])).unwrap_err();
+        assert_eq!(
+            erro,
+            "Não foi possível ler o server.properties do servidor."
+        );
+        fs::remove_dir_all(base).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn com_servidor_ligado_pelo_painel_dificuldade_vale_na_hora() {

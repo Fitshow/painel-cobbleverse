@@ -336,6 +336,24 @@ mod testes {
         fs::remove_dir_all(base).unwrap();
     }
 
+    #[test]
+    fn config_do_textile_no_limite_e_lida_e_um_byte_a_mais_nao() {
+        let base = pasta_teste("textile-limite");
+        let nova = ConfigTextile {
+            manter: 9,
+            ..ConfigTextile::default()
+        };
+        salvar_textile(&base, &nova).unwrap();
+        let caminho = base.join(backups::ARQUIVO_CONFIG);
+        let mut texto = fs::read_to_string(&caminho).unwrap();
+        texto.push_str(&"\n".repeat(64 * 1024 - texto.len()));
+        fs::write(&caminho, &texto).unwrap();
+        assert_eq!(obter_textile(&base), Ok(nova));
+        fs::write(&caminho, format!("{texto}\n")).unwrap();
+        assert!(obter_textile(&base).is_err());
+        fs::remove_dir_all(base).unwrap();
+    }
+
     fn zip_de_mundo() -> Vec<u8> {
         use std::io::{Cursor, Write};
         let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));

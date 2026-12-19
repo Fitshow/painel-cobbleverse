@@ -205,6 +205,25 @@ mod testes {
     }
 
     #[test]
+    fn lista_base_ate_1_mb_e_lida_e_maior_e_refeita() {
+        let s = pasta("base-limite");
+        fs::write(s.join("mods/cobblemon.jar"), b"jar").unwrap();
+        fs::create_dir_all(s.join("app")).unwrap();
+        let caminho = s.join("app/mods-base.json");
+        let mut gravada = String::from("[\"outro.jar\"]");
+        gravada.push_str(&" ".repeat(1024 * 1024 - gravada.len()));
+        fs::write(&caminho, &gravada).unwrap();
+        let lida = lista_base(&caminho, &s, "world").unwrap();
+        assert_eq!(lida, BTreeSet::from(["outro.jar".to_string()]));
+
+        fs::write(&caminho, format!("{gravada} ")).unwrap();
+        let refeita = lista_base(&caminho, &s, "world").unwrap();
+        assert!(refeita.contains("cobblemon.jar"));
+        assert!(!refeita.contains("outro.jar"));
+        fs::remove_dir_all(s).unwrap();
+    }
+
+    #[test]
     fn mover_e_desfazer_com_servidor_desligado() {
         let s = pasta("mover");
         fs::write(s.join("server.properties"), "server-port=0\n").unwrap();

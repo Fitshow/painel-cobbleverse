@@ -4,5 +4,13 @@
 # O main.rs só chama a biblioteca: nada ali tem teste que possa pegar a mudança.
 exclude_globs = ["src/main.rs"]
 
+# Leituras do sistema que só chamam a API do Windows (memória do PC, do processo e espaço em
+# disco). A CI roda no Linux, onde a versão do Windows nem compila, e a do Linux só lê o /proc:
+# nenhum teste pode pegar a mudança. Os leitores do texto do /proc continuam medidos.
+exclude_re = [
+  "src/comandos/config\\.rs:.*\\bram_total_mb\\b",
+  "src/comandos/inicio\\.rs:.*\\b(memoria_do_processo|disco)\\b",
+]
+
 # Mesmo perfil dos testes, mas sem dados de depuração: o link de cada mutante fica bem mais rápido.
 profile = "mutants"
