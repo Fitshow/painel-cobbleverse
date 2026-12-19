@@ -8,7 +8,14 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import arquitetura from './eslint/arquitetura.js'
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'src-tauri/target', 'src-tauri/gen']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'reports',
+    '.stryker-tmp',
+    'src-tauri/target',
+    'src-tauri/gen',
+  ]),
   {
     files: ['src/{features,shared}/**/*.{ts,tsx}'],
     plugins: { arquitetura },

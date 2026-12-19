@@ -1,8 +1,8 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url'
 
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 
 // https://v2.tauri.app/start/frontend/vite/
 export default defineConfig({
@@ -26,6 +26,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // A cópia que o Stryker faz do projeto (#74) traz os mesmos testes: não rodam duas vezes.
+    exclude: [...configDefaults.exclude, '.stryker-tmp/**', 'reports/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

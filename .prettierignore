@@ -2,6 +2,8 @@ dist
 dist-portatil
 node_modules
 coverage
+reports
+.stryker-tmp
 src-tauri/target
 src-tauri/gen
 package-lock.json

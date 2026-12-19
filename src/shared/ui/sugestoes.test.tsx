@@ -99,7 +99,9 @@ describe('sugerir', () => {
     sugerir(grande, 'item')
     const comeco = performance.now()
     const r = sugerir(grande, 'numero_99')
-    expect(performance.now() - comeco).toBeLessThan(50)
+    // Nos testes de mutação (#74) o código roda instrumentado e mais lento: lá o tempo não diz nada.
+    const limite = import.meta.env.STRYKER_MUTATOR_WORKER === undefined ? 50 : Infinity
+    expect(performance.now() - comeco).toBeLessThan(limite)
     expect(r.length).toBeGreaterThan(0)
   })
 })

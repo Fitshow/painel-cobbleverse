@@ -8,6 +8,8 @@ dist
 dist-ssr
 dist-portatil
 coverage
+reports
+.stryker-tmp
 *.local
 
 # Tauri / Rust
