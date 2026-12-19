@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 
 import { Badge, Button, Card } from '@/shared/ui'
 
@@ -16,6 +16,20 @@ export interface ComandosUteisProps {
 async function copiarPadrao(texto: string) {
   if (!navigator.clipboard) throw new Error('sem área de transferência')
   await navigator.clipboard.writeText(texto)
+}
+
+/** Deixa o JSON longo (tellraw, title) quebrar linha depois das vírgulas, não no meio de uma palavra. */
+function comQuebras(comando: string) {
+  return comando.split(',').map((parte, i) => (
+    <Fragment key={i}>
+      {i > 0 && (
+        <>
+          ,<wbr />
+        </>
+      )}
+      {parte}
+    </Fragment>
+  ))
 }
 
 /** Tabela de comandos úteis: filtro por categoria e clique que copia (não executa nada). */
@@ -82,7 +96,7 @@ export function ComandosUteis({ copiar = copiarPadrao }: ComandosUteisProps) {
           <tbody>
             {filtrarComandos(categoria).map((c) => (
               <tr key={c.comando}>
-                <td>
+                <td className="comandos-comando">
                   <Button
                     variante="ghost"
                     tamanho="sm"
@@ -90,7 +104,7 @@ export function ComandosUteis({ copiar = copiarPadrao }: ComandosUteisProps) {
                     title="Copiar comando"
                     onClick={() => void aoCopiar(c.comando)}
                   >
-                    {c.comando}
+                    {comQuebras(c.comando)}
                   </Button>
                   {copiado === c.comando && <Badge tom="success">Copiado</Badge>}
                 </td>

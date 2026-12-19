@@ -11,12 +11,15 @@ describe('tabela Comandos úteis', () => {
     render(<ComandosUteis />)
     expect(screen.getByText('<obrigatório>')).toBeInTheDocument()
     expect(screen.getByText('[opcional]')).toBeInTheDocument()
-    expect(linhas()).toHaveLength(31)
+    expect(linhas()).toHaveLength(40)
     await usuario.click(screen.getByRole('button', { name: 'Mundo' }))
     expect(screen.getByRole('button', { name: 'Mundo' })).toHaveAttribute('aria-pressed', 'true')
     expect(linhas()).toHaveLength(5)
+    await usuario.click(screen.getByRole('button', { name: 'Mensagens' }))
+    expect(linhas()).toHaveLength(10)
+    expect(screen.getByRole('button', { name: 'say §c§lAviso:§r <mensagem>' })).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Todos' }))
-    expect(linhas()).toHaveLength(31)
+    expect(linhas()).toHaveLength(40)
   })
 
   it('clique copia exatamente o texto da tabela, mostra Copiado e não executa nada', async () => {
@@ -46,6 +49,22 @@ describe('tabela Comandos úteis', () => {
     await usuario.click(screen.getByRole('button', { name: 'list' }))
     expect(screen.queryByText('Copiado')).toBeNull()
     expect(screen.getByText('Não foi possível copiar')).toBeInTheDocument()
+  })
+
+  it('copia o tellraw com aspas e § exatamente como está', async () => {
+    const usuario = userEvent.setup()
+    const copiar = vi.fn().mockResolvedValue(undefined)
+    render(<ComandosUteis copiar={copiar} />)
+    await usuario.click(screen.getByRole('button', { name: 'Mensagens' }))
+    const tellraw = 'tellraw @a {"text":"<mensagem>","color":"gold","bold":true}'
+    await usuario.click(screen.getByRole('button', { name: tellraw }))
+    expect(copiar).toHaveBeenCalledWith(tellraw)
+    // Pode quebrar linha depois de cada vírgula, sem mudar o texto.
+    const botao = screen.getByRole('button', { name: tellraw })
+    expect(botao.textContent).toBe(tellraw)
+    expect(botao.querySelectorAll('wbr')).toHaveLength(2)
+    await usuario.click(screen.getByRole('button', { name: 'say §6<mensagem>' }))
+    expect(copiar).toHaveBeenLastCalledWith('say §6<mensagem>')
   })
 
   it('usa a área de transferência por padrão', async () => {
