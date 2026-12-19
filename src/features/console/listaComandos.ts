@@ -1,6 +1,7 @@
 /** Categorias da tabela Comandos úteis, na ordem dos botões. */
 export const CATEGORIAS = [
   'Servidor',
+  'Mensagens',
   'Jogadores',
   'Itens e teleporte',
   'Mundo',
@@ -22,11 +23,6 @@ export const COMANDOS_UTEIS: readonly ComandoUtil[] = [
   { categoria: 'Servidor', comando: 'list', descricao: 'Mostra quem está online.' },
   {
     categoria: 'Servidor',
-    comando: 'say <mensagem>',
-    descricao: 'Manda uma mensagem para todos no chat.',
-  },
-  {
-    categoria: 'Servidor',
     comando: 'reload',
     descricao: 'Recarrega datapacks e game rules sem reiniciar.',
   },
@@ -34,6 +30,59 @@ export const COMANDOS_UTEIS: readonly ComandoUtil[] = [
     categoria: 'Servidor',
     comando: 'stop',
     descricao: 'Salva e desliga o servidor do jeito certo.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'say <mensagem>',
+    descricao: 'Manda uma mensagem para todos no chat, com [Server] na frente.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'say §6<mensagem>',
+    descricao:
+      'Muda a cor (código depois do símbolo): §4 vermelho-escuro, §c vermelho, §6 dourado, §e amarelo, §2 verde-escuro, §a verde, §b azul-claro, §3 ciano, §9 azul, §1 azul-escuro, §5 roxo, §d rosa, §f branco, §7 cinza, §8 cinza-escuro, §0 preto.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'say §l<mensagem>§r',
+    descricao:
+      'Muda o estilo: §l negrito, §o itálico, §n sublinhado, §m riscado, §k embaralhado. §r volta ao normal.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'say §c§lAviso:§r <mensagem>',
+    descricao: 'Junta cor e estilo. Ponha a cor antes do estilo, porque a cor desfaz o estilo.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'msg <jogador> <mensagem>',
+    descricao: 'Manda uma mensagem privada para um jogador.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'tellraw @a {"text":"<mensagem>","color":"gold","bold":true}',
+    descricao:
+      'Mensagem sem o [Server]. Cores: red, gold, yellow, green, aqua, blue, light_purple, white, gray. Estilos (true ou false): bold, italic, underlined, strikethrough, obfuscated. Não aparece no Console do painel.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'tellraw <jogador> {"text":"<mensagem>","color":"green"}',
+    descricao: 'O mesmo, só para um jogador.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'title @a title {"text":"<texto>","color":"gold","bold":true}',
+    descricao: 'Texto grande no meio da tela de todos.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'title @a subtitle {"text":"<texto>"}',
+    descricao: 'Texto menor embaixo do título. Mande antes do title.',
+  },
+  {
+    categoria: 'Mensagens',
+    comando: 'title @a actionbar {"text":"<texto>","color":"yellow"}',
+    descricao: 'Texto curto acima da barra de itens.',
   },
   {
     categoria: 'Jogadores',
