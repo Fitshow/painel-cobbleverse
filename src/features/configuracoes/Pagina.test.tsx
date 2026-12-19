@@ -324,4 +324,69 @@ describe('Página Configurações', () => {
     expect(linha.querySelector('.config-amostra')).toBeNull()
     expect(linha.innerHTML).not.toContain('url(')
   })
+  it('a memória segue os limites do PC: mínimo, máximo e marcas só no meio', async () => {
+    vi.spyOn(backend, 'limitesMemoria').mockResolvedValue({
+      ramTotalMb: 32768,
+      minimoMb: 4096,
+      maximoMb: 12288,
+    })
+    await carregada()
+    const memoria = bloco('Memória do servidor')
+    const slider = within(memoria).getByRole('slider', { name: 'Memória máxima' })
+    expect(slider).toHaveAttribute('min', '4')
+    expect(slider).toHaveAttribute('max', '12')
+    // O Xmx de 8 GB lido aparece no controle, em GB.
+    expect(slider).toHaveValue('8')
+    // 4 e 12 são as pontas: sobra só a marca do 8, no meio da barra.
+    const marcas = memoria.querySelectorAll<HTMLElement>('.slider-marcas span')
+    expect([...marcas].map((m) => m.style.left)).toEqual(['50%'])
+    expect(within(memoria).getByText('PC com 32 GB.', { exact: false })).toBeInTheDocument()
+  })
+
+  it('sem os limites do PC, a memória vai de 2 a 16 GB e não fala da RAM', async () => {
+    vi.spyOn(backend, 'limitesMemoria').mockRejectedValue(new ErroApi('backend', 'falhou'))
+    await carregada()
+    const memoria = bloco('Memória do servidor')
+    const slider = within(memoria).getByRole('slider', { name: 'Memória máxima' })
+    expect(slider).toHaveAttribute('min', '2')
+    expect(slider).toHaveAttribute('max', '16')
+    expect(memoria.querySelectorAll('.slider-marcas span')).toHaveLength(3)
+    expect(within(memoria).queryByText('PC com', { exact: false })).toBeNull()
+  })
+
+  it('o estado de salvo muda de cor junto com o texto', async () => {
+    const usuario = userEvent.setup()
+    await carregada()
+    expect(screen.getByText('Tudo salvo.')).toHaveClass('config-estado', 'config-salvo')
+    expect(screen.getByText('Tudo salvo.')).not.toHaveClass('config-nao-salvo')
+    await usuario.click(screen.getByLabelText('PvP'))
+    const pendente = screen.getByText('1 alteração não salva.')
+    expect(pendente).toHaveClass('config-estado', 'config-nao-salvo')
+    expect(pendente).not.toHaveClass('config-salvo')
+  })
+
+  it('o contador do MOTD só avisa acima de 90% do limite', async () => {
+    await carregada()
+    const motd = screen.getByLabelText('Mensagem do servidor (MOTD)')
+    fireEvent.change(motd, { target: { value: 'x'.repeat(135) } })
+    expect(screen.getByText('135/150')).toHaveAttribute('class', 'config-contador')
+    fireEvent.change(motd, { target: { value: 'x'.repeat(136) } })
+    expect(screen.getByText('136/150')).toHaveAttribute('class', 'config-contador perto')
+  })
+
+  it('só o campo com erro fica marcado como inválido', async () => {
+    const usuario = userEvent.setup()
+    await carregada()
+    const raid = screen.getByLabelText('Chance de captura com 1 estrelas (%)')
+    const outra = screen.getByLabelText('Chance de captura com 2 estrelas (%)')
+    expect(raid).not.toHaveAttribute('aria-invalid')
+    await usuario.clear(raid)
+    await usuario.type(raid, '1e9')
+    expect(raid).toHaveAttribute('aria-invalid', 'true')
+    expect(outra).not.toHaveAttribute('aria-invalid')
+    await usuario.click(screen.getByRole('button', { name: 'Ver e editar' }))
+    const modal = screen.getByRole('dialog', { name: 'Game rules' })
+    const dormir = within(modal).getByLabelText('% dormindo para pular a noite')
+    expect(dormir).not.toHaveAttribute('aria-invalid')
+  })
 })

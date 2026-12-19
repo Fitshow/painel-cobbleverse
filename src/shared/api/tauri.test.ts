@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
+import type { Backend } from './contrato'
 import { ErroApi } from './erros'
 import { criarBackendTauri } from './tauri'
 
@@ -10,8 +11,13 @@ vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: vi.fn() }))
 
 describe('criarBackendTauri', () => {
-  const backend = criarBackendTauri()
-  beforeEach(() => vi.clearAllMocks())
+  // Um backend novo por teste: montado fora do teste, as funções ficariam prontas antes de o teste
+  // começar, e uma troca nelas (como as dos testes de mutação, #76) passaria sem ninguém ver.
+  let backend: Backend
+  beforeEach(() => {
+    vi.clearAllMocks()
+    backend = criarBackendTauri()
+  })
 
   it('chama cada comando com os argumentos certos', async () => {
     vi.mocked(invoke)

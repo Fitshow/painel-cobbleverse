@@ -34,6 +34,9 @@ describe('configuração do Stryker', () => {
     expect(MUTAR[0]).toBe(cobertura.include?.[0])
     for (const fora of cobertura.exclude ?? []) expect(MUTAR).toContain(`!${fora}`)
     expect(MUTAR).toContain('!src/test/**')
+    // O backend simulado não vai para o build de produção: fica fora da nota.
+    expect(MUTAR).toContain('!src/shared/api/simulado/**')
+    expect(selecionados(MUTAR, fonte).filter((f) => f.includes('/simulado/'))).toEqual([])
     const mutados = selecionados(MUTAR, fonte)
     expect(mutados.length).toBeGreaterThan(100)
     expect(mutados.filter((f) => /\.test\.tsx?$|\/index\.ts$|^src\/test\//.test(f))).toEqual([])

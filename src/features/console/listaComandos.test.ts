@@ -19,6 +19,9 @@ describe('lista de comandos úteis', () => {
     expect(marcadoresFechados('kick [motivo>')).toBe(false)
     expect(marcadoresFechados('a <b [c]>')).toBe(false)
     expect(marcadoresFechados('fecha> antes')).toBe(false)
+    // Abrir um marcador dentro de outro é erro, mesmo que o de dentro feche certo.
+    expect(marcadoresFechados('[<a>')).toBe(false)
+    expect(marcadoresFechados('<a [b]')).toBe(false)
   })
 
   it('filtra por categoria', () => {
