@@ -59,6 +59,10 @@ describe('tabela Comandos úteis', () => {
     const tellraw = 'tellraw @a {"text":"<mensagem>","color":"gold","bold":true}'
     await usuario.click(screen.getByRole('button', { name: tellraw }))
     expect(copiar).toHaveBeenCalledWith(tellraw)
+    // Pode quebrar linha depois de cada vírgula, sem mudar o texto.
+    const botao = screen.getByRole('button', { name: tellraw })
+    expect(botao.textContent).toBe(tellraw)
+    expect(botao.querySelectorAll('wbr')).toHaveLength(2)
     await usuario.click(screen.getByRole('button', { name: 'say §6<mensagem>' }))
     expect(copiar).toHaveBeenLastCalledWith('say §6<mensagem>')
   })

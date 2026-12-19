@@ -27,12 +27,27 @@
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--text);
-  /* tellraw e title são longos: quebram linha em vez de alargar a tabela. */
+  /* Comandos longos quebram linha (nos espaços e depois das vírgulas) em vez de serem cortados. */
+  height: auto;
+  min-height: var(--control-height-sm);
+  padding-block: var(--space-1);
+  justify-content: flex-start;
+  text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
-  text-align: left;
 }
 
-.comandos-descricao {
+/* Comando e descrição quebram linha em vez de serem cortados com "…" (o .tbl td corta por padrão). */
+.comandos-uteis .tbl td.comandos-comando,
+.comandos-uteis .tbl td.comandos-descricao {
+  padding-block: var(--space-1);
   white-space: normal;
+}
+
+.comandos-uteis .tbl td.comandos-comando {
+  width: 45%;
+}
+
+.comandos-uteis .tbl td.comandos-descricao {
+  min-width: 16rem;
 }
