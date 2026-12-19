@@ -1,0 +1,94 @@
+name: Testes de mutação (front)
+
+# Só manual (#74): a execução leva horas e não bloqueia PR. Cada área do stryker.config.mjs roda numa
+# máquina; o último job junta as notas e lista os mutantes sobreviventes no resumo da execução.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutacao-front
+  cancel-in-progress: false
+
+jobs:
+  stryker:
+    name: Stryker (${{ matrix.area }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        area:
+          - shared-ui-base
+          - shared-ui
+          - shared-api
+          - jogadores
+          - configuracoes-mods
+          - backups-console
+          - app-agendamentos
+          - inicio-desempenho-mundo-rede
+    env:
+      MUTACAO_AREA: ${{ matrix.area }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Stryker
+        run: npm run test:mutacao
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutacao-${{ matrix.area }}
+          path: reports/mutation/
+          if-no-files-found: error
+          retention-days: 30
+
+  resumo:
+    name: Resumo
+    needs: stryker
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Download reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: mutacao-*
+          path: relatorios
+
+      - name: Summarize
+        shell: bash
+        run: node scripts/resumo-mutacao.mjs relatorios | tee resumo-mutacao.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: resumo-mutacao-front
+          path: resumo-mutacao.md
+          if-no-files-found: error
+          retention-days: 30
