@@ -60,7 +60,7 @@ export function resumir(relatorios) {
 }
 
 /** Texto do código num bloco de Markdown: sem quebra de linha e sem crase que feche o bloco. */
-function trecho(texto) {
+export function trecho(texto) {
   const uma = texto.replace(/\s+/g, ' ').trim()
   const curta = uma.length > 80 ? `${uma.slice(0, 79)}…` : uma
   return curta.replaceAll('`', 'ˋ').replaceAll('|', '\\|')

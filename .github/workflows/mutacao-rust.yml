@@ -1,0 +1,108 @@
+name: Testes de mutação (Rust)
+
+# Só manual (#75): são mais de 3 mil mutantes e cada um recompila o crate, então a execução leva horas e
+# não bloqueia PR. Os mutantes são divididos em partes, uma por máquina; o último job junta as notas e
+# lista os mutantes sobreviventes no resumo da execução.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutacao-rust
+  cancel-in-progress: false
+
+jobs:
+  cargo-mutants:
+    name: cargo-mutants (parte ${{ matrix.parte }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install system dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: mutacao-rust
+
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+
+      # --in-place: muta o próprio checkout, que é descartável. Copiar só src-tauri (o padrão) quebra
+      # os testes que leem ../seguranca/entradas-maliciosas.json.
+      # Saída 2 (algum mutante sobreviveu) e 3 (algum estourou o tempo) vão para o relatório e não
+      # derrubam a parte; subir a nota é a #76. Base quebrada (4) ou erro do cargo-mutants, sim.
+      - name: Run cargo-mutants
+        shell: bash
+        run: |
+          status=0
+          cargo mutants --in-place --no-shuffle --sharding round-robin --shard ${{ matrix.parte }}/16 || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ] && [ "$status" -ne 3 ]; then exit "$status"; fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutacao-rust-${{ matrix.parte }}
+          path: src-tauri/mutants.out/
+          if-no-files-found: error
+          retention-days: 30
+
+  resumo:
+    name: Resumo
+    needs: cargo-mutants
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Download reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: mutacao-rust-*
+          path: relatorios
+
+      - name: Summarize
+        shell: bash
+        run: node scripts/resumo-mutacao-rust.mjs relatorios | tee resumo-mutacao-rust.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: resumo-mutacao-rust
+          path: resumo-mutacao-rust.md
+          if-no-files-found: error
+          retention-days: 30

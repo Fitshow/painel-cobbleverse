@@ -1,0 +1,8 @@
+# Testes de mutação do Rust (#75): o cargo-mutants muda o código de propósito e confere se algum teste
+# percebe. Roda no workflow manual "Testes de mutação (Rust)"; para rodar aqui, veja docs/arquitetura.md.
+
+# O main.rs só chama a biblioteca: nada ali tem teste que possa pegar a mudança.
+exclude_globs = ["src/main.rs"]
+
+# Mesmo perfil dos testes, mas sem dados de depuração: o link de cada mutante fica bem mais rápido.
+profile = "mutants"

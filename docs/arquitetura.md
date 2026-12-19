@@ -272,7 +272,9 @@ Comandos do Minecraft são sempre montados por construtores que só aceitam part
 - Regras que recebem texto de fora ganham testes por propriedade com `proptest` (dentro do `mod testes`, num `mod propriedades`), como os de `servidor::comando`.
 - Testes do Rust usam pastas temporárias; nenhum teste toca um servidor de verdade.
 - Dados falsos do front ficam em `src/test/fixtures` e são os mesmos do modo simulado.
-- No fim do projeto, testes de mutação (Stryker e cargo-mutants) medem a força dos testes.
+- Testes de mutação medem a força dos testes: mudam o código de propósito e conferem se algum teste falha. Levam horas, então rodam só nos workflows manuais "Testes de mutação (front)" e "Testes de mutação (Rust)", que publicam o relatório e a lista de mutantes sobreviventes no resumo da execução.
+  - Front: Stryker (`stryker.config.mjs`, meta de 70%). Localmente, `npm run test:mutacao`; `MUTACAO_AREA=<área>` roda só uma área.
+  - Rust: cargo-mutants (`src-tauri/.cargo/mutants.toml`, meta de 80% em `servidor/` e `seguranca/` e 70% no resto). Ele precisa de `--in-place`, porque os testes leem `seguranca/entradas-maliciosas.json`, fora de `src-tauri`. Por isso, localmente, rode numa worktree separada, nunca na pasta em que você trabalha: `git worktree add ../mutantes`, e dentro de `../mutantes/src-tauri`, `cargo mutants --in-place -f src/seguranca/caminho.rs`.
 
 ## Regras de segurança de todo código
 
