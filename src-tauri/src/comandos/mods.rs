@@ -16,7 +16,7 @@ use crate::comandos::servidor::mundo_e_porta;
 use crate::seguranca::nivel;
 use crate::servidor::mods::{Pacote, TipoPacote, listar, mover, nomes_atuais};
 use crate::servidor::novo_mod::{
-    Conflito, ModNovo, conferir, conflitos, gravar, instalados, ler_jar,
+    Conflito, ModNovo, conferir, conflitos, gravar, instalados, ler_jar, sha256_valido,
 };
 use crate::servidor::processo::{Gerenciador, ja_rodando};
 
@@ -104,19 +104,24 @@ pub fn alternar_pacote(
 pub struct ResultadoNovoMod {
     pub novo: ModNovo,
     pub conflitos: Vec<Conflito>,
-    /// `false` quando há conflito e a substituição não foi confirmada.
+    /// `false` enquanto a pessoa não confirmou o arquivo.
     pub gravado: bool,
 }
 
-/// Confere o `.jar` arrastado e copia para `mods`. Com conflito e sem `substituir`, não grava e
-/// devolve os conflitos para o painel pedir confirmação. Só com o servidor desligado.
+/// Confere o `.jar` arrastado e copia para `mods`. Sem `confirmado`, nunca grava: devolve nome,
+/// tamanho, SHA-256 e conflitos para o painel pedir confirmação. Com ele, só grava se for o SHA-256
+/// do arquivo lido agora (o arquivo não pode ter sido trocado depois da conferência), substituindo
+/// o que houver em conflito. Só com o servidor desligado.
 pub fn adicionar_em(
     servidor: &Path,
     gerenciador: &Gerenciador,
     caminho: &Path,
-    substituir: bool,
+    confirmado: Option<&str>,
     agora: SystemTime,
 ) -> Result<ResultadoNovoMod, String> {
+    if confirmado.is_some_and(|h| !sha256_valido(h)) {
+        return Err("Confirmação inválida. Solte o .jar de novo.".into());
+    }
     let (mundo, porta) = mundo_e_porta(servidor);
     if gerenciador.tem_processo() || ja_rodando(servidor, &mundo, porta) {
         return Err("Desligue o servidor antes de adicionar mods.".into());
@@ -125,14 +130,17 @@ pub fn adicionar_em(
     let novo = conferir(&nome, &bytes)?;
     let (com_id, nomes) = instalados(servidor)?;
     let conflitos = conflitos(&novo, &com_id, &nomes);
-    if !conflitos.is_empty() && !substituir {
+    let Some(confirmado) = confirmado else {
         return Ok(ResultadoNovoMod {
             novo,
             conflitos,
             gravado: false,
         });
+    };
+    if confirmado != novo.sha256 {
+        return Err("O arquivo mudou depois da conferência. Solte o .jar de novo.".into());
     }
-    gravar(servidor, &novo, &bytes, &conflitos, substituir, agora)?;
+    gravar(servidor, &novo, &bytes, &conflitos, true, agora)?;
     Ok(ResultadoNovoMod {
         novo,
         conflitos,
@@ -146,7 +154,7 @@ pub fn adicionar_mod(
     app: AppHandle,
     gerenciador: State<'_, Arc<Gerenciador>>,
     caminho: String,
-    substituir: bool,
+    sha256_confirmado: Option<String>,
 ) -> Result<ResultadoNovoMod, String> {
     nivel::exigir("adicionar_mod")?;
     let resultado = base(&app).and_then(|s| {
@@ -154,7 +162,7 @@ pub fn adicionar_mod(
             &s,
             &gerenciador,
             Path::new(&caminho),
-            substituir,
+            sha256_confirmado.as_deref(),
             SystemTime::now(),
         )
     });
@@ -162,7 +170,11 @@ pub fn adicionar_mod(
         Ok(r) => format!(
             "{} {}",
             r.novo.arquivo,
-            if r.gravado { "gravado" } else { "com conflito" }
+            if r.gravado {
+                "gravado"
+            } else {
+                "esperando confirmação"
+            }
         ),
         Err(_) => String::from("recusado"),
     };
@@ -272,20 +284,65 @@ mod testes {
         let g = Gerenciador::novo(Box::new(Mudo));
         let caminho = fora.join("meu 1.0.jar");
         let agora = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_765_000_000);
-        let primeiro = adicionar_em(&s, &g, &caminho, false, agora).unwrap();
+        let primeiro = adicionar_em(&s, &g, &caminho, None, agora).unwrap();
         assert!(!primeiro.gravado);
         assert_eq!(primeiro.conflitos.len(), 1);
         assert!(!s.join("mods/meu_1.0.jar").exists());
-        let segundo = adicionar_em(&s, &g, &caminho, true, agora).unwrap();
+        let hash = primeiro.novo.sha256.clone();
+        let segundo = adicionar_em(&s, &g, &caminho, Some(&hash), agora).unwrap();
         assert!(segundo.gravado);
         assert!(s.join("mods/meu_1.0.jar").exists());
         assert!(!s.join("mods/meu-0.9.jar").exists());
         let json = serde_json::to_value(&segundo).unwrap();
         assert_eq!(json["novo"]["arquivo"], "meu_1.0.jar");
+        assert_eq!(json["novo"]["sha256"], hash.as_str());
+        assert_eq!(
+            json["novo"]["tamanho"],
+            fs::metadata(&caminho).unwrap().len()
+        );
         assert_eq!(json["conflitos"][0]["tipo"], "mesmoId");
-        fs::write(fora.join("outro.jar"), jar_fabric("outro", "1")).unwrap();
-        let sem_conflito = adicionar_em(&s, &g, &fora.join("outro.jar"), false, agora).unwrap();
-        assert!(sem_conflito.gravado && sem_conflito.conflitos.is_empty());
+        fs::remove_dir_all(s).unwrap();
+    }
+
+    #[test]
+    fn sem_conflito_tambem_pede_confirmacao_antes_de_copiar() {
+        let s = pasta("adicionar-novo");
+        fs::write(s.join("server.properties"), "server-port=0\n").unwrap();
+        let caminho = s.join("outro.jar");
+        fs::write(&caminho, jar_fabric("outro", "1")).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let agora = SystemTime::now();
+        let conferido = adicionar_em(&s, &g, &caminho, None, agora).unwrap();
+        assert!(!conferido.gravado && conferido.conflitos.is_empty());
+        assert!(!s.join("mods/outro.jar").exists(), "só copia depois do sim");
+        let gravado = adicionar_em(&s, &g, &caminho, Some(&conferido.novo.sha256), agora).unwrap();
+        assert!(gravado.gravado);
+        assert_eq!(
+            fs::read(s.join("mods/outro.jar")).unwrap(),
+            fs::read(&caminho).unwrap()
+        );
+        fs::remove_dir_all(s).unwrap();
+    }
+
+    #[test]
+    fn seguranca_arquivo_trocado_depois_da_conferencia_nao_e_copiado() {
+        let s = pasta("adicionar-trocado");
+        fs::write(s.join("server.properties"), "server-port=0\n").unwrap();
+        let caminho = s.join("bom.jar");
+        fs::write(&caminho, jar_fabric("bom", "1")).unwrap();
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let agora = SystemTime::now();
+        let conferido = adicionar_em(&s, &g, &caminho, None, agora).unwrap();
+        // Entre a conferência e o clique, outro programa troca o arquivo.
+        fs::write(&caminho, jar_fabric("bom", "2-adulterado")).unwrap();
+        let erro = adicionar_em(&s, &g, &caminho, Some(&conferido.novo.sha256), agora).unwrap_err();
+        assert!(erro.contains("mudou depois da conferência"), "{erro}");
+        assert!(!s.join("mods/bom.jar").exists());
+        for ruim in ["", "abc", "../../x", &conferido.novo.sha256.to_uppercase()] {
+            let erro = adicionar_em(&s, &g, &caminho, Some(ruim), agora).unwrap_err();
+            assert!(erro.contains("Confirmação inválida"), "{ruim}: {erro}");
+        }
+        assert!(!s.join("mods/bom.jar").exists());
         fs::remove_dir_all(s).unwrap();
     }
 
@@ -301,7 +358,9 @@ mod testes {
         .unwrap();
         fs::write(s.join("novo.jar"), jar_fabric("novo", "1")).unwrap();
         let g = Gerenciador::novo(Box::new(Mudo));
-        let erro = adicionar_em(&s, &g, &s.join("novo.jar"), true, SystemTime::now()).unwrap_err();
+        let hash = crate::servidor::novo_mod::sha256_hex(&jar_fabric("novo", "1"));
+        let erro =
+            adicionar_em(&s, &g, &s.join("novo.jar"), Some(&hash), SystemTime::now()).unwrap_err();
         assert!(erro.contains("Desligue o servidor"));
         assert!(!s.join("mods/novo.jar").exists());
         drop(ouvindo);

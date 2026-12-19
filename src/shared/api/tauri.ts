@@ -162,8 +162,8 @@ export function criarBackendTauri(): Backend {
       chamar<string>('salvar_avisos_spawn', { categorias }),
     alternarPacote: (tipo: TipoPacote, arquivo: string, ligar: boolean) =>
       chamar<void>('alternar_pacote', { tipo, arquivo, ligar }),
-    adicionarMod: (caminho: string, substituir: boolean) =>
-      chamar<ResultadoNovoMod>('adicionar_mod', { caminho, substituir }),
+    adicionarMod: (caminho: string, sha256Confirmado: string | null) =>
+      chamar<ResultadoNovoMod>('adicionar_mod', { caminho, sha256Confirmado }),
     buscarLedger: (filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]) =>
       chamar<ResultadoLedger>('buscar_ledger', { filtro, horas, acoes }),
     localizar: (tipo: TipoLocalizar, id: string, origem: OrigemLocalizar) =>

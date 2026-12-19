@@ -8,10 +8,10 @@ export function Pagina() {
       situacao={m.situacao}
       servidorDesligado={m.servidorDesligado}
       adicionando={m.adicionando}
-      conflito={m.conflito}
+      pendente={m.pendente}
       aoAlternar={(p, ligar) => void m.alternar(p, ligar)}
-      aoSubstituir={m.substituir}
-      aoCancelarSubstituir={m.cancelarSubstituir}
+      aoConfirmar={m.confirmar}
+      aoCancelar={m.cancelar}
       aoTentarDeNovo={() => void m.recarregar()}
     />
   )

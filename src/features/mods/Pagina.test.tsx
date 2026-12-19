@@ -66,12 +66,43 @@ describe('Página Mods e Datapacks', () => {
     for (const s of screen.getAllByRole('switch')) expect(s).toBeDisabled()
   })
 
-  it('arrastar o .jar adiciona o mod', async () => {
+  it('arrastar o .jar mostra o SHA-256 e só adiciona depois do sim', async () => {
+    const adicionar = vi.spyOn(backend, 'adicionarMod')
     montar()
     await pronta()
     await soltar('/home/eu/Downloads/Waystones-21.1.jar')
+    const modal = await screen.findByRole('dialog', { name: 'Adicionar mod?' })
+    expect(adicionar).toHaveBeenCalledTimes(1)
+    expect(adicionar).toHaveBeenLastCalledWith('/home/eu/Downloads/Waystones-21.1.jar', null)
+    const tabela = screen.getByRole('table', { name: 'Mods' })
+    expect(within(tabela).queryByText('Waystones-21.1.jar')).not.toBeInTheDocument()
+    const hash = (await adicionar.mock.results[0]?.value)?.novo.sha256
+    expect(modal).toHaveTextContent(hash)
+    await userEvent.click(within(modal).getByRole('button', { name: 'Adicionar' }))
     expect(await screen.findByText('Waystones 21.1 adicionado.')).toBeInTheDocument()
-    expect(await screen.findByText('Waystones-21.1.jar')).toBeInTheDocument()
+    expect(adicionar).toHaveBeenLastCalledWith('/home/eu/Downloads/Waystones-21.1.jar', hash)
+    expect(
+      await within(screen.getByRole('table', { name: 'Mods' })).findByText('Waystones-21.1.jar'),
+    ).toBeInTheDocument()
+  })
+
+  it('segurança: arquivo trocado depois da conferência não é copiado', async () => {
+    const adicionar = vi.spyOn(backend, 'adicionarMod')
+    montar()
+    await pronta()
+    await soltar('/home/eu/Downloads/Waystones-21.1.jar')
+    const modal = await screen.findByRole('dialog', { name: 'Adicionar mod?' })
+    adicionar.mockRejectedValueOnce(
+      new Error('O arquivo mudou depois da conferência. Solte o .jar de novo.'),
+    )
+    await userEvent.click(within(modal).getByRole('button', { name: 'Adicionar' }))
+    expect(
+      await screen.findByText(
+        'Não foi possível adicionar o mod: O arquivo mudou depois da conferência. Solte o .jar de novo.',
+      ),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByText('Waystones-21.1.jar')).not.toBeInTheDocument()
   })
 
   it('conflito pede confirmação e substitui', async () => {
