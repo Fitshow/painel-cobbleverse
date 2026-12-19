@@ -39,5 +39,10 @@ opt-level = "s"
 panic = "abort"
 strip = true
 
+# Só para os testes de mutação (#75, .cargo/mutants.toml): sem depuração, cada mutante compila mais rápido.
+[profile.mutants]
+inherits = "test"
+debug = "none"
+
 [dev-dependencies]
 proptest = "1.12.0"
