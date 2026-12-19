@@ -23,7 +23,8 @@ export function useMods() {
   const [erro, setErro] = useState<unknown>(null)
   const [estadoServidor, setEstadoServidor] = useState<EstadoServidor | null>(null)
   const [adicionando, setAdicionando] = useState(false)
-  const [conflito, setConflito] = useState<{ caminho: string; resultado: ResultadoNovoMod } | null>(
+  /** `.jar` conferido esperando a pessoa confirmar (nome, tamanho, SHA-256 e conflitos). */
+  const [pendente, setPendente] = useState<{ caminho: string; resultado: ResultadoNovoMod } | null>(
     null,
   )
   const estadoAtual = useRef<EstadoServidor | null>(null)
@@ -52,13 +53,13 @@ export function useMods() {
   }, [])
 
   const adicionar = useCallback(
-    async (caminho: string, substituir: boolean) => {
-      const resultado = await (await obterBackend()).adicionarMod(caminho, substituir)
+    async (caminho: string, sha256Confirmado: string | null) => {
+      const resultado = await (await obterBackend()).adicionarMod(caminho, sha256Confirmado)
       if (!resultado.gravado) {
-        setConflito({ caminho, resultado })
+        setPendente({ caminho, resultado })
         return
       }
-      setConflito(null)
+      setPendente(null)
       mostrar('sucesso', `${resultado.novo.nome} ${resultado.novo.versao} adicionado.`)
       await recarregar()
     },
@@ -76,7 +77,7 @@ export function useMods() {
       ocupado.current = true
       setAdicionando(true)
       try {
-        await adicionar(conferido.caminho, false)
+        await adicionar(conferido.caminho, null)
       } catch (e) {
         mostrar('erro', `Não foi possível adicionar o mod: ${normalizarErro(e).message}`)
       } finally {
@@ -128,10 +129,15 @@ export function useMods() {
     [mostrar, recarregar],
   )
 
-  const substituir = useCallback(async () => {
-    if (!conflito) return
-    await adicionar(conflito.caminho, true)
-  }, [adicionar, conflito])
+  const confirmar = useCallback(async () => {
+    if (!pendente) return
+    try {
+      await adicionar(pendente.caminho, pendente.resultado.novo.sha256)
+    } catch (e) {
+      setPendente(null)
+      mostrar('erro', `Não foi possível adicionar o mod: ${normalizarErro(e).message}`)
+    }
+  }, [adicionar, mostrar, pendente])
 
   const situacao: SituacaoMods = erro
     ? { tipo: 'erro', erro }
@@ -143,10 +149,10 @@ export function useMods() {
     situacao,
     servidorDesligado: desligado(estadoServidor),
     adicionando,
-    conflito: conflito?.resultado ?? null,
+    pendente: pendente?.resultado ?? null,
     alternar,
-    substituir,
-    cancelarSubstituir: () => setConflito(null),
+    confirmar,
+    cancelar: () => setPendente(null),
     recarregar,
     aoSoltar,
   }

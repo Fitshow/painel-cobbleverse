@@ -103,6 +103,17 @@ const MEMORIA_MAXIMA_MB = 16384
 /** Caminho absoluto que não é só a raiz (`D:\\x`, `/x`). */
 const ABSOLUTO = /^(?:[a-z]:[\\/]|\/)./i
 
+/** "SHA-256" fixo por nome de arquivo no modo simulado: 64 dígitos hexadecimais (FNV-1a). */
+function hashSimulado(texto: string): string {
+  let h = 0x811c9dc5
+  let saida = ''
+  while (saida.length < 64) {
+    for (const c of `${texto}${saida.length}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193)
+    saida += (h >>> 0).toString(16).padStart(8, '0')
+  }
+  return saida
+}
+
 function javaValido(java: string): boolean {
   const nome = java.split(/[\\/]/).pop() ?? ''
   return ABSOLUTO.test(java) && (nome.toLowerCase() === 'java.exe' || nome === 'java')
@@ -505,7 +516,7 @@ export function criarBackendSimulado(): BackendSimulado {
       if (atual.ligado === ligar) throw new ErroApi('backend', 'Esse arquivo não está mais lá.')
       pacotes = pacotes.map((p) => (p === atual ? { ...p, ligado: ligar } : p))
     },
-    adicionarMod: async (caminho, substituir) => {
+    adicionarMod: async (caminho, sha256Confirmado) => {
       if (estado !== 'desligado' && estado !== 'travou') {
         throw new ErroApi('backend', 'Desligue o servidor antes de adicionar mods.')
       }
@@ -519,7 +530,14 @@ export function criarBackendSimulado(): BackendSimulado {
       const arquivo = `${semExtensao}.jar`
       const [prefixo = '', versao = '1.0.0'] = semExtensao.split('-')
       const id = prefixo.toLowerCase()
-      const novo = { id, nome: prefixo, versao, arquivo }
+      const novo = {
+        id,
+        nome: prefixo,
+        versao,
+        arquivo,
+        tamanho: 1_572_864,
+        sha256: hashSimulado(original),
+      }
       const mods = pacotes.filter((p) => p.tipo === 'mod')
       const conflitos: ConflitoMod[] = mods
         .filter((p) => p.arquivo.toLowerCase().startsWith(`${id}-`))
@@ -530,7 +548,10 @@ export function criarBackendSimulado(): BackendSimulado {
       ) {
         conflitos.push({ tipo: 'mesmoNome', arquivo })
       }
-      if (conflitos.length > 0 && !substituir) return { novo, conflitos, gravado: false }
+      if (sha256Confirmado === null) return { novo, conflitos, gravado: false }
+      if (sha256Confirmado !== novo.sha256) {
+        throw new ErroApi('backend', 'O arquivo mudou depois da conferência. Solte o .jar de novo.')
+      }
       const substituidos = new Set(conflitos.map((c) => c.arquivo))
       pacotes = [
         ...pacotes.filter((p) => p.tipo !== 'mod' || !substituidos.has(p.arquivo)),

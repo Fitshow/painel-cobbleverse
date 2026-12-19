@@ -296,6 +296,10 @@ export interface ModNovo {
   versao: string
   /** Nome saneado com que o arquivo vai para `mods`. */
   arquivo: string
+  /** Tamanho do `.jar` em bytes. */
+  tamanho: number
+  /** SHA-256 do `.jar` em hexadecimal minúsculo, para comparar com a página do mod. */
+  sha256: string
 }
 
 /** Conflito com um mod já instalado (`servidor::novo_mod::Conflito`). */
@@ -303,7 +307,7 @@ export type ConflitoMod =
   | { tipo: 'mesmoId'; arquivo: string; versao: string | null }
   | { tipo: 'mesmoNome'; arquivo: string }
 
-/** Resultado de `adicionar_mod`: com conflito e sem confirmação, `gravado` é `false`. */
+/** Resultado de `adicionar_mod`: sem confirmação, `gravado` é `false`. */
 export interface ResultadoNovoMod {
   novo: ModNovo
   conflitos: ConflitoMod[]

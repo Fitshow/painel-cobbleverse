@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import type { Pacote, ResultadoNovoMod } from '@/shared/api'
+import { maliciosas } from '@/test/maliciosas'
 
 import { TelaMods, type TelaModsProps } from './TelaMods'
 
@@ -35,15 +36,24 @@ const pacotes: Pacote[] = [
   },
 ]
 
+const NOVO: ResultadoNovoMod['novo'] = {
+  id: 'waystones',
+  nome: 'Waystones',
+  versao: '21.1.0',
+  arquivo: 'waystones-21.1.0.jar',
+  tamanho: 1_572_864,
+  sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+}
+
 function montar(props: Partial<TelaModsProps> = {}) {
   const tudo: TelaModsProps = {
     situacao: { tipo: 'pronto', dados: { pacotes, versaoModpack: '1.8.0' } },
     servidorDesligado: true,
     adicionando: false,
-    conflito: null,
+    pendente: null,
     aoAlternar: vi.fn(),
-    aoSubstituir: vi.fn(async () => {}),
-    aoCancelarSubstituir: vi.fn(),
+    aoConfirmar: vi.fn(async () => {}),
+    aoCancelar: vi.fn(),
     aoTentarDeNovo: vi.fn(),
     ...props,
   }
@@ -114,20 +124,80 @@ describe('Tela Mods e Datapacks', () => {
   })
 
   it('conflito pede confirmação para substituir', async () => {
-    const conflito: ResultadoNovoMod = {
-      novo: { id: 'chunkloaders', nome: 'Chunk Loaders', versao: '1.3.0', arquivo: 'cl-1.3.0.jar' },
+    const pendente: ResultadoNovoMod = {
+      novo: { ...NOVO, id: 'chunkloaders', nome: 'Chunk Loaders', arquivo: 'cl-1.3.0.jar' },
       conflitos: [
         { tipo: 'mesmoId', arquivo: 'chunkloaders-1.2.9.jar', versao: '1.2.9' },
         { tipo: 'mesmoNome', arquivo: 'cl-1.3.0.jar' },
       ],
       gravado: false,
     }
-    const props = montar({ conflito })
+    const props = montar({ pendente })
     const modal = screen.getByRole('dialog', { name: 'Substituir mod?' })
     expect(modal).toHaveTextContent('chunkloaders-1.2.9.jar (versão 1.2.9), com o mesmo id')
     expect(modal).toHaveTextContent('cl-1.3.0.jar, com o mesmo nome de arquivo')
+    expect(modal).toHaveTextContent('backups/painel')
+    expect(modal).toHaveTextContent(NOVO.sha256)
     await userEvent.click(within(modal).getByRole('button', { name: 'Substituir' }))
-    expect(props.aoSubstituir).toHaveBeenCalled()
+    expect(props.aoConfirmar).toHaveBeenCalled()
+  })
+
+  it('sem conflito também mostra tamanho e SHA-256 antes de copiar', async () => {
+    const escrever = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: escrever },
+      configurable: true,
+    })
+    const props = montar({ pendente: { novo: NOVO, conflitos: [], gravado: false } })
+    const modal = screen.getByRole('dialog', { name: 'Adicionar mod?' })
+    expect(modal).toHaveTextContent('Waystones 21.1.0 vai para a pasta mods.')
+    expect(modal).toHaveTextContent('waystones-21.1.0.jar')
+    expect(modal).toHaveTextContent('1,5 MB')
+    expect(modal).toHaveTextContent(NOVO.sha256)
+    expect(modal).toHaveTextContent('Compare o SHA-256 com o da página do mod')
+    expect(modal).not.toHaveTextContent('backups/painel')
+    expect(within(modal).queryByRole('list')).not.toBeInTheDocument()
+    await userEvent.click(within(modal).getByRole('button', { name: 'Copiar SHA-256' }))
+    expect(escrever).toHaveBeenCalledWith(NOVO.sha256)
+    expect(props.aoConfirmar).not.toHaveBeenCalled()
+    await userEvent.click(within(modal).getByRole('button', { name: 'Adicionar' }))
+    expect(props.aoConfirmar).toHaveBeenCalled()
+  })
+
+  it('cancelar a confirmação avisa a tela', async () => {
+    const props = montar({ pendente: { novo: NOVO, conflitos: [], gravado: false } })
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(props.aoCancelar).toHaveBeenCalled()
+    expect(props.aoConfirmar).not.toHaveBeenCalled()
+  })
+
+  it('segurança: o que o .jar diz de si aparece só como texto', () => {
+    const textos = maliciosas('textoServidor').slice(0, 8)
+    const { container } = render(
+      <TelaMods
+        situacao={{
+          tipo: 'pronto',
+          dados: {
+            pacotes: textos.map((t, i) => ({ ...pacotes[0], nome: t, arquivo: `m${i}.jar` })),
+            versaoModpack: textos[0],
+          },
+        }}
+        servidorDesligado
+        adicionando={false}
+        pendente={{
+          novo: { ...NOVO, nome: '<img src=x onerror=alert(1)>', versao: '<b>1</b>' },
+          conflitos: [{ tipo: 'mesmoId', arquivo: '<script>x</script>.jar', versao: '<i>2</i>' }],
+          gravado: false,
+        }}
+        aoAlternar={vi.fn()}
+        aoConfirmar={vi.fn(async () => {})}
+        aoCancelar={vi.fn()}
+      />,
+    )
+    const perigoso = 'script, img[src="x"], svg[onload], b, i, a[href^="javascript"]'
+    expect(container.querySelector(perigoso)).toBeNull()
+    expect(document.body.querySelector(perigoso)).toBeNull()
+    expect(screen.getByRole('dialog')).toHaveTextContent('<img src=x onerror=alert(1)>')
   })
 
   it('carregando e erro', async () => {
@@ -136,10 +206,10 @@ describe('Tela Mods e Datapacks', () => {
         situacao={{ tipo: 'carregando' }}
         servidorDesligado
         adicionando={false}
-        conflito={null}
+        pendente={null}
         aoAlternar={vi.fn()}
-        aoSubstituir={vi.fn()}
-        aoCancelarSubstituir={vi.fn()}
+        aoConfirmar={vi.fn(async () => {})}
+        aoCancelar={vi.fn()}
       />,
     )
     expect(screen.getByText('Carregando os mods')).toBeInTheDocument()

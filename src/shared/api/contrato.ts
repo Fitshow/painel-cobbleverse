@@ -134,10 +134,11 @@ export interface Backend {
   /** `alternar_pacote` (A): liga ou desliga movendo o arquivo; só com o servidor desligado. */
   alternarPacote(tipo: TipoPacote, arquivo: string, ligar: boolean): Promise<void>
   /**
-   * `adicionar_mod` (A): confere o `.jar` solto na janela e copia para `mods`. Com conflito,
-   * só grava com `substituir`; senão devolve os conflitos para pedir confirmação.
+   * `adicionar_mod` (A): confere o `.jar` solto na janela. Sem `sha256Confirmado`, nunca grava:
+   * devolve nome, tamanho, SHA-256 e conflitos para pedir confirmação. Com o SHA-256 que a pessoa
+   * viu, copia para `mods` (substituindo os conflitos), se o arquivo não mudou desde a conferência.
    */
-  adicionarMod(caminho: string, substituir: boolean): Promise<ResultadoNovoMod>
+  adicionarMod(caminho: string, sha256Confirmado: string | null): Promise<ResultadoNovoMod>
   buscarLedger(filtro: FiltroLedger, horas: number, acoes: AcaoLedger[]): Promise<ResultadoLedger>
   /** `salvar_game_rules` (A): só regras do datapack, com valor do mesmo tipo; roda `reload` se ligado. */
   salvarGameRules(mudancas: Record<string, ValorGameRule>): Promise<ResultadoGameRules>

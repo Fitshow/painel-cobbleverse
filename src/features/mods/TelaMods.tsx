@@ -14,6 +14,7 @@ import {
   LoadingState,
   Switch,
   Tabs,
+  formatarNumero,
   type Coluna,
 } from '@/shared/ui'
 
@@ -36,11 +37,11 @@ export interface TelaModsProps {
   servidorDesligado: boolean
   /** Um `.jar` está sendo conferido e copiado. */
   adicionando: boolean
-  /** Conflito esperando confirmação para substituir. */
-  conflito: ResultadoNovoMod | null
+  /** `.jar` conferido esperando confirmação (nome, tamanho, SHA-256 e conflitos). */
+  pendente: ResultadoNovoMod | null
   aoAlternar: (pacote: Pacote, ligar: boolean) => void
-  aoSubstituir: () => Promise<void>
-  aoCancelarSubstituir: () => void
+  aoConfirmar: () => Promise<void>
+  aoCancelar: () => void
   aoTentarDeNovo?: () => void
 }
 
@@ -53,6 +54,79 @@ function descreverConflito(c: ConflitoMod): string {
   return c.tipo === 'mesmoId'
     ? `${c.arquivo}${c.versao ? ` (versão ${c.versao})` : ''}, com o mesmo id`
     : `${c.arquivo}, com o mesmo nome de arquivo`
+}
+
+/** Tamanho do `.jar` em MB, no formato brasileiro. */
+function tamanhoEmMb(bytes: number): string {
+  return `${formatarNumero(bytes / (1024 * 1024), 1)} MB`
+}
+
+/** Confirmação antes de copiar o `.jar`: o que ele diz ser, tamanho, SHA-256 e o que substitui. */
+function ModalNovoMod({
+  pendente,
+  aoConfirmar,
+  aoFechar,
+}: {
+  pendente: ResultadoNovoMod | null
+  aoConfirmar: () => Promise<void>
+  aoFechar: () => void
+}) {
+  const substitui = (pendente?.conflitos.length ?? 0) > 0
+  return (
+    <ConfirmModal
+      aberto={pendente !== null}
+      titulo={substitui ? 'Substituir mod?' : 'Adicionar mod?'}
+      descricao={
+        pendente && (
+          <>
+            <span className="body-strong">
+              {pendente.novo.nome} {pendente.novo.versao}
+            </span>{' '}
+            {substitui ? 'vai substituir:' : 'vai para a pasta mods.'}
+          </>
+        )
+      }
+      rotuloConfirmar={substitui ? 'Substituir' : 'Adicionar'}
+      perigoso={substitui}
+      tom={substitui ? undefined : 'positivo'}
+      aoConfirmar={aoConfirmar}
+      aoFechar={aoFechar}
+    >
+      {pendente && (
+        <>
+          {substitui && (
+            <ul className="mods-conflitos">
+              {pendente.conflitos.map((c) => (
+                <li key={`${c.tipo}/${c.arquivo}`}>{descreverConflito(c)}</li>
+              ))}
+            </ul>
+          )}
+          <dl className="mods-novo">
+            <dt className="small muted">Arquivo</dt>
+            <dd className="code">{pendente.novo.arquivo}</dd>
+            <dt className="small muted">Tamanho</dt>
+            <dd>{tamanhoEmMb(pendente.novo.tamanho)}</dd>
+            <dt className="small muted">SHA-256</dt>
+            <dd className="mods-hash">
+              <span className="code">{pendente.novo.sha256}</span>
+              <CopyButton texto={pendente.novo.sha256} descricao="Copiar SHA-256" />
+            </dd>
+          </dl>
+          <p className="small muted">
+            Compare o SHA-256 com o da página do mod (Modrinth ou CurseForge) antes de confirmar. O
+            painel não executa o arquivo, mas o servidor vai executar.
+            {substitui && (
+              <>
+                {' '}
+                Uma cópia de cada arquivo substituído fica em{' '}
+                <span className="code">backups/painel</span>.
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </ConfirmModal>
+  )
 }
 
 function Tabela({
@@ -138,10 +212,10 @@ export function TelaMods({
   situacao,
   servidorDesligado,
   adicionando,
-  conflito,
+  pendente,
   aoAlternar,
-  aoSubstituir,
-  aoCancelarSubstituir,
+  aoConfirmar,
+  aoCancelar,
   aoTentarDeNovo,
 }: TelaModsProps) {
   const [aba, setAba] = useState<TipoPacote>('mod')
@@ -188,37 +262,7 @@ export function TelaMods({
             : 'Desligue o servidor para adicionar mods.'}
         </span>
       </div>
-      <ConfirmModal
-        aberto={conflito !== null}
-        titulo="Substituir mod?"
-        descricao={
-          conflito && (
-            <>
-              <span className="body-strong">
-                {conflito.novo.nome} {conflito.novo.versao}
-              </span>{' '}
-              vai substituir:
-            </>
-          )
-        }
-        rotuloConfirmar="Substituir"
-        aoConfirmar={aoSubstituir}
-        aoFechar={aoCancelarSubstituir}
-      >
-        {conflito && (
-          <>
-            <ul className="mods-conflitos">
-              {conflito.conflitos.map((c) => (
-                <li key={`${c.tipo}/${c.arquivo}`}>{descreverConflito(c)}</li>
-              ))}
-            </ul>
-            <p className="small muted">
-              Uma cópia de cada arquivo substituído fica em{' '}
-              <span className="code">backups/painel</span>.
-            </p>
-          </>
-        )}
-      </ConfirmModal>
+      <ModalNovoMod pendente={pendente} aoConfirmar={aoConfirmar} aoFechar={aoCancelar} />
     </div>
   )
 }

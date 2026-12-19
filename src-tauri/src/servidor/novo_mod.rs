@@ -1,13 +1,16 @@
 //! Adicionar mod arrastando o `.jar`: confere que é um mod Fabric para o Minecraft 1.21.1, saneia
 //! o nome, avisa conflito de id ou de nome e copia para `mods` (com cópia do que for substituído).
-//! Nada do `.jar` é executado: só o `fabric.mod.json` é lido.
+//! Nada do `.jar` é executado: só o `fabric.mod.json` é lido. O painel mostra o tamanho e o SHA-256
+//! do arquivo antes de copiar (R9 de `docs/seguranca.md`).
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::Path;
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use zip::ZipArchive;
 
 use crate::seguranca::caminho::resolver_dentro;
@@ -30,6 +33,28 @@ pub struct ModNovo {
     pub versao: String,
     /// Nome com que o arquivo será gravado em `mods`.
     pub arquivo: String,
+    /// Tamanho do `.jar` em bytes.
+    pub tamanho: u64,
+    /// SHA-256 do `.jar` em hexadecimal minúsculo, para comparar com a página do mod.
+    pub sha256: String,
+}
+
+/// SHA-256 dos bytes, em hexadecimal minúsculo.
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::with_capacity(64), |mut texto, byte| {
+            let _ = write!(texto, "{byte:02x}");
+            texto
+        })
+}
+
+/// Um SHA-256 em hexadecimal minúsculo, como [`sha256_hex`] devolve.
+pub fn sha256_valido(texto: &str) -> bool {
+    texto.len() == 64
+        && texto
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 /// Conflito encontrado antes de copiar.
@@ -203,6 +228,8 @@ pub fn conferir(nome_original: &str, bytes: &[u8]) -> Result<ModNovo, String> {
         versao: limpo(&json.version, 64),
         id,
         arquivo,
+        tamanho: bytes.len() as u64,
+        sha256: sha256_hex(bytes),
     })
 }
 
@@ -389,12 +416,38 @@ mod testes {
     }
 
     #[test]
+    fn sha256_em_hexadecimal() {
+        assert_eq!(
+            sha256_hex(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert!(sha256_valido(&sha256_hex(b"abc")));
+    }
+
+    #[test]
+    fn seguranca_sha256_fora_do_formato_recusado() {
+        let bom = sha256_hex(b"abc");
+        for ruim in [
+            String::new(),
+            bom[..63].to_string(),
+            format!("{bom}0"),
+            bom.to_uppercase(),
+            format!("{}g", &bom[..63]),
+            format!("{}\n", &bom[..63]),
+            format!("../{}", &bom[..61]),
+        ] {
+            assert!(!sha256_valido(&ruim), "{ruim:?}");
+        }
+    }
+
+    #[test]
     fn jar_valido_e_lido() {
-        let novo = conferir(
-            "Meu Mod 1.0.jar",
-            &fabric("meu_mod", "1.0.0", "\"~1.21.1\""),
-        )
-        .unwrap();
+        let bytes = fabric("meu_mod", "1.0.0", "\"~1.21.1\"");
+        let novo = conferir("Meu Mod 1.0.jar", &bytes).unwrap();
         assert_eq!(
             novo,
             ModNovo {
@@ -402,6 +455,8 @@ mod testes {
                 nome: "Mod meu_mod".into(),
                 versao: "1.0.0".into(),
                 arquivo: "Meu_Mod_1.0.jar".into(),
+                tamanho: bytes.len() as u64,
+                sha256: sha256_hex(&bytes),
             }
         );
         let sem_minecraft = jar(r#"{"id":"x","version":"1"}"#);

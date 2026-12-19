@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import { ErroApi, type ProgressoChunky, type StatusBlueMap } from '@/shared/api'
 import { ProvedorToasts } from '@/shared/ui'
+import { maliciosas } from '@/test/maliciosas'
 
 import { TelaMundo, type TelaMundoProps } from './TelaMundo'
 
@@ -384,5 +385,25 @@ describe('Zona de perigo', () => {
     ).toBeInTheDocument()
     await usuario.click(within(modal).getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('segurança: texto do servidor (Ledger, nomes, mapas) aparece só como texto', async () => {
+    const usuario = userEvent.setup()
+    const textos = maliciosas('textoServidor').slice(0, 8)
+    montar({
+      mundo: '<b>mundo</b>',
+      jogadores: textos,
+      blueMap: { ...blueMap, mapas: textos },
+      aoBuscarLedger: vi.fn(async () => ({
+        comando: 'ledger search',
+        linhas: ['----- Ledger -----', ...textos],
+      })),
+    })
+    const ledger = bloco('Quem mexeu aqui? (Ledger)')
+    await usuario.click(within(ledger).getByRole('button', { name: 'Buscar' }))
+    const lista = await within(ledger).findByRole('list', { name: 'Resultado do Ledger' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(textos.length)
+    const perigoso = 'script, img[src="x"], svg[onload], b, iframe, a[href^="javascript"]'
+    expect(document.body.querySelector(perigoso)).toBeNull()
   })
 })
