@@ -21,14 +21,14 @@ jobs:
       fail-fast: false
       matrix:
         area:
+          - shared-ui-base
           - shared-ui
           - shared-api
           - jogadores
           - configuracoes-mods
-          - mundo-rede
           - backups-console
           - app-agendamentos
-          - inicio-desempenho
+          - inicio-desempenho-mundo-rede
     env:
       MUTACAO_AREA: ${{ matrix.area }}
     steps:

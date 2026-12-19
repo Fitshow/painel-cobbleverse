@@ -14,12 +14,18 @@ const FORA = [
 /** Mesmos arquivos que a cobertura mede. */
 export const MUTAR = ['src/**/*.{ts,tsx}', ...FORA]
 
+/** Componentes usados por quase todas as telas: cada mutante neles roda muitos testes. */
+const UI_PESADOS = 'src/shared/ui/{DataTable,Button,Autocomplete,Modal,Card,Input,Badge}.tsx'
+
 /**
- * Áreas de mais ou menos 1.900 linhas cada, para o workflow rodar uma por máquina: tudo de uma vez leva
- * cerca de 6 h em 8 núcleos, e uma máquina do GitHub tem 4 e para em 6 h.
+ * Áreas de custo parecido, para o workflow rodar uma por máquina: tudo de uma vez levou 3 h 12 min em 8
+ * núcleos, e uma máquina do GitHub tem 4 e para em 6 h. O custo de cada área é quantas vezes um teste
+ * roda contra um mutante dela (medido na execução completa): os componentes de shared/ui sozinhos eram
+ * quase metade, por isso ficam em duas áreas.
  */
 export const AREAS = {
-  'shared-ui': ['src/shared/ui/**/*.{ts,tsx}'],
+  'shared-ui-base': [UI_PESADOS],
+  'shared-ui': ['src/shared/ui/**/*.{ts,tsx}', `!${UI_PESADOS}`],
   'shared-api': [
     'src/shared/api/**/*.{ts,tsx}',
     'src/shared/tema/**/*.{ts,tsx}',
@@ -32,12 +38,13 @@ export const AREAS = {
     'src/features/configuracoes/**/*.{ts,tsx}',
     'src/features/mods/**/*.{ts,tsx}',
   ],
-  'mundo-rede': ['src/features/mundo/**/*.{ts,tsx}', 'src/features/rede/**/*.{ts,tsx}'],
   'backups-console': ['src/features/backups/**/*.{ts,tsx}', 'src/features/console/**/*.{ts,tsx}'],
   'app-agendamentos': ['src/app/**/*.{ts,tsx}', 'src/features/agendamentos/**/*.{ts,tsx}'],
-  'inicio-desempenho': [
+  'inicio-desempenho-mundo-rede': [
     'src/features/inicio/**/*.{ts,tsx}',
     'src/features/desempenho/**/*.{ts,tsx}',
+    'src/features/mundo/**/*.{ts,tsx}',
+    'src/features/rede/**/*.{ts,tsx}',
   ],
 }
 
