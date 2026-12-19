@@ -40,6 +40,36 @@ Server Cobbleverse/
 Use uma pasta em que você possa gravar (não `Arquivos de Programas`) e que não seja sincronizada
 pelo OneDrive. O Java 21 vem do app do Modrinth, então em outro PC ele precisa estar instalado.
 
+## Instalar no PC do servidor
+
+A "instalação" é a pasta portátil, sem instalador e sem administrador:
+
+1. Baixe o `Server-Cobbleverse.zip` da release e extraia numa pasta gravável, por exemplo
+   `D:\Server Cobbleverse`.
+2. Com o servidor parado, mova os arquivos do servidor (a pasta que tem o `server.jar`) para
+   dentro de `servidor/`. O `iniciar-servidor.bat` pode ficar lá como reserva, mas o painel não
+   precisa dele.
+3. Abra o `Painel COBBLEVERSE.exe` e confira, em Configurações, o Java e a memória (os mesmos
+   `-Xms`/`-Xmx` do `.bat`).
+4. Para atualizar o painel, feche-o e extraia o zip novo por cima: ele só traz o `.exe` e a pasta
+   `servidor` vazia, então não apaga nada.
+
+### Assinatura de código
+
+O `.exe` não é assinado. O SmartScreen mostra "O Windows protegeu o computador" na primeira
+abertura (**Mais informações → Executar assim mesmo**). O Controle Inteligente de Aplicativos
+(Smart App Control) bloqueia apps sem assinatura e sem reputação, sem opção de abrir mesmo assim.
+
+| Opção                                       | Custo             | Observação                                                      |
+| ------------------------------------------- | ----------------- | --------------------------------------------------------------- |
+| Sem assinatura (v1.0)                       | nenhum            | Serve onde o Smart App Control está desligado                   |
+| Azure Artifact Signing (ex-Trusted Signing) | assinatura mensal | Valida a identidade; conferir se aceita pessoa física no Brasil |
+| Certificado OV de uma autoridade            | anual             | Exige token físico; a reputação no SmartScreen vem com o tempo  |
+| Certificado autoassinado                    | nenhum            | Não adianta: o Windows não confia nele                          |
+
+Para saber se o Smart App Control está ligado: Segurança do Windows → Controle de aplicativos e
+do navegador → Controle Inteligente de Aplicativos.
+
 ## Scripts
 
 | Script                                | O que faz                                                              |
