@@ -241,6 +241,21 @@ mod testes {
     }
 
     #[test]
+    fn datapack_no_limite_e_lido_e_um_byte_a_mais_e_grande_demais() {
+        let base = servidor("limite");
+        let caminho = base.join("world/datapacks").join(DATAPACK);
+        fs::write(&caminho, vec![0u8; LIMITE_ZIP_BYTES as usize]).unwrap();
+        let erro = listar_em(&base).unwrap_err();
+        assert!(!erro.contains("grande demais"), "{erro}");
+        fs::write(&caminho, vec![0u8; LIMITE_ZIP_BYTES as usize + 1]).unwrap();
+        assert_eq!(
+            listar_em(&base).unwrap_err(),
+            "O datapack Servidor-Regras é grande demais."
+        );
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
     fn seguranca_regra_desconhecida_nao_grava_nada() {
         let base = servidor("seguranca");
         let antes = fs::read(base.join("world/datapacks").join(DATAPACK)).unwrap();

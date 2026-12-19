@@ -529,8 +529,14 @@ mod testes {
             *t.ambiente().avisos.borrow(),
             vec![Notificacao::DiscoQuaseCheio { livre_gb: 5 }]
         );
-        assert_eq!(t.proximo_disco, INTERVALO_DISCO_S);
-        t.tique(INTERVALO_DISCO_S);
+        assert_eq!(
+            t.proximo_disco, 600,
+            "a próxima conferência é daqui a 10 min"
+        );
+        t.tique(599);
+        assert_eq!(t.proximo_disco, 600, "antes dos 10 min não confere");
+        t.tique(600);
+        assert_eq!(t.proximo_disco, 1200);
         assert_eq!(t.ambiente().avisos.borrow().len(), 1, "repetiu o aviso");
     }
 

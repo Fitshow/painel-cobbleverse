@@ -344,6 +344,8 @@ mod testes {
         /// Quem o `list` responde.
         online: Mutex<Vec<String>>,
         externo: bool,
+        /// Quantas vezes o `list` de fora foi tentado.
+        tentativas_externo: Mutex<u32>,
         enviados: Mutex<Vec<String>>,
         mundo: Option<PathBuf>,
     }
@@ -379,6 +381,7 @@ mod testes {
             Err("comando inesperado".into())
         }
         fn list_externo(&self) -> Option<Vec<String>> {
+            *travar(&self.tentativas_externo) += 1;
             self.externo
                 .then(|| vec!["There are 1 of a max of 10 players online: Visitante".into()])
         }
@@ -483,11 +486,17 @@ mod testes {
 
     #[test]
     fn list_que_falha_tenta_de_novo_depois_de_30_s() {
-        let (online, _, avisos) = montar(Falso::default());
+        let (online, falso, avisos) = montar(Falso::default());
+        let tentativas = || *travar(&falso.tentativas_externo);
         online.passo(0, DIA);
+        assert_eq!(tentativas(), 1);
         online.passo(10, DIA);
+        online.passo(29, DIA);
+        assert_eq!(tentativas(), 1, "antes dos 30 s não tenta de novo");
         assert!(travar(&avisos).is_empty());
         assert!(online.resumo(10, DIA).jogadores.is_empty());
+        online.passo(30, DIA);
+        assert_eq!(tentativas(), 2, "aos 30 s tenta de novo");
     }
 
     #[test]

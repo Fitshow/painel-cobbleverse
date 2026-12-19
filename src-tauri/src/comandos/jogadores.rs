@@ -381,6 +381,55 @@ mod testes {
     }
 
     #[test]
+    fn cada_acao_vira_a_mudanca_certa_nos_arquivos() {
+        let casos = [
+            ("whitelist_adicionar", Mudanca::AdicionarWhitelist),
+            ("whitelist_remover", Mudanca::RemoverWhitelist),
+            ("op", Mudanca::DarOp),
+            ("deop", Mudanca::TirarOp),
+            ("pardon", Mudanca::Perdoar),
+            ("ban", Mudanca::Banir(None)),
+        ];
+        for (acao, esperada) in casos {
+            let (mudanca, nome) = mudanca_da_acao(acao, "Fulano1", None).unwrap();
+            assert_eq!(mudanca, esperada, "{acao}");
+            assert_eq!(nome.as_str(), "Fulano1");
+        }
+        let (ban, _) = mudanca_da_acao("ban", "Fulano1", Some("griefing")).unwrap();
+        assert!(matches!(ban, Mudanca::Banir(Some(m)) if m.as_str() == "griefing"));
+    }
+
+    #[test]
+    fn ligado_pelo_painel_ou_fora_dele() {
+        struct Mudo;
+        impl crate::servidor::processo::Ouvinte for Mudo {
+            fn estado(&self, _: crate::servidor::processo::Estado) {}
+        }
+        let g = Gerenciador::novo(Box::new(Mudo));
+        let p = pasta_props("ligado", "server-port=0\n");
+        assert!(!ligado(&g, &p), "sem processo e sem ninguém na porta");
+        let ouvindo = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let porta = ouvindo.local_addr().unwrap().port();
+        fs::write(p.join(ARQUIVO), format!("server-port={porta}\n")).unwrap();
+        assert!(ligado(&g, &p), "ligado fora do painel");
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn whitelist_desligado_aceita_arquivo_no_limite() {
+        let mut conteudo = String::from("white-list=false\n#");
+        conteudo.push_str(&"x".repeat(256 * 1024 - conteudo.len()));
+        let p = pasta_props("limite", &conteudo);
+        assert!(whitelist_no_arquivo(&p, true).is_ok());
+        assert!(
+            fs::read_to_string(p.join(ARQUIVO))
+                .unwrap()
+                .starts_with("white-list=true\n")
+        );
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
     fn whitelist_desligado_muda_so_a_linha_white_list() {
         let original = "#Minecraft server properties\r\nmotd=Servidor \\u00e9 nosso\r\nwhite-list=false\r\nrcon.password=segredo\r\nmax-players=5\r\n";
         let p = pasta_props("linha", original);

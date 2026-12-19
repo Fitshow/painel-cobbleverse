@@ -239,4 +239,15 @@ mod testes {
         assert!(obter_em(&base).is_err());
         fs::remove_dir_all(base).unwrap();
     }
+
+    #[test]
+    fn config_no_limite_e_lida() {
+        let base = servidor("limite");
+        let antes = obter_em(&base).unwrap();
+        let mut config = fs::read_to_string(base.join(ARQUIVO_CONFIG)).unwrap();
+        config.push_str(&" ".repeat(LIMITE_CONFIG_BYTES as usize - config.len()));
+        fs::write(base.join(ARQUIVO_CONFIG), config).unwrap();
+        assert_eq!(obter_em(&base).unwrap(), antes);
+        fs::remove_dir_all(base).unwrap();
+    }
 }

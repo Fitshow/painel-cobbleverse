@@ -137,7 +137,9 @@ mod testes {
         assert_eq!(pausado.situacao, SituacaoChunky::Pausado);
         assert_eq!(pausado.chunks, 500);
         e.ver_linha("[1] [Chunky/INFO]: [Chunky] Task finished for minecraft:overworld. Processed: 10000 chunks (100.00%), Total time: 0:20:00");
-        assert_eq!(e.atual().situacao, SituacaoChunky::Concluido);
+        let concluido = e.atual();
+        assert_eq!(concluido.situacao, SituacaoChunky::Concluido);
+        assert_eq!(concluido.chunks, 10000, "a linha final traz os números");
     }
 
     #[test]
