@@ -7,7 +7,7 @@
 //! Comando `jogadores_online` (V) e evento `jogadores://mudou` (lista no formato `Jogador`).
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -227,6 +227,16 @@ fn consulta(texto: &str) -> Option<Comando> {
     Comando::livre(texto).ok()
 }
 
+/// Pasta do mundo do `level-name`. Editado à mão, ele não leva a leitura para fora da pasta do
+/// servidor.
+fn mundo_em(pasta: &Path) -> Option<PathBuf> {
+    let (mundo, _) = mundo_e_porta(pasta);
+    if mundo.is_empty() || mundo.contains(['/', '\\']) || mundo.contains("..") {
+        return None;
+    }
+    Some(pasta.join(mundo))
+}
+
 /// O servidor de verdade: processo do painel, RCON e a pasta configurada.
 struct ServidorReal {
     app: AppHandle,
@@ -272,13 +282,7 @@ impl Servidor for ServidorReal {
     }
 
     fn mundo(&self) -> Option<PathBuf> {
-        let pasta = self.pasta()?;
-        let (mundo, _) = mundo_e_porta(&pasta);
-        // `level-name` editado à mão não leva a leitura para fora da pasta do servidor.
-        if mundo.is_empty() || mundo.contains(['/', '\\']) || mundo.contains("..") {
-            return None;
-        }
-        Some(pasta.join(mundo))
+        mundo_em(&self.pasta()?)
     }
 
     fn uuid_no_cache(&self, nome: &str) -> Option<String> {
@@ -523,6 +527,27 @@ mod testes {
             quantos,
             "lista vazia não avisa de novo"
         );
+    }
+
+    #[test]
+    fn seguranca_level_name_nao_sai_da_pasta_do_servidor() {
+        let pasta =
+            std::env::temp_dir().join(format!("painel-online-mundo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+        let com = |nome: &str| {
+            fs::write(
+                pasta.join("server.properties"),
+                format!("level-name={nome}\n"),
+            )
+            .unwrap();
+            mundo_em(&pasta)
+        };
+        assert_eq!(com("Mundo1"), Some(pasta.join("Mundo1")));
+        for nome in ["../fora", "a/b", "a\\\\b", "..", "x..y"] {
+            assert_eq!(com(nome), None, "{nome}");
+        }
+        fs::remove_dir_all(pasta).unwrap();
     }
 
     #[test]

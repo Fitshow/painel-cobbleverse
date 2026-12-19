@@ -234,7 +234,10 @@ mod testes {
             vec![b' '; LIMITE_CONFIG_BYTES as usize + 1],
         )
         .unwrap();
-        assert!(obter_em(&base).is_err());
+        assert_eq!(
+            obter_em(&base).unwrap_err(),
+            format!("Não foi possível ler {ARQUIVO_CONFIG}.")
+        );
         fs::write(base.join(ARQUIVO_CONFIG), [0xff, 0xfe]).unwrap();
         assert!(obter_em(&base).is_err());
         fs::remove_dir_all(base).unwrap();
