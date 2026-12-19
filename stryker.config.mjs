@@ -9,9 +9,12 @@ const FORA = [
   '!src/**/*.test.{ts,tsx}',
   '!src/**/index.ts',
   '!src/test/**',
+  // O backend simulado só existe no modo de desenvolvimento e nos testes: o build de produção não o
+  // leva (npm run verificar:build). A nota mede só o que vai para o app.
+  '!src/shared/api/simulado/**',
 ]
 
-/** Mesmos arquivos que a cobertura mede. */
+/** Mesmos arquivos que a cobertura mede, menos o backend simulado. */
 export const MUTAR = ['src/**/*.{ts,tsx}', ...FORA]
 
 /** Componentes usados por quase todas as telas: cada mutante neles roda muitos testes. */
@@ -60,7 +63,8 @@ const area = process.env.MUTACAO_AREA
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
   testRunner: 'vitest',
-  plugins: ['@stryker-mutator/vitest-runner'],
+  plugins: ['@stryker-mutator/vitest-runner', './scripts/stryker-fora-de-funcao.mjs'],
+  ignorers: ['fora-de-funcao'],
   vitest: { configFile: 'vite.config.ts' },
   mutate: arquivosDaArea(area),
   // Cada mutante roda só os testes que passam pela linha mudada.
