@@ -1,64 +1,65 @@
 # Painel COBBLEVERSE
 
-App para Windows que controla o servidor de Minecraft do modpack COBBLEVERSE (Cobblemon):
-console, jogadores, backups, mapa, mods e configurações, sem editar arquivos à mão.
+App para Windows que controla um servidor de Minecraft do modpack COBBLEVERSE (Cobblemon) sem
+editar arquivos à mão e sem deixar uma janela de console aberta.
 
-Feito com **Tauri 2** (backend em Rust) e **React + TypeScript + Vite** (interface).
+**[⬇ Baixar a versão mais recente](https://github.com/Fitshow/painel-cobbleverse/releases/latest)**
+(`Server-Cobbleverse.zip`, Windows 10/11)
 
-## Pré-requisitos (Windows)
+## O que ele faz
 
-- [Node.js 24](https://nodejs.org/)
-- [Rust](https://rustup.rs/) (toolchain `stable`, MSVC)
-- Microsoft C++ Build Tools ("Desenvolvimento para desktop com C++")
-- WebView2 (já vem no Windows 10/11)
+- **Início:** estado do servidor, jogadores online, memória, disco e último backup.
+- **Console:** log ao vivo com filtros, comandos com autocompletar e uma tabela de comandos úteis,
+  com mensagens coloridas.
+- **Jogadores:** whitelist, OPs, banidos, teleporte, itens, modo de jogo, kick e ban, e histórico
+  de sessões.
+- **Desempenho:** gráficos de TPS, MSPT, memória e CPU, e relatório do Spark.
+- **Backups:** cria, apaga e restaura backups do Textile Backup.
+- **Mundo:** pré-geração com o Chunky, BlueMap, localizar biomas e estruturas, busca no Ledger e
+  reset do mundo.
+- **Mods e Datapacks:** liga e desliga, e adiciona mods arrastando o `.jar`.
+- **Agendamentos:** reinícios, backups e comandos programados. O servidor também reinicia sozinho
+  depois de travar.
+- **Rede e Acesso:** endereços, teste de portas, mensagem para os amigos e aviso no Discord.
+- **Configurações:** `server.properties`, game rules, memória, raids e avisos de spawn.
 
-## Como rodar
+O painel fica na bandeja do Windows ao fechar a janela. As ações que apagam ou substituem algo
+pedem confirmação, e tudo o que o painel faz fica no histórico. As novidades de cada versão estão
+em [Releases](https://github.com/Fitshow/painel-cobbleverse/releases).
 
-```bash
-npm install          # instala dependências e ativa os hooks do Husky
-cp .env.example .env.local
-npm run tauri dev    # abre o app em modo desenvolvimento
-```
+## Instalar
 
-⚠️ No `.env.local`, aponte `PAINEL_PASTA_BASE` para uma **cópia** do servidor, nunca para a pasta
-de verdade: o painel liga o servidor, restaura backups e altera mods e configurações.
-
-Para gerar a pasta portátil: `npm run tauri build` e depois `npm run portatil` (sai em `dist-portatil/`).
-
-## Pasta do app
-
-O app não é instalado. Tudo fica numa pasta, que pode ser arrastada para outro lugar do PC com o
-servidor parado e o painel fechado:
+O app não tem instalador e não precisa de administrador: ele é uma pasta.
 
 ```
 Server Cobbleverse/
   Painel COBBLEVERSE.exe   abre o app
-  servidor/                server.jar, mods, config, world, backup...
+  servidor/                server.jar, mods, config, world, backups...
   painel/                  config.json e histórico, criados pelo app
 ```
 
-Use uma pasta em que você possa gravar (não `Arquivos de Programas`) e que não seja sincronizada
-pelo OneDrive. O Java 21 vem do app do Modrinth, então em outro PC ele precisa estar instalado.
-
-## Instalar no PC do servidor
-
-A "instalação" é a pasta portátil, sem instalador e sem administrador:
-
-1. Baixe o `Server-Cobbleverse.zip` da release e extraia numa pasta gravável, por exemplo
-   `D:\Server Cobbleverse`.
+1. Baixe o `Server-Cobbleverse.zip` e extraia numa pasta em que você possa gravar (não
+   `Arquivos de Programas`) e que não seja sincronizada pelo OneDrive.
 2. Com o servidor parado, mova os arquivos do servidor (a pasta que tem o `server.jar`) para
    dentro de `servidor/`. O `iniciar-servidor.bat` pode ficar lá como reserva, mas o painel não
    precisa dele.
 3. Abra o `Painel COBBLEVERSE.exe` e confira, em Configurações, o Java e a memória (os mesmos
-   `-Xms`/`-Xmx` do `.bat`).
-4. Para atualizar o painel, feche-o e extraia o zip novo por cima: ele só traz o `.exe` e a pasta
-   `servidor` vazia, então não apaga nada.
+   `-Xms`/`-Xmx` do `.bat`). O painel usa o Java 21 que vem com o app do Modrinth.
 
-### Assinatura de código
+A pasta inteira pode mudar de lugar, desde que o servidor esteja parado e o painel fechado.
 
-O `.exe` não é assinado. O SmartScreen mostra "O Windows protegeu o computador" na primeira
-abertura (**Mais informações → Executar assim mesmo**). O Controle Inteligente de Aplicativos
-(Smart App Control) bloqueia apps sem assinatura e sem reputação, sem opção de abrir mesmo assim.
+**Atualizar:** feche o painel e extraia o zip novo por cima. O zip só traz o `.exe` e a pasta
+`servidor` vazia, então não apaga nada.
+
+### "O Windows protegeu o computador"
+
+O `.exe` não tem assinatura de código. Na primeira abertura, o SmartScreen mostra esse aviso:
+clique em **Mais informações → Executar assim mesmo**. Se o Controle Inteligente de Aplicativos
+(Smart App Control) estiver ligado, o Windows bloqueia o app sem dar a opção de abrir mesmo assim.
+Para ver se ele está ligado: Segurança do Windows → Controle de aplicativos e do navegador →
+Controle Inteligente de Aplicativos.
+
+Opções avaliadas para assinar o app numa versão futura:
 
 | Opção                                       | Custo             | Observação                                                      |
 | ------------------------------------------- | ----------------- | --------------------------------------------------------------- |
@@ -67,10 +68,32 @@ abertura (**Mais informações → Executar assim mesmo**). O Controle Inteligen
 | Certificado OV de uma autoridade            | anual             | Exige token físico; a reputação no SmartScreen vem com o tempo  |
 | Certificado autoassinado                    | nenhum            | Não adianta: o Windows não confia nele                          |
 
-Para saber se o Smart App Control está ligado: Segurança do Windows → Controle de aplicativos e
-do navegador → Controle Inteligente de Aplicativos.
+## Desenvolvimento
 
-## Scripts
+Feito com **Tauri 2** (backend em Rust) e **React + TypeScript + Vite** (interface).
+
+### Pré-requisitos (Windows)
+
+- [Node.js 24](https://nodejs.org/)
+- [Rust](https://rustup.rs/) (toolchain `stable`, MSVC)
+- Microsoft C++ Build Tools ("Desenvolvimento para desktop com C++")
+- WebView2 (já vem no Windows 10/11)
+
+### Como rodar
+
+```bash
+npm install          # instala dependências e ativa os hooks do Husky
+cp .env.example .env.local
+npm run tauri dev    # abre o app em modo desenvolvimento
+```
+
+⚠️ No `.env.local`, aponte `PAINEL_PASTA_BASE` para uma **cópia** do servidor, nunca para a pasta
+de verdade: o painel liga o servidor, restaura backups e altera mods e configurações. O build de
+produção ignora essa variável e usa a pasta do `.exe`.
+
+Para gerar a pasta portátil: `npm run tauri build` e depois `npm run portatil` (sai em `dist-portatil/`).
+
+### Scripts
 
 | Script                                | O que faz                                                              |
 | ------------------------------------- | ---------------------------------------------------------------------- |
@@ -86,7 +109,7 @@ do navegador → Controle Inteligente de Aplicativos.
 | `npm run rust:check`                  | `cargo fmt --check`, `clippy -D warnings` e `cargo test`               |
 | `npm run rust:cobertura`              | Cobertura do Rust com `cargo-llvm-cov` (mínimo 80% das linhas)         |
 
-## Estrutura
+### Estrutura
 
 ```
 src/
@@ -105,7 +128,7 @@ src-tauri/
 
 Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/arquitetura.md](docs/arquitetura.md).
 
-## Padrão de commits e PRs
+### Padrão de commits e PRs
 
 - **Conventional Commits**, validado pelo commitlint no hook `commit-msg`:
   `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
@@ -115,16 +138,17 @@ Detalhes, padrão de comandos, padrão de testes e regras de segurança: [docs/a
 - **Branches:** `feat/<issue>-descricao`, `fix/...`, `refactor/...`, `chore/...`.
 - Tudo entra na `main` por **pull request**, com o CI verde.
 
-## CI/CD
+### CI/CD
 
 - `pr-to-trunk.yml` e `push-on-trunk.yml` chamam `ci.yml`: audit, formatação, lint,
   testes com cobertura, build do front e `verificar:build`; `cargo fmt`, `clippy`, `cargo test` com cobertura (`cargo-llvm-cov`, mínimo 80% das linhas,
   relatório HTML salvo como artefato `cobertura-rust`) e `cargo audit` no Rust.
 - `release.yml`: ao criar uma tag `v*` cujo commit esteja na `main`, gera a pasta
-  portátil (`Server-Cobbleverse.zip`) num rascunho de release.
+  portátil (`Server-Cobbleverse.zip`) num rascunho de release. As notas ficam em
+  `docs/release/v<versão>.md` e são coladas no rascunho antes de publicar.
 - Dependabot atualiza Actions, npm e Cargo toda semana.
 
-## Configurar no GitHub (uma vez)
+### Configurar no GitHub (uma vez)
 
 Essas proteções ficam nas configurações do repositório, não no código:
 
