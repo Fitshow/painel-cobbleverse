@@ -12,6 +12,15 @@ export const INTERVALO_TPS = 5_000
 /** Máximo de jogadores do Minecraft quando o `server.properties` não diz outro. */
 const MAXIMO_PADRAO = 20
 
+/** Porta do Minecraft quando o `server.properties` não diz outra. */
+const PORTA_PADRAO = 25565
+
+/** Número inteiro positivo de uma propriedade, ou `undefined`. */
+function inteiro(texto: string | undefined, maximo: number): number | undefined {
+  const n = Number(texto)
+  return Number.isInteger(n) && n > 0 && n <= maximo ? n : undefined
+}
+
 export interface ServidorNaTela {
   estado: EstadoServidor
   /** Segundos ligado agora (estimado a partir da última resposta do backend). */
@@ -24,6 +33,8 @@ export interface ServidorNaTela {
   iniciar: () => Promise<void>
   parar: () => Promise<void>
   reiniciar: () => Promise<void>
+  /** Lê de novo o `server.properties` (máximo de jogadores e porta), depois de salvar. */
+  recarregarPropriedades: () => void
 }
 
 function mensagem(erro: unknown): string {
@@ -37,7 +48,8 @@ export function useServidor(): ServidorNaTela {
   const [ligadoDesde, setLigadoDesde] = useState<number | null>(null)
   const [online, setOnline] = useState(0)
   const [maximo, setMaximo] = useState(MAXIMO_PADRAO)
-  const [enderecoRadmin, setEnderecoRadmin] = useState<string>()
+  const [porta, setPorta] = useState(PORTA_PADRAO)
+  const [ipRadmin, setIpRadmin] = useState<string>()
   const [tps, setTps] = useState<number | null>(null)
   const [agora, setAgora] = useState(() => Date.now())
   const backend = useRef<Backend | null>(null)
@@ -51,6 +63,19 @@ export function useServidor(): ServidorNaTela {
       typeof status.segundosLigado === 'number' ? momento - status.segundosLigado * 1000 : null,
     )
   }, [])
+
+  // Lido a cada troca de estado (o servidor pega o arquivo ao iniciar) e depois de salvar.
+  const lerPropriedades = useCallback(async (b: Backend) => {
+    const props = await b.lerPropriedades((await b.obterConfig()).pastaServidor)
+    setMaximo(inteiro(props['max-players'], Number.MAX_SAFE_INTEGER) ?? MAXIMO_PADRAO)
+    setPorta(inteiro(props['server-port'], 65535) ?? PORTA_PADRAO)
+  }, [])
+
+  const recarregarPropriedades = useCallback(() => {
+    if (backend.current) lerPropriedades(backend.current).catch(() => {})
+  }, [lerPropriedades])
+
+  useEffect(recarregarPropriedades, [estado, recarregarPropriedades])
 
   useEffect(() => {
     let ativo = true
@@ -86,15 +111,9 @@ export function useServidor(): ServidorNaTela {
       cancelar.push(...ouvir)
       await atualizarStatus(b).catch(() => {})
       b.enderecosRede()
-        .then((e) => ativo && setEnderecoRadmin(e.radmin ? `${e.radmin}:25565` : undefined))
+        .then((e) => ativo && setIpRadmin(e.radmin ?? undefined))
         .catch(() => {})
-      b.obterConfig()
-        .then((config) => b.lerPropriedades(config.pastaServidor))
-        .then((props) => {
-          const n = Number(props['max-players'])
-          if (ativo && Number.isInteger(n) && n > 0) setMaximo(n)
-        })
-        .catch(() => {})
+      lerPropriedades(b).catch(() => {})
     })()
     const relogio = setInterval(() => setAgora(Date.now()), INTERVALO_TEMPO_LIGADO)
     return () => {
@@ -102,7 +121,7 @@ export function useServidor(): ServidorNaTela {
       clearInterval(relogio)
       cancelar.forEach((c) => c())
     }
-  }, [atualizarStatus])
+  }, [atualizarStatus, lerPropriedades])
 
   // TPS real na Topbar: a última coleta das métricas, enquanto o servidor estiver Online.
   useEffect(() => {
@@ -161,9 +180,10 @@ export function useServidor(): ServidorNaTela {
       ligadoDesde === null ? undefined : Math.max(0, Math.floor((agora - ligadoDesde) / 1000)),
     jogadores: rodando ? { online, maximo } : undefined,
     tps: estado === 'online' && tps !== null ? tps : undefined,
-    enderecoRadmin,
+    enderecoRadmin: ipRadmin && `${ipRadmin}:${porta}`,
     iniciar,
     parar,
     reiniciar,
+    recarregarPropriedades,
   }
 }
