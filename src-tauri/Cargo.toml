@@ -1,6 +1,6 @@
 [package]
 name = "painel-cobbleverse"
-version = "1.0.0"
+version = "1.0.1"
 description = "Painel de controle do servidor COBBLEVERSE"
 authors = ["Luis Felipe Flores Acosta"]
 license = "MIT"
