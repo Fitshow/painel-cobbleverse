@@ -40,6 +40,9 @@ function Tela() {
         aoReiniciar={s.reiniciar}
         aoParar={s.parar}
       />
+      <button type="button" onClick={s.recarregarPropriedades}>
+        Recarregar propriedades
+      </button>
     </>
   )
 }
@@ -222,6 +225,37 @@ describe('Topbar e Sidebar ligadas ao backend', () => {
     await topbar.findByText('Online')
     act(() => backend.emitir('jogadores://mudou', jogadoresExemplo.slice(0, 1)))
     expect(await topbar.findByText('1/8')).toBeInTheDocument()
+  })
+
+  it('lê o server.properties de novo ao trocar de estado e ao recarregar', async () => {
+    const usuario = userEvent.setup()
+    const ler = vi
+      .spyOn(backend, 'lerPropriedades')
+      .mockResolvedValue({ 'max-players': '20', 'server-port': '25565' })
+    const topbar = await montar()
+    // Salvo em Configurações; vale quando o servidor inicia de novo.
+    ler.mockResolvedValue({ 'max-players': '5', 'server-port': '25566' })
+    act(() => backend.emitir('servidor://estado', 'iniciando'))
+    expect(await topbar.findByText('0/5')).toBeInTheDocument()
+    expect(await screen.findByText('26.12.34.56:25566')).toBeInTheDocument()
+    // Salvo com o servidor desligado: a tela de Configurações pede para ler de novo.
+    act(() => backend.emitir('servidor://estado', 'desligado'))
+    ler.mockResolvedValue({ 'max-players': '8', 'server-port': '25570' })
+    await usuario.click(screen.getByRole('button', { name: 'Recarregar propriedades' }))
+    expect(await screen.findByText('26.12.34.56:25570')).toBeInTheDocument()
+    act(() => backend.emitir('servidor://estado', 'online'))
+    expect(await topbar.findByText('0/8')).toBeInTheDocument()
+  })
+
+  it('valores estranhos no server.properties voltam ao padrão do Minecraft', async () => {
+    vi.spyOn(backend, 'lerPropriedades').mockResolvedValue({
+      'max-players': '-3',
+      'server-port': '70000',
+    })
+    await backend.iniciarServidor()
+    const topbar = await montar()
+    expect(await topbar.findByText('0/20')).toBeInTheDocument()
+    expect(screen.getByText('26.12.34.56:25565')).toBeInTheDocument()
   })
 
   it('backend fora do ar não quebra a tela', async () => {

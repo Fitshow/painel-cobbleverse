@@ -227,11 +227,14 @@ export function useConfiguracoes() {
       if (salvos.includes('avisos')) novo.avisos = form.avisos.map((a) => ({ ...a }))
       return novo
     })
+    // A Topbar e o menu lateral leem o máximo de jogadores e a porta do server.properties.
+    if (salvos.includes('propriedades') || salvos.includes('painel'))
+      contexto?.propriedadesMudaram()
     if (reiniciar.length) guardarPendentes([...new Set([...pendentesReinicio, ...reiniciar])])
     setSalvando(false)
     if (problemas.length) mostrar('erro', problemas.join(' '))
     else mostrar('sucesso', 'Configurações salvas.')
-  }, [form, original, config, invalido, lista, ligado, mostrar, guardarPendentes])
+  }, [form, original, config, invalido, lista, ligado, mostrar, guardarPendentes, contexto])
 
   const testar = useCallback(async (): Promise<ResultadoTesteConfig> => {
     if (!config || !form) throw new Error('A configuração ainda não foi lida.')

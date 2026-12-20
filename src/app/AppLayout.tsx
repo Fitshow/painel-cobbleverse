@@ -57,7 +57,14 @@ export function AppLayout() {
             </header>
           )}
           <EncaixeAcoesDaTela.Provider value={encaixe}>
-            <Outlet context={{ reiniciar: servidor.reiniciar } satisfies ContextoServidor} />
+            <Outlet
+              context={
+                {
+                  reiniciar: servidor.reiniciar,
+                  propriedadesMudaram: servidor.recarregarPropriedades,
+                } satisfies ContextoServidor
+              }
+            />
           </EncaixeAcoesDaTela.Provider>
         </main>
         <PerguntasDaBandeja aoPedirParar={pedirParar} />

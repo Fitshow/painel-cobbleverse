@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 
 import { ErroApi, obterBackend } from '@/shared/api'
 import { criarBackendSimulado, type BackendSimulado } from '@/shared/api/simulado'
@@ -125,6 +126,37 @@ describe('Página Configurações', () => {
     expect(screen.getByText('Tudo salvo.')).toBeInTheDocument()
     // Servidor desligado: nada fica pendente de reinício.
     expect(screen.queryByText(/alteraç(ão|ões) pendentes?\./)).not.toBeInTheDocument()
+  })
+
+  it('salvar as propriedades avisa a Topbar; salvar só as raids não', async () => {
+    const usuario = userEvent.setup()
+    const propriedadesMudaram = vi.fn()
+    const contexto = { reiniciar: vi.fn(), propriedadesMudaram }
+    render(
+      <ProvedorToasts>
+        <MemoryRouter>
+          <Routes>
+            <Route element={<Outlet context={contexto} />}>
+              <Route index element={<Pagina />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ProvedorToasts>,
+    )
+    await screen.findByText('Tudo salvo.')
+    const raid = screen.getByLabelText('Chance de captura com 7 estrelas (%)')
+    await usuario.clear(raid)
+    await usuario.type(raid, '20')
+    await usuario.click(salvar())
+    await screen.findByText('Tudo salvo.')
+    expect(propriedadesMudaram).not.toHaveBeenCalled()
+    const maximo = screen.getByLabelText('Máximo de jogadores')
+    await usuario.clear(maximo)
+    await usuario.type(maximo, '5')
+    await usuario.click(salvar())
+    await screen.findByText('Tudo salvo.')
+    expect(propriedadesMudaram).toHaveBeenCalledTimes(1)
+    expect((await backend.lerPropriedades('D:\\servidor'))['max-players']).toBe('5')
   })
 
   it('campos inválidos bloqueiam o salvar e mostram o erro', async () => {
